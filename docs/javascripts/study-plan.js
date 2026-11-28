@@ -112,7 +112,7 @@
     compare: "Compare",
     concept: "Concept",
   };
-  var TIER_LABEL = { core: "Must know", high: "Likely", review: "Lower" };
+  var TIER_LABEL = { core: "Must know", high: "Likely", review: "Lower", off: "Not on the final" };
   // Question formats an instructor might announce. `re` picks them out of
   // what the student types.
   var FORMATS = [
@@ -615,8 +615,9 @@
     return examScope(a, exam).ids;
   }
   function chapterItems(a, chId) {
+    // off: cut from this term's exam (exam-analysis "off": true), so it takes no study time
     return (a.items || []).filter(function (i) {
-      return i.chapter === chId;
+      return i.chapter === chId && !i.off;
     });
   }
   // Readiness is a quick check of each slide's main takeaway, not every

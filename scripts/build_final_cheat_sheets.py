@@ -29,6 +29,7 @@ Body:
     ### Heading             sub heading
     [grid] / [grid wide] ... [/grid]
     [card Title] / [card full Title] ... [/card]  (Title may contain inline marks)
+    [card off Title]        a card that is not on this term's final (badge, dimmed)
     [table] rows "a | b | c", first row is the header [/table]
     [calc] preformatted text, kept exactly [/calc]
     [qs] question cards [/qs]:
@@ -40,6 +41,7 @@ Body:
     [ready key] one statement per line [/ready] ticks saved in localStorage
     [chips] "label | url" or "label" lines, "*label" = highlighted [/chips]
     !trap text   !tip text   !hook text         callouts
+    !off text               "Not on the final" notice (scope the instructor cut)
     - bullet     1. numbered                    lists
     anything else is a paragraph.
 
@@ -162,9 +164,14 @@ class Page:
                 if kind == "grid":
                     out.append('<div class="grid%s">' % (" wide" if arg == "wide" else ""))
                 else:
+                    off = arg.startswith("off ")
+                    if off:
+                        arg = arg[4:].strip()
                     full = arg.startswith("full")
                     title = arg[4:].strip() if full else arg
-                    out.append('<div class="card%s">' % (" full" if full else ""))
+                    out.append('<div class="card%s%s">' % (" full" if full else "", " off-final" if off else ""))
+                    if off:
+                        out.append('<span class="off-badge">Not on the final</span>')
                     if title:
                         out.append("<h4>%s</h4>" % inline(title))
                 continue
@@ -180,6 +187,9 @@ class Page:
             elif ln.startswith("### "):
                 flush()
                 out.append("<h3>%s</h3>" % inline(ln[4:]))
+            elif ln.startswith("!off "):
+                flush()
+                out.append('<div class="off-note"><b>Not on the final.</b> %s</div>' % inline(ln[5:]))
             elif re.match(r"!(trap|tip|hook) ", ln):
                 flush()
                 kind, _, txt = ln[1:].partition(" ")
@@ -340,7 +350,7 @@ TEMPLATE = """<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <script src="/javascripts/html-theme-sync.js"></script>
-<link rel="stylesheet" href="/styles/final-cheat-sheet.css?v=2" />
+<link rel="stylesheet" href="/styles/final-cheat-sheet.css?v=3" />
 <link rel="stylesheet" href="/styles/site-shell.css" />
 <script defer src="/javascripts/site-palette.js"></script>
 </head>

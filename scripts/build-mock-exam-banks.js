@@ -1241,6 +1241,7 @@ function practiceQuiz(html) {
   const esc = (t) => escapeHtml(t == null ? "" : t);
   const out = [];
   function one(it, scenario) {
+    if (it.off) return null; // not on this term's final
     const lead = scenario
       ? `<b>Scenario: ${esc(scenario.title || "")}</b><br>${esc(scenario.text).replace(/\n/g, "<br>")}<br><br>`
       : "";
@@ -1301,6 +1302,7 @@ function practiceQuiz(html) {
   let g = 0;
   for (const sec of data.sections)
     for (const it of sec.items) {
+      if (it.off) continue;
       if (it.type === "scenario") {
         const sc = { title: it.title, text: it.text, g: data.id + "-s" + ++g };
         for (const part of it.parts) {

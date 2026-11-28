@@ -10,7 +10,14 @@
   css.textContent =
     ".deck-preview .deck-thumb.document-preview{position:relative!important;display:block!important;overflow:hidden!important;background-image:none!important;padding:0!important}" +
     ".deck-preview .doc-preview-frame{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;border:0!important;margin:0!important;transform:none!important;pointer-events:none!important;background:transparent}" +
-    "html[data-document-preview='1'],html[data-document-preview='1'] body{height:100%!important;min-height:0!important;overflow:hidden!important}";
+    "html[data-document-preview='1'],html[data-document-preview='1'] body{height:100%!important;min-height:0!important;overflow:hidden!important}" +
+    // The preview stays invisible until the material itself has loaded, so the
+    // site's header and buttons never flash inside a card.
+    ".deck-preview .doc-preview-frame{opacity:0!important;transition:opacity .3s ease}" +
+    ".deck-preview .doc-preview-frame.is-ready{opacity:1!important}" +
+    ".deck-preview .deck-thumb.document-preview:not(.is-ready){background:linear-gradient(110deg,rgba(255,255,255,.03) 30%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.03) 70%) 0 0/250% 100%!important;animation:shoug-preview-wait 1.4s linear infinite}" +
+    "@keyframes shoug-preview-wait{to{background-position:-250% 0}}" +
+    "@media (prefers-reduced-motion:reduce){.deck-preview .deck-thumb.document-preview:not(.is-ready){animation:none}}";
   (document.head || document.documentElement).appendChild(css);
   if (isPreview) {
     document.documentElement.setAttribute("data-document-preview", "1");
@@ -50,6 +57,16 @@
     return url.href;
   }
 
+  function reveal(frame, thumb) {
+    if (frame.classList.contains("is-ready")) return;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        frame.classList.add("is-ready");
+        thumb.classList.add("is-ready");
+      });
+    });
+  }
+
   function addPreviews() {
     document
       .querySelectorAll(".slide-gallery-grid .deck-preview[href]")
@@ -63,6 +80,13 @@
           try {
             var existingUrl = new URL(existingFrame.src, document.baseURI);
             existingUrl.searchParams.set("preview", "1");
+            existingFrame.classList.add("doc-preview-frame");
+            existingFrame.addEventListener("load", function () {
+              reveal(existingFrame, thumb);
+            });
+            setTimeout(function () {
+              reveal(existingFrame, thumb);
+            }, 8000);
             existingFrame.src = existingUrl.href;
             existingFrame.setAttribute("scrolling", "no");
             thumb.classList.add("document-preview");
@@ -106,7 +130,7 @@
               crop.id = "document-preview-crop";
               crop.textContent =
                 "html,body{margin:0!important;padding:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}" +
-                ".shoug-site-header,.academic-sidebar,.content-topbar,.content-header,.content-tabs,.shoug-site-footer,.ask-ai-button{display:none!important}" +
+                ".shoug-site-header,.academic-sidebar,.content-topbar,.content-header,.content-tabs,.top-bar,.sys-time,.shoug-site-footer,.ask-ai-button,.sg-ai-launch,.sg-ai-panel,.shoug-mock-cta,#shoug-page-comments,#shoug-complete-btn,#shoug-app-nav,.ct-react,.ct-sessions{display:none!important}" +
                 "body:has(.app-layout){padding-top:0!important;display:block!important;height:auto!important;overflow:hidden!important}" +
                 ".app-layout{display:block!important;height:auto!important;min-height:0!important;padding:0!important;overflow:hidden!important}" +
                 ".sys-main{display:block!important;min-height:0!important;height:auto!important;overflow:hidden!important}" +
@@ -114,10 +138,16 @@
                 ".deck-name{margin-top:4px!important;font-size:12px!important;line-height:1.2!important}.deck-kind{margin-top:4px!important}";
               (doc.head || doc.documentElement).appendChild(crop);
             }
+            reveal(frame, thumb);
           } catch (error) {
             // Cross-origin viewers and native PDF frames remain on their wrapper.
+            reveal(frame, thumb);
           }
         });
+        // Never leave a card blank if a document doesn't report load.
+        setTimeout(function () {
+          reveal(frame, thumb);
+        }, 8000);
         frame.addEventListener("error", function () {
           thumb.classList.remove("document-preview");
           frame.remove();

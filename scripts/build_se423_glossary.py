@@ -27,20 +27,26 @@ def sort_key(term):
 
 
 def chapter_html(ch):
+    # a term may carry a third item "off": cut from this term's final (e.g. the Chapter 9 parts the short deck dropped)
     terms = sorted(ch["terms"], key=lambda t: sort_key(t[0]))
     rows, letter = [], ""
-    for term, definition in terms:
+    off_count = sum(1 for t in terms if len(t) > 2 and t[2] == "off")
+    for item in terms:
+        term, definition = item[0], item[1]
+        off = len(item) > 2 and item[2] == "off"
         first = sort_key(term)[:1].upper()
         if first != letter:
             letter = first
             rows.append(f'<div class="letter" aria-hidden="true">{letter}</div>')
-        rows.append(f'<div class="entry" id="{ch["id"]}-{slug(term)}"><dt>{html.escape(term)}</dt><dd>{html.escape(definition)}</dd></div>')
+        tag = '<span class="tag-off">Not on the final</span>' if off else ""
+        rows.append(f'<div class="entry{" off" if off else ""}" id="{ch["id"]}-{slug(term)}"{" data-off=\"1\"" if off else ""}>'
+                    f'<dt>{html.escape(term)}{tag}</dt><dd>{html.escape(definition)}</dd></div>')
     badge = "" if ch["final"] else '<span class="badge off">Not on the final</span>'
     return f'''  <section class="chapter" id="{ch["id"]}" data-final="{1 if ch["final"] else 0}">
     <header class="ch-head">
       <div class="ch-label">{html.escape(ch["label"])}</div>
       <h2>{html.escape(ch["title"])}</h2>
-      <div class="ch-meta"><span class="count">{len(terms)} terms</span>{badge}</div>
+      <div class="ch-meta"><span class="count">{len(terms)} terms</span>{f'<span class="badge off">{off_count} not on the final</span>' if off_count else ""}{badge}</div>
     </header>
     <dl class="terms">
       {"".join(rows)}
@@ -124,6 +130,8 @@ def build():
   .ch-meta {{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }}
   .badge {{ font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1px solid; }}
   .badge.off {{ color: var(--warn); background: var(--warn-soft); }}
+  .tag-off {{ display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--warn); border: 1px solid; border-radius: 999px; padding: 0 7px; vertical-align: 1px; }}
+  .entry.off dt, .entry.off dd {{ opacity: .7; }}
   .terms {{ margin: 0; columns: 2 340px; column-gap: 36px; }}
   .letter {{ font-family: "Source Serif 4", Georgia, serif; font-weight: 700; font-size: 18px; color: var(--accent); border-bottom: 1px solid var(--line); margin: 10px 0 6px; break-after: avoid; }}
   .entry {{ break-inside: avoid; padding: 6px 0 8px; }}
@@ -155,7 +163,7 @@ def build():
 <div class="bar no-print">
   <div class="wrap">
     <label class="search"><span aria-hidden="true">🔎</span><input id="q" type="search" placeholder="Search {total} terms and definitions…" aria-label="Search the glossary" autocomplete="off" /></label>
-    <button class="btn" id="final" type="button" aria-pressed="false" title="Hide Ch 6.2 and Ch 7, which are not on the final">Final chapters only</button>
+    <button class="btn" id="final" type="button" aria-pressed="false" title="Hide Ch 6.2, Ch 7 and the Chapter 9 terms cut from the final">Final chapters only</button>
     <button class="btn" id="print" type="button">Print / PDF</button>
     <button class="btn" id="theme" type="button">Dark</button>
     <span class="status" id="status" aria-live="polite"></span>
@@ -168,7 +176,7 @@ def build():
     <div class="eyebrow">SE423 · Software Project Management</div>
     <h1>Glossary</h1>
     <p class="lead">{total} terms from every chapter, arranged A–Z within each chapter and written in the lecture slides' wording. Search above,
-      or print it: each chapter starts on its own page. Chapters 6.2 and 7 are marked because they are not on the final.</p>
+      or print it: each chapter starts on its own page. Chapters 6.2 and 7 are marked because they are not on the final, and so are the Chapter 9 terms the instructor's shortened deck dropped.</p>
     <ol class="toc">{toc}</ol>
   </section>
 {body}
@@ -182,7 +190,7 @@ def build():
   var finalBtn = document.getElementById("final"), themeBtn = document.getElementById("theme");
   var chapters = [].slice.call(document.querySelectorAll(".chapter"));
   var entries = [].slice.call(document.querySelectorAll(".entry"));
-  entries.forEach(function (e) {{ e._dt = e.querySelector("dt"); e._dd = e.querySelector("dd"); e._t = e._dt.textContent; e._d = e._dd.textContent; }});
+  entries.forEach(function (e) {{ e._dt = e.querySelector("dt"); e._dd = e.querySelector("dd"); e._t = e._dt.firstChild.textContent; e._d = e._dd.textContent; }});
   function esc(s) {{ return s.replace(/[&<>]/g, function (c) {{ return {{ "&": "&amp;", "<": "&lt;", ">": "&gt;" }}[c]; }}); }}
   function mark(text, words) {{
     var out = esc(text);
@@ -199,9 +207,9 @@ def build():
       var n = 0;
       [].forEach.call(ch.querySelectorAll(".entry"), function (e) {{
         var hay = (e._t + " " + e._d).toLowerCase();
-        var ok = !off && words.every(function (w) {{ return hay.indexOf(w) > -1; }});
+        var ok = !off && !(finalOnly && e.hasAttribute("data-off")) && words.every(function (w) {{ return hay.indexOf(w) > -1; }});
         e.hidden = !ok;
-        e._dt.innerHTML = words.length && ok ? mark(e._t, words) : esc(e._t);
+        e._dt.innerHTML = (words.length && ok ? mark(e._t, words) : esc(e._t)) + (e.hasAttribute("data-off") ? '<span class="tag-off">Not on the final</span>' : "");
         e._dd.innerHTML = words.length && ok ? mark(e._d, words) : esc(e._d);
         if (ok) n++;
       }});
@@ -253,7 +261,7 @@ def main():
     dupes = {}
     for c in CHAPTERS:
         seen = set()
-        for t, _ in c["terms"]:
+        for t, *_ in c["terms"]:
             k = t.lower()
             if k in seen:
                 dupes.setdefault(c["label"], []).append(t)

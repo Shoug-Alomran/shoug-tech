@@ -1,5 +1,5 @@
 """SE423 quizzes: Ch 5, Ch 6, Ch 6.2, Ch 7, Ch 8 and Ch 9."""
-from . import MCQ, TF, MATCH, ORDER, NUM, SHORT, SCENARIO
+from . import MCQ, TF, MATCH, ORDER, NUM, SHORT, SCENARIO, OFF
 
 QUIZZES = {}
 
@@ -419,74 +419,112 @@ QUIZZES["10-stakeholders-quiz"] = {
 }
 
 # ------------------------------------------------------------------ Ch 9
+# The instructor shortened Chapter 9 to 28 slides for the final (slides/chapter-9-short/). Questions on what the
+# short deck dropped (rollout, migration, recovery, the change strategies) are kept but wrapped in OFF().
 QUIZZES["01-change-management-quiz"] = {
     "chapter": "Chapter 9",
     "title": "Change Management",
     "minutes": 30,
-    "blurb": "Integrated change control and the CCB, agile change ownership, software evolution and Lehman's laws, maintenance "
-             "types, migration strategies, and recovering a project in trouble.",
+    "blurb": "Integrated change control and the CCB, configuration management, agile change ownership, Lehman's laws, maintenance "
+             "types, costs and prediction, and architecture evolution, following the instructor's shortened deck. Questions tagged "
+             "“Not on the final” come from the parts of the full deck that were cut.",
     "items": [
-        MCQ("Every employee must switch to a new company-wide calendar on the same day, and there is no practical way to run the old "
-            "and new calendars side by side. Which migration strategy is this?",
-            "Flash-cut migration", "Parallel operation", "Phased implementation", "Pilot implementation",
-            why="A flash cut switches everyone at once. It is fast but needs careful planning, testing and a back-out plan.", tag="Migration"),
-        MCQ("A team changes its software for new requirements, but the system's fundamental structure stays the same. What is this?",
-            "Software maintenance", "Architectural transformation", "Re-engineering", "Complete re-development",
-            why="Maintenance changes the software while keeping its structure. Architectural transformation changes the structure.", tag="Evolution"),
-        MCQ("A legacy mainframe system moves to a client-server architecture, driven by cheaper server hardware and by users "
-            "expecting a graphical interface. What is driving this change?",
-            "Cheaper hardware and demand for a GUI", "A need for distributed access alone",
-            "A new regulatory compliance requirement", "A need for stronger data security",
-            why="Hardware cost and user-interface expectations are two of the drivers for architectural transformation.", tag="Evolution"),
+        MCQ("Roughly what share of maintenance effort goes to adding or modifying functionality?",
+            "About 65%", "About 17%", "About 18%", "About 35%",
+            why="Functionality addition or modification takes about 65%, software adaptation 18% and fault repair 17%.", tag="Maintenance"),
         MCQ("Updating an application so it runs on a new operating system version is which type of maintenance?",
             "Adaptive", "Corrective", "Perfective", "Preventive",
             why="Adaptive maintenance adapts software to a new environment. Corrective fixes faults; perfective adds new requirements.",
             tag="Maintenance"),
-        MCQ("“As a system changes, its structure degrades unless work is done to keep it simple.” Which of Lehman's laws is this?",
+        MCQ("“As a program changes, its structure becomes more complex and extra resources are needed.” Which of Lehman's laws is this?",
             "Increasing complexity", "Continuing change", "Organizational stability", "Conservation of familiarity",
             why="Increasing complexity: change makes the structure worse unless effort goes into simplifying it.", tag="Lehman's laws"),
-        MCQ("The team notices that defects are rising and each change takes longer than the last. Which conclusion is best supported?",
+        MCQ("The number of outstanding change requests and the time to implement each change keep rising. What is this a sign of?",
             "Maintainability is declining", "The team needs a new CCB", "Users want new features", "The system needs a pilot",
-            why="Rising defects and longer change times are process signs that the system is getting harder to maintain.", tag="Prediction"),
+            why="Rising process metrics (corrective requests, impact analysis time, change time, outstanding requests) indicate declining maintainability.",
+            tag="Maintenance prediction"),
+        MCQ("A legacy mainframe system moves to a client-server architecture, driven by cheaper server hardware and by users "
+            "expecting a graphical interface. What is driving this change?",
+            "Cheaper hardware and demand for a GUI", "A need for distributed access alone",
+            "A new regulatory compliance requirement", "A need for stronger data security",
+            why="Hardware costs and user-interface expectations are two of the three drivers of architecture evolution.", tag="Architecture evolution"),
+        MCQ("In an agile project, what does integrated change control map to?",
+            "Continuous backlog management", "A weekly change control board", "A frozen requirements baseline", "A formal RFC for every story",
+            why="Agile has no CCB: changes flow through continuous backlog management.", tag="Agile change"),
+        OFF(MCQ("Every employee must switch to a new company-wide calendar on the same day, and there is no practical way to run the old "
+                "and new calendars side by side. Which migration strategy is this?",
+                "Flash-cut migration", "Parallel operation", "Phased implementation", "Pilot implementation",
+                why="A flash cut switches everyone at once. It is fast but needs careful planning, testing and a back-out plan.", tag="Migration")),
+        OFF(MCQ("A team changes its software for new requirements, but the system's fundamental structure stays the same. Which change strategy is this?",
+                "Software maintenance", "Architectural transformation", "Re-engineering", "Complete re-development",
+                why="Maintenance changes the software while keeping its structure. Architectural transformation changes the structure.",
+                tag="Change strategies")),
         TF("In agile change control, a change control board approves every product change.", False,
            "Agile has no CCB: the customer owns product changes and the team owns process changes.", tag="Agile change"),
-        TF("Parallel operation runs the old and new systems at the same time for a period.", True,
-           "It is safe but expensive, because both systems must be run and compared.", tag="Migration"),
+        TF("Scrum lets the product backlog change at any time but freezes the current sprint backlog.", True,
+           "Freezing the sprint backlog is how Scrum manages the risk of change.", tag="Change during development"),
+        TF("In CPM scheduling, a change on the critical path has less impact than a change off it.", False,
+           "Changes on the critical path have the greatest impact; in CCM, buffers absorb changes.", tag="Change control"),
         TF("Maintenance usually costs less than the original development.", False,
-           "Maintenance can cost 2 to 100 times as much as development over a system's life.", tag="Maintenance"),
-        TF("A back-out plan says how to return to the old system if the migration fails.", True,
-           "Every migration, especially a flash cut, needs one.", tag="Migration"),
-        ORDER("Put the integrated change control steps in order.", [
-            "Recognize the need for a change", "Submit a change request", "Evaluate the impact",
-            "Write the change report", "The CCB makes a decision", "Implement and audit the change",
+           "Maintenance usually costs more: 2 to 100 times development, depending on the application.", tag="Maintenance cost"),
+        OFF(TF("Parallel operation runs the old and new systems at the same time for a period.", True,
+               "It is safe but expensive, because both systems must be run and compared.", tag="Migration")),
+        OFF(TF("A back-out plan says how to return to the old system if the migration fails.", True,
+               "Every migration, especially a flash cut, needs one.", tag="Migration")),
+        ORDER("Put the change control steps in order.", [
+            "Recognize the need for a change", "Submit a change request (RFC or ECO)", "Evaluate impact and desirability",
+            "Generate the change report", "The CCB makes a decision", "Implement, audit and baseline the change",
         ], tag="Change control"),
         MATCH("Match each maintenance type to an example.", [
             ("Corrective", "Fixing a crash that users reported"),
             ("Adaptive", "Moving the app to a new database server"),
             ("Perfective", "Adding an export feature users asked for"),
         ], extra=["Writing the original requirements"], tag="Maintenance"),
-        MATCH("Match each migration strategy to its description.", [
+        MATCH("Match each maintenance cost factor to what it means.", [
+            ("Team stability", "Costs fall when the same staff stay on the system"),
+            ("Contractual responsibility", "Developers may have no incentive to design for change"),
+            ("Staff skills", "Maintainers are often inexperienced in the domain"),
+            ("Program age and structure", "Older programs are harder to understand and change"),
+        ], tag="Maintenance cost"),
+        OFF(MATCH("Match each migration strategy to its description.", [
             ("Flash-cut", "Everyone switches to the new system at once"),
             ("Parallel operation", "Old and new systems run side by side for a while"),
             ("Phased", "Rolled out one location or module at a time"),
             ("Pilot", "Tried first with one small group of users"),
-        ], tag="Migration"),
-        SCENARIO("Drowning project",
-                 "A project is six weeks behind schedule. The customer keeps adding requirements, one module causes most of the defects, "
-                 "and the team has no clear view of how far along it really is.",
+        ], tag="Migration")),
+        SCENARIO("LegacyBank",
+                 "LegacyBank runs its core system on an expensive mainframe with a command-line interface. Staff want a graphical "
+                 "interface and branch employees need to reach the system from other cities. Over the last year the number of "
+                 "outstanding change requests has doubled and each change takes longer to implement.",
                  [
-                     MCQ("Which of these is a product-focused recovery step?",
-                         "Freeze requirements and trim features", "Add miniature milestones to track work",
-                         "Replace the project manager at once", "Have the team work every weekend",
-                         why="Product steps stabilize requirements, raise the bar on change requests and trim the feature set."),
-                     TF("Adding several new developers now is a safe way to win back the lost six weeks.", False,
-                        "Brooks's law: adding people to a late project makes it later."),
-                     SHORT("Name the three core options for a project in trouble.",
-                           [("Cut the size of the software", ["cut", "reduce", "size", "scope", "trim", "feature"]),
-                            ("Increase productivity", ["productiv", "efficien"]),
-                            ("Slip the schedule", ["slip", "extend", "delay", "move the deadline", "more time", "schedule"])],
-                           "Cut the size of the software, increase process productivity, or slip the schedule (with damage control)."),
-                 ], tag="Recovery"),
+                     MCQ("The branch employees' need is which architecture evolution driver?",
+                         "Distributed access", "Hardware costs", "User interface expectations", "Business importance",
+                         why="Users wanting to reach the system from different, geographically separated computers is distributed access."),
+                     TF("The growing number of outstanding change requests suggests the system's maintainability is declining.", True,
+                        "Rising process metrics are a sign of declining maintainability."),
+                     SHORT("Name two factors that decide whether distributing this legacy system is worth it.",
+                           [("Business importance", ["business importance", "importan", "business value", "stable business"]),
+                            ("System age", ["age", "older", "old system"]),
+                            ("System structure", ["structure", "modular", "intertwined"]),
+                            ("Hardware procurement policies", ["procurement", "polic", "replace mainframe", "cheaper server"])],
+                           "Any two of: business importance, system age, system structure, hardware procurement policies.", need=2),
+                 ], tag="Architecture evolution"),
+        OFF(SCENARIO("Drowning project",
+                     "A project is six weeks behind schedule. The customer keeps adding requirements, one module causes most of the defects, "
+                     "and the team has no clear view of how far along it really is.",
+                     [
+                         MCQ("Which of these is a product-focused recovery step?",
+                             "Freeze requirements and trim features", "Add miniature milestones to track work",
+                             "Replace the project manager at once", "Have the team work every weekend",
+                             why="Product steps stabilize requirements, raise the bar on change requests and trim the feature set."),
+                         TF("Adding several new developers now is a safe way to win back the lost six weeks.", False,
+                            "Brooks's law: adding people to a late project makes it later."),
+                         SHORT("Name the three core options for a project in trouble.",
+                               [("Cut the size of the software", ["cut", "reduce", "size", "scope", "trim", "feature"]),
+                                ("Increase productivity", ["productiv", "efficien"]),
+                                ("Slip the schedule", ["slip", "extend", "delay", "move the deadline", "more time", "schedule"])],
+                               "Cut the size of the software, increase process productivity, or slip the schedule (with damage control)."),
+                     ], tag="Recovery")),
         SHORT("In an agile project, who owns product changes and who owns process changes?",
               [("The customer (product owner) owns product changes", ["customer", "client", "product owner", "user"]),
                ("The team owns process changes", ["team"])],
@@ -494,10 +532,15 @@ QUIZZES["01-change-management-quiz"] = {
               "(There is no change control board; the PM just facilitates.)"),
         SHORT("Name three of Lehman's laws.",
               [("Continuing change", ["continuing change", "continuous change"]), ("Increasing complexity", ["complexity"]),
-               ("Large program evolution", ["large program", "program evolution", "self-regulat"]),
+               ("Large program evolution", ["large program", "program evolution"]),
                ("Organizational stability", ["organizational stability", "organisational stability", "stability"]),
-               ("Conservation of familiarity", ["familiar"])],
-              "Any three of: continuing change, increasing complexity, large program evolution, organizational stability, "
-              "conservation of familiarity.", need=3),
+               ("Conservation of familiarity", ["familiar"]), ("Continuing growth", ["growth"]),
+               ("Declining quality", ["declining quality", "quality"]), ("Feedback system", ["feedback"])],
+              "Any three of the eight: continuing change, increasing complexity, large program evolution, organizational stability, "
+              "conservation of familiarity, continuing growth, declining quality, feedback system.", need=3),
+        SHORT("Name the three things maintenance prediction tries to predict.",
+              [("Maintainability", ["maintainab"]), ("System changes", ["change"]), ("Maintenance costs", ["cost"])],
+              "Maintainability (which parts will be hard or expensive to maintain), system changes (how many change requests and "
+              "where), and maintenance costs (next year and over the lifetime)."),
     ],
 }

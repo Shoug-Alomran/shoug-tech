@@ -37,3 +37,13 @@ def SHORT(q, rubric, model, pts=None, need=None, tag=None, rows=3):
 
 def SCENARIO(title, text, parts, tag=None):
     return {"type": "scenario", "title": title, "text": text, "parts": parts, "tag": tag}
+
+
+def OFF(item):
+    """Mark a question as not on this term's final (e.g. Chapter 9 parts the instructor's short deck dropped).
+    The page shows it in the question's tag; build-mock-exam-banks.js leaves it out of mock exams."""
+    item["off"] = True
+    item["tag"] = "Not on the final" + (" · " + item["tag"] if item.get("tag") else "")
+    for part in item.get("parts", []):
+        part["off"] = True
+    return item

@@ -167,7 +167,7 @@ def read(path):
         return fh.read()
 
 
-DOCUMENT_PREVIEW_TAG = '<script defer src="/javascripts/document-previews.js?v=3"></script>'
+DOCUMENT_PREVIEW_TAG = '<script defer src="/javascripts/document-previews.js?v=4"></script>'
 
 
 def write(path, text):

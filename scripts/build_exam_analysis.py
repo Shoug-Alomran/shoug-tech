@@ -235,7 +235,9 @@ def build(src_path):
                 "slides": slides,
                 "decks": decks,
                 "practice": count_hits(pats, practice) if practice else 0,
-                "minutes": KIND_MINUTES[it["kind"]],
+                "minutes": 0 if it.get("off") else KIND_MINUTES[it["kind"]],
+                # off: cut from this term's exam (e.g. the parts of SE423 Ch 9 the short deck dropped)
+                **({"off": True} if it.get("off") else {}),
             }
         )
 
@@ -255,10 +257,13 @@ def build(src_path):
             + (3 if it["kind"] == "calc" else 1 if it["kind"] == "formula" else 0)
         )
         it["score"] = round(score, 2)
-    ranked = sorted(items_out, key=lambda x: -x["score"])
+    ranked = sorted((i for i in items_out if not i.get("off")), key=lambda x: -x["score"])
     n = len(ranked)
     for i, it in enumerate(ranked):
         it["tier"] = "core" if i < n * 0.3 else "high" if i < n * 0.7 else "review"
+    for it in items_out:
+        if it.get("off"):
+            it["tier"] = "off"
     # The most repeated items, by slide count.
     repeated = sorted(items_out, key=lambda x: (-x["slides"], -x["decks"]))[:10]
 

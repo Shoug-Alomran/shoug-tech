@@ -155,6 +155,8 @@ def install_deck(course, folder, extras):
     # question ids
     questions = []
     slide_starts = [(m.start(), int(m.group(1))) for m in re.finditer(r'id="slide-(\d+)" data-slide=', out)]
+    # slides marked data-off-final="1" (e.g. by mark_se423_ch9_scope.py) were cut from this term's final
+    off_slides = {int(n) for n in re.findall(r'id="slide-(\d+)" data-slide="\d+"[^>]*data-off-final="1"', out)}
 
     def tag(m):
         block = re.sub(r' data-qid="[0-9a-f]+"', "", m.group(0), count=1)
@@ -162,7 +164,10 @@ def install_deck(course, folder, extras):
         ident = qid(prompt, [o[0] for o in options])
         slide = max((n for pos, n in slide_starts if pos < m.start()), default=0)
         if prompt and len(options) > 1 and sum(o[1] for o in options) == 1:
-            questions.append({"d": deck, "id": ident, "s": slide, "p": prompt, "o": options})
+            q = {"d": deck, "id": ident, "s": slide, "p": prompt, "o": options}
+            if slide in off_slides:
+                q["x"] = 1  # not on the final
+            questions.append(q)
         return re.sub(r'^(<article class="q pick[^"]*")', rf'\1 data-qid="{ident}"', block)
     out = ARTICLE.sub(tag, out)
 

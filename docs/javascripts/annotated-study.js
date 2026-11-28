@@ -1651,6 +1651,8 @@
     function hasScope() {
       return bank.decks.some(function (d) {
         return d.final === false;
+      }) || bank.questions.some(function (q) {
+        return q.x;
       });
     }
 
@@ -1680,7 +1682,8 @@
     function itemsFor(d) {
       return bank.questions
         .filter(function (q) {
-          return q.d === d.key;
+          // q.x: on a slide the instructor cut from the final
+          return q.d === d.key && !(q.x && finalOnly && hasScope());
         })
         .map(function (q) {
           return {
