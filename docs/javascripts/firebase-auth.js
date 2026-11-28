@@ -159,6 +159,9 @@
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   function progressUrl() {
+    // A study document opened on its own ("Open in new tab") records progress
+    // under the page that presents it (standalone-progress.js sets this).
+    if (window.__shougProgressPath) return window.__shougProgressPath;
     var path = window.location.pathname;
     if (path === "/academics/math/stat101/viewer/" && window.location.search) {
       return (
@@ -200,7 +203,7 @@
   }
 
   function isContentPage() {
-    var path = window.location.pathname;
+    var path = window.__shougProgressPath || window.location.pathname;
     if (document.body && document.body.hasAttribute("data-transfer-page"))
       return false;
     if (isLegalPage()) return false;
@@ -4611,7 +4614,12 @@
       removePageIcons();
       removeAppNav();
       removeCommentSection();
-      if (user) {
+      if (user && window.__shougStandalone) {
+        // A bare study document: only the "Mark as complete" pill, none of the
+        // site chrome (icons, app nav, comments, reminders) it has no room for.
+        syncAccountCache(user);
+        injectCompleteBtn(user);
+      } else if (user) {
         syncAccountCache(user);
         if (!document.body.hasAttribute("data-transfer-page")) {
           injectCompleteBtn(user);

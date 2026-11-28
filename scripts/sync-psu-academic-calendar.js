@@ -4,6 +4,8 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const https = require("https");
+const tls = require("tls");
 const { execFileSync } = require("child_process");
 
 const SOURCE_URL = "https://psu.edu.sa/en/academiccalendar";
@@ -259,17 +261,45 @@ async function main() {
   );
 }
 
+// psu.edu.sa sends only its own certificate, not the RapidSSL intermediate
+// that links it to DigiCert's root. Browsers and Windows fetch the missing
+// link themselves; Node and Linux curl (GitHub Actions) refuse the connection.
+// Trusting the bundled public intermediate keeps full verification on.
+// The intermediate expires 2027-11-02; refresh scripts/certs/ before then.
+const PSU_INTERMEDIATE = path.join(
+  __dirname,
+  "certs",
+  "rapidssl-tls-rsa-ca-g1.pem",
+);
+
+function getWithPsuChain(url) {
+  const ca = [...tls.rootCertificates, fs.readFileSync(PSU_INTERMEDIATE, "utf8")];
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      { ca, headers: { "user-agent": "shoug-tech-calendar-sync/1.0" } },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          return reject(new Error(`PSU calendar request failed: ${res.statusCode}`));
+        }
+        res.setEncoding("utf8");
+        let body = "";
+        res.on("data", (chunk) => (body += chunk));
+        res.on("end", () => resolve(body));
+      },
+    );
+    req.setTimeout(30000, () => req.destroy(new Error("timed out")));
+    req.on("error", reject);
+  });
+}
+
 async function fetchCalendarHtml() {
   try {
-    const response = await fetch(SOURCE_URL, {
-      headers: { "user-agent": "shoug-tech-calendar-sync/1.0" },
-    });
-    if (!response.ok)
-      throw new Error(`PSU calendar request failed: ${response.status}`);
-    return response.text();
+    return await getWithPsuChain(SOURCE_URL);
   } catch (error) {
     console.warn(
-      `Node fetch failed (${error.cause && error.cause.code ? error.cause.code : error.message}); retrying with curl.`,
+      `Node request failed (${error.code || error.message}); retrying with curl.`,
     );
     return execFileSync("curl", ["-fsSL", SOURCE_URL], {
       encoding: "utf8",
