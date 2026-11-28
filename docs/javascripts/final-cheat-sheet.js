@@ -179,3 +179,80 @@
     update();
   });
 })();
+
+// clickable multiple choice: pick an option to see if it is right; a score bar per question group
+(function () {
+  var groups = document.querySelectorAll(".qs");
+  groups.forEach(function (qs) {
+    var picks = qs.querySelectorAll(".opts.pick");
+    if (!picks.length) return;
+    var score = document.createElement("div");
+    score.className = "qs-score";
+    score.setAttribute("aria-live", "polite");
+    score.innerHTML =
+      '<span>Multiple choice: <b class="n">0 / 0</b> right</span>' +
+      '<span class="left"></span><span class="bar"><i></i></span>' +
+      '<button type="button">Reset</button>';
+    qs.parentNode.insertBefore(score, qs);
+    function update() {
+      var done = 0;
+      var right = 0;
+      picks.forEach(function (ol) {
+        if (ol.classList.contains("done")) {
+          done++;
+          if (ol.getAttribute("data-got") === "1") right++;
+        }
+      });
+      score.querySelector(".n").textContent = right + " / " + done;
+      score.querySelector(".left").textContent =
+        done < picks.length ? picks.length - done + " to go" : "all answered";
+      score.querySelector(".bar i").style.width =
+        (100 * done) / picks.length + "%";
+    }
+    picks.forEach(function (ol) {
+      var answer = +ol.getAttribute("data-answer");
+      var buttons = ol.querySelectorAll(".opt");
+      var q = ol.closest(".q");
+      buttons.forEach(function (b, i) {
+        b.addEventListener("click", function () {
+          if (ol.classList.contains("done")) return;
+          ol.classList.add("done");
+          ol.setAttribute("data-got", i === answer ? "1" : "0");
+          buttons.forEach(function (x) {
+            x.setAttribute("aria-disabled", "true");
+          });
+          if (buttons[answer]) buttons[answer].classList.add("is-right");
+          if (i !== answer) b.classList.add("is-wrong");
+          var v = document.createElement("p");
+          v.className = "opt-verdict " + (i === answer ? "good" : "bad");
+          v.textContent =
+            i === answer
+              ? "Correct."
+              : "Not quite. The right answer is " +
+                String.fromCharCode(65 + answer) +
+                ".";
+          ol.parentNode.insertBefore(v, ol.nextSibling);
+          var d = q && q.querySelector("details");
+          if (d) d.open = true;
+          update();
+        });
+      });
+    });
+    score.querySelector("button").addEventListener("click", function () {
+      picks.forEach(function (ol) {
+        ol.classList.remove("done");
+        ol.removeAttribute("data-got");
+        ol.querySelectorAll(".opt").forEach(function (x) {
+          x.classList.remove("is-right", "is-wrong");
+          x.removeAttribute("aria-disabled");
+        });
+        var v = ol.parentNode.querySelector(".opt-verdict");
+        if (v) v.remove();
+        var d = ol.closest(".q").querySelector("details");
+        if (d) d.open = false;
+      });
+      update();
+    });
+    update();
+  });
+})();

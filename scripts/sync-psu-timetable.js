@@ -340,6 +340,17 @@ async function main() {
       console.log(`  wrote ${file}: ${data.sections.length} sections`);
     }
   }
+  // Leave index.json alone on a run that found nothing new (same terms and
+  // departments, no rewritten file), so it doesn't commit and redeploy.
+  const before = fs.existsSync(indexPath)
+    ? JSON.parse(fs.readFileSync(indexPath, "utf8"))
+    : {};
+  delete before.updatedAt;
+  const { updatedAt: _, ...after } = index;
+  if (!changed && JSON.stringify(before) === JSON.stringify(after)) {
+    console.log("index.json: no changes");
+    return;
+  }
   index.updatedAt = new Date().toISOString();
   fs.writeFileSync(indexPath, JSON.stringify(index, null, 2) + "\n");
 }

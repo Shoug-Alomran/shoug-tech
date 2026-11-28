@@ -101,8 +101,20 @@ function main() {
 
   prepareWorktree();
   const node = process.execPath;
-  execFileSync(node, ["scripts/sync-psu-timetable.js"], { cwd: WORKTREE, stdio: "inherit" });
-  execFileSync(node, ["scripts/build-course-catalog.js"], { cwd: WORKTREE, stdio: "inherit" });
+  // Calendar id "psu-262-classes-begin" is Edugate term 20262. Only the term
+  // being registered for changes, so skip the others (halves the run time).
+  const code = term && term.id.match(/^psu-(\d\d)(\d)-/);
+  const termArgs = code ? ["--term", `20${code[1]}${code[2]}`] : [];
+  // The task runs hidden, so send the scripts' output to the log.
+  const out = fs.openSync(LOG, "a");
+  const run = (args) =>
+    execFileSync(node, args, { cwd: WORKTREE, stdio: ["ignore", out, out] });
+  try {
+    run(["scripts/sync-psu-timetable.js", ...termArgs]);
+    run(["scripts/build-course-catalog.js"]);
+  } finally {
+    fs.closeSync(out);
+  }
 
   git(["add", "--", ...DATA]);
   if (!git(["diff", "--cached", "--name-only"])) {

@@ -34,8 +34,9 @@ Body:
     [calc] preformatted text, kept exactly [/calc]
     [qs] question cards [/qs]:
         ? SOURCE :: question stem     (SOURCE "practice" gets the dashed chip)
+        ? off SOURCE :: stem           a question on scope cut from this term's final
         - option                       (options, lettered a, b, c ...)
-        = the right answer
+        = the right answer             "= b) ..." makes the options clickable buttons
         + explanation line (as many as needed)
     [check] "count | text" lines [/check]       recite list
     [ready key] one statement per line [/ready] ticks saved in localStorage
@@ -235,7 +236,11 @@ class Page:
                 continue
             if ln.startswith("? "):
                 src, _, stem = ln[2:].partition("::")
-                qs.append({"src": src.strip(), "stem": stem.strip(), "opts": [], "ans": [], "why": []})
+                src = src.strip()
+                off = src.lower().startswith("off ")
+                if off:
+                    src = src[4:].strip()
+                qs.append({"src": src, "off": off, "stem": stem.strip(), "opts": [], "ans": [], "why": []})
             elif not qs:
                 continue
             elif ln.startswith("- "):
@@ -249,10 +254,22 @@ class Page:
         out = ['<div class="qs">']
         for q in qs:
             practice = q["src"].lower().startswith("practice")
-            out.append('<div class="q"><span class="src%s">%s</span>' % (" practice" if practice else "", esc(q["src"])))
+            out.append('<div class="q%s"><span class="src%s">%s</span>%s' % (
+                " off-final" if q["off"] else "", " practice" if practice else "", esc(q["src"]),
+                '<span class="off-badge">Not on the final</span>' if q["off"] else ""))
             out.append('<p class="stem">%s</p>' % inline(q["stem"]))
             if q["opts"]:
-                out.append('<ol class="opts">%s</ol>' % "".join("<li>%s</li>" % inline(o) for o in q["opts"]))
+                # "= b) ..." names the right option: the options become buttons the reader can pick
+                m = re.match(r"([a-z])[).]\s", q["ans"][0] if q["ans"] else "", re.I)
+                pick = m and ord(m.group(1).lower()) - 97 < len(q["opts"])
+                if pick:
+                    out.append('<ol class="opts pick" data-answer="%d">%s</ol>' % (
+                        ord(m.group(1).lower()) - 97,
+                        "".join('<li><button type="button" class="opt">%s</button></li>' % inline(o) for o in q["opts"])))
+                else:
+                    out.append('<ol class="opts">%s</ol>' % "".join("<li>%s</li>" % inline(o) for o in q["opts"]))
+            if q["opts"] and q["ans"]:  # "a) ..." shows as "A) ..." to match the lettered buttons
+                q["ans"][0] = re.sub(r"^([a-z])\)", lambda m: m.group(1).upper() + ")", q["ans"][0])
             ans = "".join('<span class="right">%s</span>' % inline(a) for a in q["ans"])
             why = "".join("<p>%s</p>" % inline(w) for w in q["why"])
             out.append('<details><summary>Answer</summary><div class="ans">%s%s</div></details></div>' % (ans, why))
@@ -350,7 +367,7 @@ TEMPLATE = """<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <script src="/javascripts/html-theme-sync.js"></script>
-<link rel="stylesheet" href="/styles/final-cheat-sheet.css?v=3" />
+<link rel="stylesheet" href="/styles/final-cheat-sheet.css?v=4" />
 <link rel="stylesheet" href="/styles/site-shell.css" />
 <script defer src="/javascripts/site-palette.js"></script>
 </head>
@@ -383,7 +400,7 @@ TEMPLATE = """<!doctype html>
 {sections}
 <footer>{footer}</footer>
 </main>
-<script src="/javascripts/final-cheat-sheet.js?v=1"></script>
+<script src="/javascripts/final-cheat-sheet.js?v=2"></script>
 </body>
 </html>
 """
