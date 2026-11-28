@@ -39,8 +39,6 @@ const ANALYTICS_TAG =
 const THEME_BOOT = `<script>(function(){try{var s=localStorage,k="shoug-theme",a="shoug-theme-auto",v="shoug-theme-v2",m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark",saved=s.getItem(k),auto=s.getItem(a);if(!s.getItem(v)){s.setItem(v,"1");saved=null;}if(!saved||saved===auto){s.setItem(k,m);s.setItem(a,m);}else if(auto!==null){s.removeItem(a);}}catch(e){}})();</script>`;
 const THEME_TAG =
   '<script defer src="/javascripts/site-theme.js?v=1"></script>';
-const DOCUMENT_PREVIEWS_TAG =
-  '<script defer src="/javascripts/document-previews.js?v=3"></script>';
 // The administrator's "Admin" header tab (docs/javascripts/admin-nav.js).
 const ADMIN_NAV_TAG =
   '<script defer src="/javascripts/admin-nav.js?v=1"></script>';
@@ -54,33 +52,11 @@ const CLARITY_TAG = `<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a
 const NO_CLARITY =
   /^\/(?:admin|account|checkout|course-access|course-media)(?:\/|$)|^\/academics\/other-courses\/ethcs303(?:\/|$)/;
 
-// Listing pages show each document as a small live preview, loading it with
-// ?preview=1 (docs/javascripts/document-previews.js). Those copies arrive with
-// the site's header, sidebar, clock and buttons already hidden, so a preview
-// never flashes the whole website first, and they are left out of analytics.
-const PREVIEW_CSS = `<style id="document-preview-crop">html,body{margin:0!important;padding:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}.shoug-site-header,.academic-sidebar,.content-topbar,.content-header,.content-tabs,.top-bar,.sys-time,.shoug-site-footer,.ask-ai-button,.sg-ai-launch,.sg-ai-panel,.shoug-mock-cta,#shoug-page-comments,#shoug-complete-btn,#shoug-app-nav,.ct-react,.ct-sessions{display:none!important}body:has(.app-layout){padding-top:0!important;display:block!important;height:auto!important;overflow:hidden!important}.app-layout{display:block!important;height:auto!important;min-height:0!important;padding:0!important;overflow:hidden!important}.sys-main{display:block!important;min-height:0!important;height:auto!important;overflow:hidden!important}</style>`;
-
-function withSiteScripts(response, path, isPreview) {
+function withSiteScripts(response, path) {
   const type = response.headers.get("content-type") || "";
   if (!response.ok || !type.includes("text/html")) return response;
-  if (isPreview) {
-    return new HTMLRewriter()
-      // Pages carry their own Clarity snippet; a preview is not a visit.
-      .on("script", {
-        text(chunk) {
-          if (chunk.text.includes("clarity.ms")) chunk.remove();
-        },
-      })
-      .on("head", {
-        element(head) {
-          head.prepend(THEME_BOOT + PREVIEW_CSS, { html: true });
-        },
-      })
-      .transform(response);
-  }
   const tags =
     THEME_TAG +
-    DOCUMENT_PREVIEWS_TAG +
     (path.startsWith("/admin") ? ADMIN_NAV_TAG : ANALYTICS_TAG + ADMIN_NAV_TAG);
   const wantClarity = !NO_CLARITY.test(path);
   let hasClarity = false;
@@ -147,6 +123,6 @@ export async function onRequest({ request, next, env }) {
     if (!response.headers.has(name)) response.headers.set(name, value);
   }
   return request.method === "GET"
-    ? withSiteScripts(response, path, url.searchParams.get("preview") === "1")
+    ? withSiteScripts(response, path)
     : response;
 }

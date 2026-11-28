@@ -71,8 +71,8 @@ def read(path):
 
 
 def write(path, text):
-    if 'slide-gallery-grid' in text and 'document-previews.js' not in text:
-        text = re.sub(r'</head\s*>', '<script defer src="/javascripts/document-previews.js?v=4"></script></head>', text, count=1, flags=re.I)
+    # Cards show static screenshot strips (build_slide_hub.py); the live-iframe
+    # previews (document-previews.js) are retired, so never re-add that script.
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
