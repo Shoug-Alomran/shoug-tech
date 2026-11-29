@@ -789,15 +789,23 @@ def note_for(phrase, notes):
 def exam_items(s):
     """Past-paper pointers first, then the practice questions (a question whose explanation names a real paper is tagged past)."""
     out = []
+    titles = [entry[0] for entry in C.paper_list.values()]
+    # Papers a practice question on this slide already covers, answer included.
+    covered = {t for q in s['exam'] for t in titles if t in (q.get('why') or '') or t in (q.get('q') or '')}
     for p in s['past']:
         title, href, _ = paper_ref(p['paper'])
-        item = {'kind': 'past', 'ref': title, 'href': href, 'label': ('Related question: ' if p['related'] else '') + p['label']}
-        if p.get('question'):
-            item['question'] = p['question']
-        out.append(item)
-    titles = [entry[0] for entry in C.paper_list.values()]
+        # The practice question is the same paper question with clickable options
+        # and an answer, so the pointer would only repeat it.
+        if not p['related'] and title in covered:
+            continue
+        # A pointer is a one-line link to the paper, where the question can be
+        # answered. The question text extracted from the PDFs (p['question'])
+        # keeps the PDF's line breaks and form widgets, and has no answer.
+        out.append({'kind': 'past', 'ref': title, 'href': href,
+                    'label': ('Related question: ' if p['related'] else '') + p['label']})
     for q in s['exam']:
-        named = [t for t in titles if t in (q.get('why') or '')]
+        # The paper can be named in the explanation or in the question, e.g. "(Major C)".
+        named = [t for t in titles if t in (q.get('why') or '') or t in (q.get('q') or '')]
         item = {'kind': 'past' if named else 'predict', 'ref': ' · '.join(named), 'q': unmark(q['q']), 'why': unmark(q.get('why') or '')}
         if q['type'] == 'mcq':
             order = option_order(q)

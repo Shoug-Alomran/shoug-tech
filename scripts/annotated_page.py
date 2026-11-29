@@ -19,6 +19,7 @@ for slides that are pictures), so they never cover the image and can be switched
 import html
 import os
 import random
+import shutil
 import re
 import subprocess
 import tempfile
@@ -67,6 +68,14 @@ def render(src, out_dir, width=WIDTH):
     have = [f for f in os.listdir(figs) if re.match(r'slide-\d+\.jpg$', f)]
     if os.path.exists(stamp_file) and open(stamp_file).read() == stamp and len(have) == n_pages:
         return
+    # The stamp includes the PDF's modified time, which a git checkout changes, so
+    # an unchanged deck can look stale. Without pdftoppm the old figures could not
+    # be replaced, so keep them instead of deleting them and failing.
+    if not shutil.which('pdftoppm'):
+        if len(have) == n_pages:
+            print('pdftoppm not found: keeping the existing figures in', figs)
+            return
+        raise SystemExit('pdftoppm is needed to render %s (install poppler-utils)' % src)
     for f in os.listdir(figs):  # figures are generated: start clean
         os.remove(os.path.join(figs, f))
     with tempfile.TemporaryDirectory() as tmp:
