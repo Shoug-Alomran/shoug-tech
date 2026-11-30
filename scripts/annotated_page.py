@@ -320,7 +320,9 @@ def ocr_words(src, n):
         subprocess.run(['pdftoppm', '-f', str(n), '-l', str(n), '-scale-to-x', '1920', '-scale-to-y', '-1', '-png',
                         src, os.path.join(tmp, 'p')], check=True)
         png = os.path.join(tmp, sorted(os.listdir(tmp))[0])
-        tsv = subprocess.run(['tesseract', png, '-', '--psm', '11', 'tsv'], capture_output=True, text=True).stdout
+        # Tesseract writes UTF-8; say so, or Windows decodes it with its ANSI code page and loses the output.
+        tsv = subprocess.run(['tesseract', png, '-', '--psm', '11', 'tsv'], capture_output=True, text=True,
+                             encoding='utf-8', errors='replace').stdout
         W, H = Image.open(png).size
     out = []
     for row in tsv.splitlines()[1:]:
@@ -444,7 +446,7 @@ def answer_html(q):
 def shuffled(q):
     """Option order for a pick question, stable between builds. Past papers keep their printed order."""
     order = list(range(len(q['opts'])))
-    if q.get('kind') != 'past':
+    if q.get('kind') != 'past' and not q.get('fixed'):
         random.Random(zlib.crc32(q['q'].encode('utf-8'))).shuffle(order)
     return order
 

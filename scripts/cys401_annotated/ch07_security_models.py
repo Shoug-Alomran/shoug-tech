@@ -77,3 +77,10 @@ ANN = {
              exam=[mcq('The Biba model protects:', ['Integrity', 'Confidentiality', 'Availability', 'Non-repudiation'], 0, '')], weight=3),
     31: dict(notes=['End.']),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+# The live page's existing MCQs sit at A4 B2 C4 D4 (two past-paper questions were reworded on the
+# page after the last build), so balance the new ones against that.
+add_practice(ANN, PRACTICE[DECK['key']], baseline=[4, 2, 4, 4])

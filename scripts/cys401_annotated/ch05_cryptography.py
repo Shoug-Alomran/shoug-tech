@@ -124,3 +124,8 @@ ANN = {
     67: dict(notes=['Brute force: try every key; effort grows with key size.']),
     68: dict(notes=['End of chapter.'], seen=[see('ch6.1', 3, 'Asymmetric cryptography')]),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])

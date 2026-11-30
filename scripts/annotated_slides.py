@@ -644,7 +644,14 @@ def option_order(q):
         o = q['opts'][j]
         last = re.match(r'(All|None|Both|Neither) (of|the|[a-z])', o) is not None
         return (last, hashlib.md5((q['q'] + '|' + o).encode('utf-8')).hexdigest())
-    return sorted(range(len(q['opts'])), key=key)
+    order = sorted(range(len(q['opts'])), key=key)
+    # An optional `pos` pins the correct option to that letter (0 = A), so a deck can
+    # spread its answers evenly over A-D instead of trusting the hash.
+    pos = q.get('pos')
+    if pos is not None and 0 <= pos < len(order):
+        order.remove(q['a'])
+        order.insert(pos, q['a'])
+    return order
 
 
 MARK_WRAP = {'pm': '{{%s}}', 'pmc': '{(%s)}', 'hl': '==%s==', 'ul': '__%s__', 'circ': '((%s))'}
@@ -810,6 +817,8 @@ def exam_items(s):
         if q['type'] == 'mcq':
             order = option_order(q)
             item.update(opts=[unmark(q['opts'][j]) for j in order], a=order.index(q['a']))
+            if q.get('pos') is not None:
+                item['fixed'] = True  # the deck chose this letter; the page must not reshuffle it
         elif q['type'] == 'tf':
             item.update(tf=bool(q['a']))
         else:

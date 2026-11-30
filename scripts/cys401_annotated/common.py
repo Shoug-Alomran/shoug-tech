@@ -56,3 +56,66 @@ def past(paper, label, related=False, question=None):
 def see(deck, n, label):
     assert deck in DECKS, deck
     return {'deck': deck, 'n': n, 'label': label}
+
+
+def rendered_pos(q):
+    """The letter (0 = A) an MCQ's answer lands on in the built page, replicating the engine:
+    annotated_slides.option_order, then annotated_page.shuffled for questions not tied to a paper."""
+    import random
+    import zlib
+    from annotated_slides import option_order, unmark
+    order = option_order(q)
+    a = order.index(q['a'])
+    if q.get('pos') is not None:
+        return a
+    titles = [title for title, _ in PAPERS.values()]
+    if any(t in (q.get('why') or '') or t in q['q'] for t in titles):
+        return a  # a past-paper question keeps its printed order
+    final = list(range(len(q['opts'])))
+    random.Random(zlib.crc32(unmark(q['q']).encode('utf-8'))).shuffle(final)
+    return final.index(a)
+
+
+def add_practice(ann, extra, baseline=None):
+    """Merge extra practice questions into their slides' exam lists.
+
+    `extra` maps slide number -> list of questions. Each new MCQ is written with the
+    right answer first (index 0) and gets `pos`, the letter its deck has used least so
+    far, so the chapter's answers spread evenly over A-D. The site's quiz rules are
+    enforced here, failing the build rather than shipping a giveaway: the correct option
+    is never the strictly longest, options stay within about 2x of each other's length,
+    and no question repeats one already in the deck.
+
+    `baseline` overrides the A-D counts of the deck's existing MCQs, for a deck whose
+    live page was edited after it was built so its letters no longer follow the source.
+    """
+    spread = [0, 0, 0, 0]
+    seen = set()
+    for a in ann.values():
+        for q in a.get('exam', []):
+            seen.add(q['q'].strip().lower())
+            if q['type'] == 'mcq' and len(q['opts']) == 4:
+                spread[rendered_pos(q)] += 1
+    if baseline is not None:
+        spread = list(baseline)
+    for n in sorted(extra):
+        if n not in ann:
+            raise SystemExit('practice question for missing slide %d' % n)
+        for q in extra[n]:
+            key = q['q'].strip().lower()
+            if key in seen:
+                raise SystemExit('repeated question on slide %d: %s' % (n, q['q']))
+            seen.add(key)
+            if q['type'] == 'mcq':
+                opts = q['opts']
+                if len(opts) != 4 or q['a'] != 0:
+                    raise SystemExit('slide %d: write 4 options with the answer first: %s' % (n, q['q']))
+                lens = [len(o) for o in opts]
+                if lens[0] > max(lens[1:]):
+                    raise SystemExit('slide %d: correct option is the longest: %s' % (n, q['q']))
+                if max(lens) > 2.1 * min(lens) and max(lens) - min(lens) > 6:
+                    raise SystemExit('slide %d: option lengths too uneven %s: %s' % (n, lens, q['q']))
+                q = dict(q, pos=spread.index(min(spread)))
+                spread[q['pos']] += 1
+            ann[n].setdefault('exam', []).append(q)
+    return spread

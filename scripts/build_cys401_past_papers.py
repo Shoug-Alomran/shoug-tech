@@ -1178,6 +1178,172 @@ def paper_c():
     return "".join(pages)
 
 
+def rail_rows(text, rails):
+    rows, i, step = [[] for _ in range(rails)], 0, 1
+    for c in (ch for ch in text.upper() if ch.isalpha()):
+        rows[i].append(c)
+        if i == 0:
+            step = 1
+        elif i == rails - 1:
+            step = -1
+        i += step
+    return ["".join(r) for r in rows]
+
+
+def threat_svg(kind):
+    """The four threat-category diagrams: source (left), destination (right), third party (middle)."""
+    mid = f"arw-{kind}"
+    paths = {
+        "fabrication": '<path d="M142 96 H226 V44" marker-end="url(#%s)"/>' % mid,
+        "modification": '<path d="M42 30 H130 V82" marker-end="url(#%s)"/><path d="M130 108 V112 M142 96 H226 V44" marker-end="url(#%s)"/>' % (mid, mid),
+        "interception": '<path d="M42 30 H216" marker-end="url(#%s)"/><path d="M130 30 V82" marker-end="url(#%s)"/>' % (mid, mid),
+        "interruption": '<path d="M42 30 H120"/><path d="M120 20 V40" stroke-width="2.4"/>',
+    }
+    third = "" if kind == "interruption" else '<circle cx="130" cy="96" r="12" %s/>' % (
+        'fill="currentColor" fill-opacity="0.35"' if kind == "modification" else "")
+    dest_fill = 'fill="currentColor" fill-opacity="0.35"' if kind in ("modification", "interruption") else ""
+    return (
+        f'<svg viewBox="0 0 260 128" role="img" aria-label="Threat diagram" style="max-width:300px">'
+        f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+        f'<path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>'
+        f'<g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4" y="4" width="252" height="120"/>'
+        f'<circle cx="30" cy="30" r="12"/><circle cx="230" cy="30" r="12" {dest_fill}/>{third}{paths[kind]}</g></svg>'
+    )
+
+
+def paper_d():
+    _n["i"] = 0
+    T = 7
+    pages = [missing(1, T, " — the cover page (course details, term and instructions) wasn't photographed.")]
+
+    p = [qhead(1, 5, first=True), '<p class="part">Part 1: Choose the Best Option. [0.5 each = 2.5 Marks]</p>']
+    p.append(mcq(1, "______ Threat modeling approach aims at selecting or developing countermeasures in relation to the value of the assets to be protected.",
+                 ["STRIDE", "VAST", "PASTA", "TRIKE"], "c",
+                 "PASTA (Process for Attack Simulation and Threat Analysis) is the seven-stage, risk-centric method that selects or develops countermeasures according to the value of the assets. TRIKE (chosen on the marked paper, wrong) builds a requirements model from acceptable risk levels; STRIDE classifies threats; VAST targets Agile teams.")[0])
+    p.append(mcq(2, "______ uses a number of substitutions at different positions in the message, where a unit from the plaintext is mapped to one of several possibilities in the ciphertext and vice versa",
+                 ["Polygram Ciphers", "Monoalphabetic Ciphers", "Homophonic Ciphers", "Polyalphabetic Ciphers"], "d",
+                 "Polyalphabetic ciphers (e.g. Vigenère) switch between several substitution alphabets depending on the position, so one plaintext letter can become several ciphertext letters.")[0])
+    p.append(mcq(3, "In a “known plaintext attack” the attacker knows ______",
+                 ["predetermined selected ciphertext", "one plaintext and one key", "plaintext and ciphertext", "predetermined selected plaintext"], "c",
+                 "Known plaintext: the attacker has plaintext–ciphertext pairs and tries to find the key. Choosing the plaintext or ciphertext would make it a chosen-plaintext or chosen-ciphertext attack.")[0])
+    p.append(mcq(4, "In Information Security a “Trojan Horse” refers to a:",
+                 ["a useful, or apparently useful, program or command procedure but with hidden (malicious) side-effects", "a computer virus",
+                  "program that sends large volumes of unwanted e-mail", "program which secretly takes over another networked computer then uses it to indirectly launch attacks"], "a",
+                 "A Trojan looks useful but hides malicious behaviour, and unlike a virus it doesn't replicate. Option d describes a bot/zombie.")[0])
+    p.append(mcq(5, "Hackers usually used the computer virus for ______ purpose.",
+                 ["To log, monitor each and every user’s stroke", "To gain access the sensitive information like user’s Id and Passwords",
+                  "To corrupt the user’s data stored in the computer system", "All of the above"], "d",
+                 "Viruses are used for all three: keystroke logging, stealing credentials and corrupting data.")[0])
+    pages.append(psu_page(2, T, "".join(p)))
+
+    terms = ["Smishing", "Passive Threat", "Vishing", "Virus Hoax", "Active Threat", "Spear phishing", "Phishing", "Spam email"]
+    p = ['<p class="part">Part II: For each statement, choose the appropriate option from the given table. [0.5 each = 2.5 Marks]</p>',
+         '<table class="ptable terms"><tr><td>Smishing</td><td>Passive Threat</td><td>Vishing</td><td>Virus Hoax</td></tr>'
+         '<tr><td>Active Threat</td><td>Spear phishing</td><td>Phishing</td><td>Spam email</td></tr></table>']
+    fills = [
+        ("An email message containing warning related to a non-existent computer security threat, asking a user to delete system files falsely identified as malware, and/or prompting them to share the message with others is an example of:",
+         "Virus Hoax", "A warning about a threat that doesn't exist, asking you to delete real files or forward the message, is a virus hoax."),
+        ("According to the New York Times, this type of phishing is likely to be conducted by sophisticated groups using e-mail or instant messaging in order to get financial gain, trade secrets or other sensitive data from a targeted organization.",
+         "Spear phishing", "Aimed at a specific, targeted organization, so spear phishing."),
+        ("You receive an email in your Inbox from your bank telling you there is a problem with your account. The email provides instructions and a link so you can log into your account and fix the problem.",
+         "Phishing", "A mass email pretending to be a reputable source (the bank) with a login link is classic phishing."),
+        ("The attack that focuses on capturing small packets from the network transmitted by other computers and reading the data content in search of any type of information is:",
+         "Passive Threat", "Capturing and reading traffic without changing it (sniffing) is a passive threat."),
+        ("Janet receives an email enticing her to click a link. But when she clicks this link she is taken to a website for her bank, asking her to reset her account info. However, Janet noticed that the bank is not hers and the website is not for her bank. What type of attack is this?",
+         "Spam email", "The email went out in bulk to people who aren't even the bank's customers, so it is spam; this was marked correct on the paper."),
+    ]
+    for i, (stmt, ans, why) in enumerate(fills):
+        p.append(q(f'<div class="q-row"><span class="n">{"abcde"[i]})</span><p class="q-text">{stmt} {sel(terms, ans, 0.5, "Statement " + "abcde"[i])}</p></div>', "1", why))
+    p.append(qhead(2, 4.5))
+    p.append(q('<p class="part" style="font-weight:400"><b>1. (a) What does VAST stand for? What is the goal of VAST? [1 Marks]</b></p>'
+               + written(1, "<p><b>VAST = Visual, Agile and Simple Threat</b> modeling (0.5).</p><p>Goal: to integrate threat and risk management into an <b>Agile</b> programming environment on a <b>scalable</b> basis, so threat modeling keeps up with fast development cycles (0.5).</p>"
+                            "<p>On the marked paper, “Vulnerability Agile System Threat” lost the first half mark: the V is <i>Visual</i>.</p>", 3), "2"))
+    p.append(q('<p class="part" style="font-weight:400"><b>(b) In VAST, two threat models are built to address both the development and infrastructure teams. Briefly explain each. [1 Marks]</b></p>'
+               + written(1, "<p><b>Application threat model</b> (for development teams): built with process-flow diagrams, giving an architectural view of the application and how users interact with it.</p>"
+                            "<p><b>Operational threat model</b> (for infrastructure teams): built with data-flow diagrams, showing the infrastructure from an attacker's view and how data flows between layers and systems.</p>", 4), "2"))
+    pages.append(psu_page(3, T, "".join(p)))
+
+    vw = ('<table class="ptable"><thead><tr><th>Parameter</th><th>Virus</th><th>Worm</th></tr></thead><tbody>'
+          + "".join(f'<tr><td><b>{r}</b></td><td><textarea class="ruled cell" rows="2" aria-label="Virus: {r}"></textarea></td>'
+                    f'<td><textarea class="ruled cell" rows="2" aria-label="Worm: {r}"></textarea></td></tr>'
+                    for r in ("How they infect a computer?", "Dependency (Attack vector)", "Affecting speed"))
+          + "</tbody></table>")
+    p = [q('<p class="part" style="font-weight:400"><b>2. State the difference between virus and worm based on the given parameters. [1 Marks]</b></p>'
+           + written(1, "<p><b>How they infect:</b> a virus inserts itself into a host file or program and runs when that program is run; a worm exploits vulnerabilities and spreads across the network (e.g. by email) on its own.</p>"
+                        "<p><b>Dependency:</b> a virus needs a host program and a human action to spread; a worm is standalone and self-replicating, needing no host or user.</p>"
+                        "<p><b>Speed:</b> a virus spreads more slowly (only as fast as people share infected files); a worm spreads much faster.</p>", inner=vw), "2")]
+    p.append(q('<p class="part" style="font-weight:400"><b>3. Write down the three ways the Threat Modeling can be approached [1.5 Marks]</b></p>'
+               + written(1.5, "<p>1) <b>Focused on assets</b>: start from what is valuable and work out how it can be attacked.</p><p>2) <b>Focused on attackers</b>: profile likely attackers, their goals and abilities.</p><p>3) <b>Focused on software</b>: analyse the system's design and code for weaknesses.</p>"
+                                "<p>The marked paper scored 0.25 for “profile of attackers” only; “abstraction of the system” and “threats” are not the three approaches.</p>", 4), "2"))
+    p.append(qhead(3, 5))
+    work = ("DES: 5189 ÷ 56 = 92.66 → 93 blocks; 93 × 56 = 5208; padding = 5208 − 5189 = <b>19 bits</b>. "
+            "3DES: 5189 ÷ 168 = 30.89 → 31 blocks; 31 × 168 = 5208; padding = 5208 − 5189 = <b>19 bits</b>. "
+            "Always round the block count <i>up</i> and write it down, then subtract.")
+    p.append(q('<p class="part" style="font-weight:400"><b>1. Suppose you want to send a plaintext message of length 5189 bits to your friend using DES and 3DES algorithm. How many total numbers of padding bits you need to send the complete message. (Assuming the block size same as key size used for brute force) [2 Marks]</b></p>'
+               + f'<p class="q-text">DES (56-bit blocks): {num(19, 1, "DES padding bits")} bits</p>'
+               + f'<p class="q-text">3DES (168-bit blocks): {num(19, 1, "3DES padding bits")} bits</p>', "3", work))
+    pages.append(psu_page(4, T, "".join(p)))
+
+    p = ['<p class="part" style="font-weight:400"><b>2. For each of the given figure, write an appropriate cyber security threat category. Also write any two attacks that belong to each category. [0.75 for each category = 3 Marks]</b></p>']
+    figs = [
+        ("fabrication", "Fabrication", "Spoofing (fake messages or records inserted), replay attacks; phishing emails sent in someone's name also count."),
+        ("modification", "Modification", "Man-in-the-middle altering data in transit, data tampering / data diddling, website defacement. Give two: the paper lost 0.25 for naming only one."),
+        ("interception", "Interception", "Eavesdropping, sniffing / wiretapping, man-in-the-middle reading traffic, shoulder surfing."),
+        ("interruption", "Interruption", "Denial of service (DoS/DDoS), ransomware, cutting a cable or destroying hardware."),
+    ]
+    cells = ""
+    for i, (kind, ans, model) in enumerate(figs, 1):
+        cells += ('<div style="display:grid;gap:6px;min-width:0">' + threat_svg(kind)
+                  + q(f'<p class="q-text">Category: {sel(CATS, ans, 0.25, f"Figure {i} category")}</p>'
+                      + written(0.5, "<p>" + model + "</p>", 2, f"Figure {i} two attacks", cls="ruled short"), "3")
+                  + "</div>")
+    p.append(f'<div class="fig" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">{cells}</div>')
+    p.append(f'<div class="why" style="display:block">{CAT_NOTE.split(" Map each")[0]}</div>')
+
+    m = pf_matrix("OCCURRENCE")
+    ct = "PFIZTZEOUZ"
+    pairs = [ct[i:i + 2] for i in range(0, len(ct), 2)]
+    pl = pf_apply(m, pairs, decrypt=True)
+    p.append(qhead(4, 5.5))
+    p.append(q(f'<p class="part" style="font-weight:400"><b>1. (a) Captain John has to send a secret message using Playfair algorithm to his soldiers at Line of Control. If key is “occurrence”, and the encrypted message is “{ct}”, what would be the plain text? Show the complete working. [1 Marks]</b></p>'
+               + '<p style="font:13px var(--sans);color:var(--ink-2);margin:0">Build the matrix here (checked, not marked), then write the plaintext.</p>'
+               + matrix_input(m, 0, "Playfair matrix")
+               + f'<p class="q-text">Plaintext: {txt("TALLTREE|TALXLTREEX|TALXLTREE|TALLTREEX", 1, "Playfair plaintext", show="TALL TREE")}</p>', "4",
+               f"Matrix rows: {' / '.join(' '.join(r) for r in m)}. Decrypt each pair: {' '.join(f'{a}→{b}' for a, b in zip(pairs, pl))}. "
+               f"That reads {''.join(pl)}; drop the filler X between the double L and the trailing X: <b>TALL TREE</b>."))
+    pages.append(psu_page(5, T, "".join(p)))
+
+    p = [q('<p class="part" style="font-weight:400"><b>(b) What is the factor on which the cryptanalysis of Playfair cipher depends upon? [0.5 Marks]</b></p>'
+           + f'<p class="q-text">{txt("", 0.5, "Factor", pattern="digram|pair|key", show="The frequency of digrams (pairs of letters), which leads back to the key matrix")}</p>', "4",
+           "Playfair hides single-letter frequencies, but each pair always encrypts the same way, so cryptanalysis relies on <b>digram (letter-pair) frequencies</b> to rebuild the keyword matrix. "
+           "“No frequency on the table letters / I and J count as the same” scored 0 on the paper.")]
+    K = [[19, 13], [22, 9]]
+    rows = []
+    for k in range(0, 4, 2):
+        a, b = A.index("YGFI"[k]), A.index("YGFI"[k + 1])
+        x, y = K[0][0] * a + K[0][1] * b, K[1][0] * a + K[1][1] * b
+        rows.append(f"<li>{'YGFI'[k:k + 2]}: K<sup>−1</sup> × ({a}, {b})<sup>T</sup> = ({x}, {y}) mod 26 = ({x % 26}, {y % 26}) → <b>{A[x % 26]}{A[y % 26]}</b></li>")
+    p.append('<p class="part" style="font-weight:400"><b>2. (a) Decrypt the Ciphertext “YGFI” using Hill Cipher with a KEY (K<sup>−1</sup>) = ' + mat(K) + '. Starting with A=0, B=1, … Z=25. Show the complete working. [1.5 Marks]</b></p>')
+    p.append(alpha_strip(True))
+    p.append(q(f'<p class="q-text">Plaintext: {txt("OKRA", 1.5, "Hill plaintext")}</p>', "4",
+               f"This paper multiplies the matrix by the pair as a <b>column</b> (K<sup>−1</sup> × C), which is how it was marked full:<ol>{''.join(rows)}</ol>Plaintext <b>OKRA</b>. "
+               "Row × K<sup>−1</sup> gives QCLH, which isn't a word. The orientation differs between papers (the slides' worked example multiplies row × K), so check which one gives a readable word and write the orientation you used."))
+    p.append(q('<p class="part" style="font-weight:400"><b>(b) What are the possible block sizes on which the hill cipher works? [0.5 Marks]</b></p>'
+               + written(0.5, "<p>Any block size n (2, 3, 4, …): the key is an <b>n × n</b> matrix that is invertible mod 26, and the plaintext is split into blocks of n letters. Larger n hides more frequency information.</p>"
+                              "<p>“26! = 4.03 × 10²⁶” scored 0: that is the key count for a monoalphabetic substitution.</p>", 2), "4"))
+    pages.append(psu_page(6, T, "".join(p)))
+
+    rr = rail_rows("THIS IS A SUPER SECRET MESSAGE", 5)
+    p = [q('<p class="part" style="font-weight:400"><b>3. What does unconditionally secure cipher mean? Give one example of unconditionally secure cipher. [0.5 Marks]</b></p>'
+           + written(0.5, "<p>A cipher is unconditionally secure if the ciphertext gives the attacker <b>no information</b> about the plaintext, no matter how much ciphertext or computing power they have. Example: the <b>one-time pad</b>.</p>", 3), "4")]
+    p.append(q('<p class="part" style="font-weight:400"><b>4. Encrypt the message “THIS IS A SUPER SECRET MESSAGE”, using 5-row rail fence cipher. [1.5 Marks]</b></p>'
+               + f'<p class="q-text">Ciphertext: {txt("".join(rr), 1.5, "Rail fence ciphertext", show=" ".join(rr), wide=True)}</p>', "4",
+               "Write the letters (spaces removed) in a zigzag down 5 rails and back up, then read the rails top to bottom: "
+               + " · ".join(f"rail {i + 1}: {r}" for i, r in enumerate(rr)) + f". Ciphertext <b>{' '.join(rr)}</b>."))
+    pages.append(psu_page(7, T, "".join(p), '<div class="goodluck">GOODLUCK!!!!</div>'))
+    return "".join(pages)
+
+
 # ================================================================= build
 PAPERS = [
     dict(
@@ -1235,6 +1401,18 @@ PAPERS = [
             "Each answer explains what the marker looks for.",
         ],
         build=paper_c,
+    ),
+    dict(
+        slug="21-major-exam-d-term-unknown",
+        title="CYS401 | Major Exam D (Term Unknown)",
+        desc="A CYS401 major exam from an unknown term, interactive: PASTA and VAST threat modeling, phishing and threat types, virus vs worm, DES/3DES padding, threat categories, Playfair, Hill, unconditional security and rail fence.",
+        chip="Term unknown",
+        h1="Major Exam D · Term unknown",
+        notes=[
+            "Out of 20 marks. Page 1 (the cover) wasn't photographed, so the term is unknown.",
+            "The Hill question was marked with K<sup>−1</sup> × column vector, the opposite of the slides' row × K example.",
+        ],
+        build=paper_d,
     ),
 ]
 

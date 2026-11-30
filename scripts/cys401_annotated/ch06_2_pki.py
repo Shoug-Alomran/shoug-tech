@@ -47,3 +47,8 @@ ANN = {
              past=[past('f221b', 'MCQ · S/MIME relies on certificates', related=True)]),
     19: dict(notes=['End.']),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])

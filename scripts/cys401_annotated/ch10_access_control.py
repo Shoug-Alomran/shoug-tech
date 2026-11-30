@@ -104,3 +104,8 @@ ANN = {
     33: dict(notes=['Best practices: least privilege, deny by default, review accounts, remove unused accounts, separate duties.']),
     34: dict(notes=['RADIUS flow figure.']), 35: dict(notes=['End.']),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])

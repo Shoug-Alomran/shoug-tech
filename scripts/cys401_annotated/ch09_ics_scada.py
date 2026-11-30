@@ -84,3 +84,8 @@ ANN = {
     60: dict(notes=['Plan a comprehensive ICS security program.']),
     61: dict(notes=['References.']),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])

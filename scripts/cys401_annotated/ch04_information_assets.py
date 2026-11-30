@@ -131,3 +131,8 @@ ANN = {
     70: dict(notes=['WHY → WHAT → HOW.'], tips=[trick('Strategic = WHY, Tactical = WHAT, Operational = HOW.')]),
     71: dict(notes=['End of chapter.']),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])

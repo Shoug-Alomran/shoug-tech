@@ -68,3 +68,8 @@ ANN = {
     32: dict(notes=['Inspect connected systems: on-site assessment, document exchange and review, process/policy review, third-party audit.']),
     33: dict(notes=['End of chapter.']),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])

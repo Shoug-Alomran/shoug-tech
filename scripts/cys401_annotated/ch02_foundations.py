@@ -80,3 +80,8 @@ ANN = {
     33: dict(notes=['Protection mechanisms: layering (defence in depth), abstraction, data hiding, encryption.']),
     34: dict(notes=['Data hiding: keep data out of reach of unauthorised subjects. Encryption: hide the meaning of a communication.']),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])

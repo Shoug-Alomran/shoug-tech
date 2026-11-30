@@ -75,3 +75,8 @@ ANN = {
              exam=[mcq('Which provides non-repudiation?', ['A digital signature', 'A hash', 'A MAC', 'Symmetric encryption'], 0, '')], weight=3),
     35: dict(notes=['Comparison continued.']), 36: dict(notes=['Summary.']), 37: dict(notes=['End.'], seen=[see('ch6.2', 6, 'Digital certificates and PKI')]),
 }
+
+# Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
+from .common import add_practice  # noqa: E402
+from .practice import PRACTICE  # noqa: E402
+add_practice(ANN, PRACTICE[DECK['key']])
