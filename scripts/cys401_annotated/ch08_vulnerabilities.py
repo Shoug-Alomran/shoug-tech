@@ -87,3 +87,8 @@ ANN = {
 from .common import add_practice  # noqa: E402
 from .practice import PRACTICE  # noqa: E402
 add_practice(ANN, PRACTICE[DECK['key']])
+
+# Extra explanations and examples (scripts/cys401_annotated/explain.py).
+from .common import add_notes  # noqa: E402
+from .explain import EXPLAIN  # noqa: E402
+add_notes(ANN, EXPLAIN.get(DECK['key'], {}))

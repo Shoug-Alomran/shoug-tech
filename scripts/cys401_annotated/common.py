@@ -58,6 +58,22 @@ def see(deck, n, label):
     return {'deck': deck, 'n': n, 'label': label}
 
 
+def add_notes(ann, extra):
+    """Merge extra explanation notes into their slides.
+
+    `extra` maps slide number -> list of (kind, text), kind 'explain' ("In plain words")
+    or 'example' ("Example"). They ride on the slide's tips, which the page engine renders
+    as labelled notes after the slide's own notes, so highlight-to-note links are unchanged.
+    """
+    for n in sorted(extra):
+        if n not in ann:
+            raise SystemExit('explanation for missing slide %d' % n)
+        for kind, text in extra[n]:
+            if kind not in ('explain', 'example') or not text.strip():
+                raise SystemExit('slide %d: bad explanation entry %r' % (n, (kind, text[:40])))
+        ann[n]['tips'] = list(ann[n].get('tips', ())) + [(kind, text) for kind, text in extra[n]]
+
+
 def rendered_pos(q):
     """The letter (0 = A) an MCQ's answer lands on in the built page, replicating the engine:
     annotated_slides.option_order, then annotated_page.shuffled for questions not tied to a paper."""

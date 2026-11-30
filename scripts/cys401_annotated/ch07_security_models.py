@@ -84,3 +84,8 @@ from .practice import PRACTICE  # noqa: E402
 # The live page's existing MCQs sit at A4 B2 C4 D4 (two past-paper questions were reworded on the
 # page after the last build), so balance the new ones against that.
 add_practice(ANN, PRACTICE[DECK['key']], baseline=[4, 2, 4, 4])
+
+# Extra explanations and examples (scripts/cys401_annotated/explain.py).
+from .common import add_notes  # noqa: E402
+from .explain import EXPLAIN  # noqa: E402
+add_notes(ANN, EXPLAIN.get(DECK['key'], {}))

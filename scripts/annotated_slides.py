@@ -583,7 +583,7 @@ def render_slide(deck, s, mod):
 
     extras = []
     if s['tips']:
-        names = {'tip': 'Tip', 'trick': 'Memory trick', 'trap': 'Exam trap'}
+        names = {'tip': 'Tip', 'trick': 'Memory trick', 'trap': 'Exam trap', 'explain': 'In plain words', 'example': 'Example'}
         extras.append('<div class="stickies">%s</div>' % ''.join(
             '<div class="sticky %s"><b>%s</b>%s</div>' % (k, names[k], rich(t)) for k, t in s['tips']))
     if s['past']:

@@ -412,7 +412,8 @@ def slide_title(pdf, n):
 
 # ---------------------------------------------------------------- HTML
 
-KIND_LABEL = {'trap': 'Trap', 'trick': 'Memory trick', 'tip': 'Tip', 'seen': 'Seen again', 'prof': 'Instructor'}
+KIND_LABEL = {'trap': 'Trap', 'trick': 'Memory trick', 'tip': 'Tip', 'seen': 'Seen again', 'prof': 'Instructor',
+              'explain': 'In plain words', 'example': 'Example'}
 
 
 def note_html(n, i, note):

@@ -29,7 +29,7 @@ ANN = {
             tips=[trap('In OT/ICS the priority is AVAILABILITY, then integrity, then confidentiality (A-I-C), the reverse of typical IT.')],
             exam=[mcq('In ICS/SCADA, the top security objective is usually:', ['Availability', 'Confidentiality', 'Non-repudiation', 'Anonymity'], 0, '')], weight=3),
     7: dict(notes=['ICS/SCADA = computers, networks and embedded devices monitoring and controlling industrial processes.']),
-    8: dict(notes=['Purdue model: level 0 physical process, 1 sensors/actuators/controllers, 2 supervisory (HMI), 3 operations, 4–5 enterprise IT.'],
+    8: dict(notes=['Purdue model: level 0 physical process, 1 sensors and actuators, 2 PLCs and RTUs, 3 SCADA and HMI, 4 enterprise IT, 5 cloud and external networks.'],
             exam=[mcq('In the Purdue model, sensors and actuators sit at:', ['Level 1', 'Level 4', 'Level 3', 'Level 5'], 0, '')], weight=2),
     9: dict(notes=['Example: a smart grid’s field instruments controlled remotely through SCADA.']),
     10: dict(notes=['SCADA overview figure.']),
@@ -89,3 +89,8 @@ ANN = {
 from .common import add_practice  # noqa: E402
 from .practice import PRACTICE  # noqa: E402
 add_practice(ANN, PRACTICE[DECK['key']])
+
+# Extra explanations and examples (scripts/cys401_annotated/explain.py).
+from .common import add_notes  # noqa: E402
+from .explain import EXPLAIN  # noqa: E402
+add_notes(ANN, EXPLAIN.get(DECK['key'], {}))
