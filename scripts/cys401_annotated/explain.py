@@ -190,8 +190,36 @@ EXPLAIN = {
              (E, 'HELLO with key KEY (repeated KEYKE): H + K = R, E + E = I, L + Y = J, L + K = V, O + E = S, giving “RIJVS”.')],
         32: [(E, 'In English E is the most common letter. If the most common letter in a Caesar ciphertext is H, the shift is probably 3.')],
         33: [(E, '“HI” with random shifts 5 and 20 gives “MC” (H + 5 = M, I + 20 wraps to C). Some pair of shifts turns any two letters into “MC”, so without the key the ciphertext reveals nothing.')],
-        35: [(X, 'Hill treats a block of letters as a vector of numbers and multiplies it by the key matrix mod 26, so each ciphertext letter depends on every letter in the block.')],
-        39: [(E, 'For K = [[3, 3], [2, 5]]: det = 3·5 − 3·2 = 9, which is coprime with 26, so K is usable. 9⁻¹ mod 26 = 3 (9 × 3 = 27 ≡ 1), giving K⁻¹ = [[15, 17], [20, 9]]. Check: “DP” = (3, 15) × K⁻¹ = (7, 4) = “HE”.')],
+        # Hill (slides 35–39). Every number below was checked in code: july ↔ DELW, HELP → DPLE,
+        # FKMFIO → ATTACK (Major C), YGFI → OKRA (Major D, column way), both inverses.
+        35: [(X, 'Hill treats a block of letters as a vector of numbers and multiplies it by the key matrix mod 26, so each ciphertext letter depends on every letter in the block.'),
+             (X, '**The whole method in four steps:** (1) turn letters into numbers, A = 0 … Z = 25; (2) split the message into blocks of n letters; (3) multiply each block by the key K and reduce mod 26 to encrypt, or by the inverse key K⁻¹ to decrypt; (4) turn the numbers back into letters. Slides 36–39 work through each step.'),
+             (X, '**Block size:** the key is an n × n matrix, so blocks are n letters long, and n can be 2, 3, 4 … (Major D asked this). The slides use n = 2: pairs of letters and a 2 × 2 key. A bigger n mixes more letters together and hides more frequency information.'),
+             (X, '**Is a key usable?** Two checks. (1) It must be square, n × n: a 1 × 2 row such as [2 6] fails immediately (Major C). (2) It must be invertible mod 26, or nobody could decrypt. That means its determinant mod 26 shares no factor with 26 = 2 × 13: it must be odd and not 13. Usable determinants: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25.'),
+             (E, 'K = [[2, 4], [1, 3]] has det = 2·3 − 4·1 = 2, which is even: unusable. K = [[5, 2], [1, 3]] has det = 15 − 2 = 13, which shares 13 with 26: unusable. The slides’ key [[11, 8], [3, 7]] has det = 77 − 24 = 53 ≡ 1: usable.')],
+        36: [(X, 'Read the equations row by row: row 1 of K (k₁₁, k₁₂) holds the weights for c₁, row 2 (k₂₁, k₂₂) the weights for c₂. Multiply, add, then keep the remainder after dividing by 26. Both p₁ and p₂ feed into every c, so changing one plaintext letter changes the whole ciphertext pair.'),
+             (X, 'Notation in these notes: matrices are written row by row, so [[11, 8], [3, 7]] has top row 11 8 and bottom row 3 7.'),
+             (X, '**Exam trap: row or column?** This slide multiplies K × (P as a column). The next slide’s worked example does the opposite: (P as a row) × K. The two give different ciphertext from the same key: “july” with K = [[11, 8], [3, 7]] is DELW the row way but ZLBT the column way.'),
+             (X, 'Which way to use: if the question says (Major A: “using row approach”), do that. If it doesn’t, use the slides’ row × K and write down which way you used. Decrypt the same way you encrypted. When decrypting, a real word confirms the orientation: Major D was marked with the column way, and the row way there gives nonsense.')],
+        37: [(E, '**Step 1, letters to numbers:** j = 9, u = 20, l = 11, y = 24. **Step 2, pairs:** P₁ = (9, 20) for “ju” and P₂ = (11, 24) for “ly”.'),
+             (E, '**Step 3, multiply P₁ by K.** A row times a matrix means the pair times each *column* of K. First column (11, 3): 9·11 + 20·3 = 99 + 60 = 159. Second column (8, 7): 9·8 + 20·7 = 72 + 140 = 212.'),
+             (E, '**Step 4, reduce mod 26** (divide by 26 and keep the remainder): 159 = 6 × 26 + 3 → 3 = D. 212 = 8 × 26 + 4 → 4 = E. So “ju” → “DE”.'),
+             (E, '**Same for P₂ = (11, 24):** 11·11 + 24·3 = 121 + 72 = 193 = 7 × 26 + 11 → 11 = L. 11·8 + 24·7 = 88 + 168 = 256 = 9 × 26 + 22 → 22 = W. So “ly” → “LW”, and “july” → **DELW**.'),
+             (X, 'Mod 26 by hand: subtract the largest multiple of 26 that fits (26, 52, 78, 104, 130, 156, 182, 208, 234, 260 …). For a negative number, add 26 until it lands in 0–25: −8 → 18.'),
+             (E, 'Past exam (Major A): encrypt HELP with K = [[3, 3], [2, 5]], row approach. HE = (7, 4): 7·3 + 4·2 = 29 → 3 = D; 7·3 + 4·5 = 41 → 15 = P. LP = (11, 15): 11·3 + 15·2 = 63 → 11 = L; 11·3 + 15·5 = 108 → 4 = E. Ciphertext **DPLE**. The paper also printed K⁻¹, but encryption uses K; K⁻¹ is only for decrypting.')],
+        38: [(X, 'Decryption multiplies each ciphertext block by the **inverse key** K⁻¹ instead of K. K⁻¹ is the matrix that cancels K: K × K⁻¹ = I, the identity (1s on the diagonal, 0s elsewhere), so K⁻¹ undoes what K did and gives back P. Slide 39 shows how to find K⁻¹; for the slides’ key it is [[7, 18], [23, 11]].'),
+             (E, '**Decrypt “DELW”** the same way it was encrypted (row approach). DE = (3, 4): 3·7 + 4·23 = 21 + 92 = 113 = 4 × 26 + 9 → 9 = J. 3·18 + 4·11 = 54 + 44 = 98 = 3 × 26 + 20 → 20 = U.'),
+             (E, 'LW = (11, 22): 11·7 + 22·23 = 77 + 506 = 583 = 22 × 26 + 11 → 11 = L. 11·18 + 22·11 = 198 + 242 = 440 = 16 × 26 + 24 → 24 = Y. Plaintext **JULY**, the original message.'),
+             (X, '**Why Hill is strong:** every ciphertext letter mixes all the letters in its block, so a common plaintext letter such as E does not always become the same ciphertext letter. Single-letter frequencies disappear, which defeats a ciphertext-only attack, and a larger matrix hides even more.'),
+             (E, 'Past exam (Major C): given k = [[2, 3], [3, 6]] and k⁻¹ = [[2, 25], [25, 18]], decrypt “FKMFIO”. **Pick k⁻¹**, because decryption needs the inverse. FK = (5, 10): 5·2 + 10·25 = 260 → 0 = A; 5·25 + 10·18 = 305 → 19 = T. MF = (12, 5) → (149, 390) → (19, 0) = TA. IO = (8, 14) → (366, 452) → (2, 10) = CK. Plaintext **ATTACK**.'),
+             (E, 'Past exam (Major D): decrypt “YGFI” with K⁻¹ = [[19, 13], [22, 9]]. This paper used the column way, K⁻¹ × (pair as a column). YG = (24, 6): 19·24 + 13·6 = 534 → 14 = O; 22·24 + 9·6 = 582 → 10 = K. FI = (5, 8): 19·5 + 13·8 = 199 → 17 = R; 22·5 + 9·8 = 182 → 0 = A. Plaintext **OKRA**. The row way gives “QCLH”, which is not a word.')],
+        39: [(E, 'For K = [[3, 3], [2, 5]]: det = 3·5 − 3·2 = 9, which is coprime with 26, so K is usable. 9⁻¹ mod 26 = 3 (9 × 3 = 27 ≡ 1), giving K⁻¹ = [[15, 17], [20, 9]]. Check: “DP” = (3, 15) × K⁻¹ = (7, 4) = “HE”.'),
+             (X, '**Recipe for the inverse of a 2 × 2 key K = [[a, b], [c, d]]:** (1) det = (a·d − b·c) mod 26. (2) Check det is odd and not 13; otherwise K has no inverse and is not a valid key. (3) Find det⁻¹: the number from 1–25 with det × det⁻¹ mod 26 = 1. (4) adj(K) = [[d, −b], [−c, a]]: swap the two diagonal numbers and flip the sign of the other two. (5) K⁻¹ = det⁻¹ × adj(K) mod 26, turning negatives positive by adding 26. (6) Check: K × K⁻¹ mod 26 should be [[1, 0], [0, 1]].'),
+             (X, '**Exam trap:** the slide writes K⁻¹ = det × Adj(k). It should be det⁻¹, the inverse of det mod 26: not det itself, and not the fraction 1/det. The slide gets away with it only because its det is 1, and 1⁻¹ = 1. With det = 3 you multiply by 9, because 3 × 9 = 27 ≡ 1.'),
+             (X, 'Inverses mod 26: 1↔1, 3↔9, 5↔21, 7↔15, 11↔19, 17↔23, 25↔25. To find one by hand, multiply det by 1, 2, 3 … until the product is 1 more than a multiple of 26 (for example 7 × 15 = 105 = 4 × 26 + 1).'),
+             (E, '**The slide’s key step by step:** K = [[11, 8], [3, 7]]. (1) det = 11·7 − 8·3 = 77 − 24 = 53, and 53 − 52 = 1. (2) 1 is odd and not 13, so K is usable. (3) det⁻¹ = 1. (4) adj(K) = [[7, −8], [−3, 11]]. (5) 1 × adj(K), then −8 + 26 = 18 and −3 + 26 = 23, so K⁻¹ = [[7, 18], [23, 11]].'),
+             (E, 'Check it: K × K⁻¹ = [[11·7 + 8·23, 11·18 + 8·11], [3·7 + 7·23, 3·18 + 7·11]] = [[261, 286], [182, 131]], which mod 26 is [[1, 0], [0, 1]]. Correct.'),
+             (E, '**When det is not 1 (Major C’s key):** k = [[2, 3], [3, 6]]. det = 12 − 9 = 3: odd and not 13, so usable. 3⁻¹ = 9. adj = [[6, −3], [−3, 2]]. 9 × adj = [[54, −27], [−27, 18]]; mod 26, 54 → 2, −27 → −27 + 52 = 25, and 18 stays, so k⁻¹ = [[2, 25], [25, 18]]: exactly the inverse the paper printed.')],
         41: [(E, 'Write ATTACKATDAWN in rows of 4 (ATTA / CKAT / DAWN) and read the columns in key order 2-4-1-3: TKA, ATN, ACD, TAW → “TKAATNACDTAW”. Same letters, new positions.')],
         49: [(X, 'A block cipher only works on whole blocks, so a message is cut into blocks and the last one is filled up (padded). The padding must be recognizable so it can be removed after decryption.')],
         51: [(E, 'With 8-byte blocks, a 20-byte message needs 3 blocks (24 bytes), so 4 bytes of padding. A 16-byte message still gets a whole extra block of padding, because the last block is always padded.')],
@@ -395,3 +423,10 @@ EXPLAIN = {
         33: [(E, 'Suspending accounts unused for 90 days and replacing the default “admin/admin” password on a new switch are two of the listed best practices.')],
     },
 }
+
+# Completeness pass: notes covering every point each slide makes (see explain_more.py).
+from .explain_more import MORE  # noqa: E402
+
+for _deck, _slides in MORE.items():
+    for _n, _notes in _slides.items():
+        EXPLAIN.setdefault(_deck, {}).setdefault(_n, []).extend(_notes)

@@ -79,7 +79,7 @@ ANN = {
     23: dict(notes=['People: often the weakest component; policy, education and training help.']),
     24: dict(notes=['SDLC: a methodology for designing and implementing an IS; most common is the waterfall model.']),
     25: dict(notes=['SDLC phases: investigation, analysis, logical design, physical design, implementation, maintenance and change.']),
-    26: dict(notes=['Analysis phase.']), 27: dict(notes=['Design phases.']), 28: dict(notes=['Implementation.']), 29: dict(notes=['Maintenance and change.']),
+    26: dict(notes=['SDLC planning and analysis: review project requests, then study the current system and determine user requirements.']), 27: dict(notes=['SDLC design: acquire hardware and software and develop the details of the system.']), 28: dict(notes=['SDLC implementation: develop programs, install and test the new system, train users.']), 29: dict(notes=['SDLC support: identify errors and enhancements, monitor performance, update.']),
     30: dict(notes=['**SecSDLC**: the SDLC with security built into every phase.'],
              past=[past('mA', 'B · T/F secure SDLC only applies to requirements and testing (false)')],
              exam=[tf('A secure SDLC applies security only to the requirements and testing phases.', False, 'Major A. Every phase.')], weight=3),
@@ -93,7 +93,7 @@ ANN = {
              exam=[short('Give two security activities for the design and maintenance phases of the SecSDLC. (Quiz 1 232, Q4)', 'Design: threat modelling and a secure architecture/security blueprint; review the design against the security requirements. Maintenance: apply patches and security updates; continuously monitor logs and run periodic vulnerability assessments and incident response.')],
              weight=3),
     37: dict(notes=['SecSDLC follows the same phases as SDLC but also identifies specific threats and creates controls for them.']),
-    38: dict(notes=['Recap.']),
+    38: dict(notes=['Questions: end of Chapter 1.']),
 }
 
 # Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.

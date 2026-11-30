@@ -34,7 +34,7 @@ ANN = {
             weight=3),
     5: dict(notes=['Risk exists only when a threat meets a vulnerability.'], tips=[trick('Risk = threat × vulnerability (× impact).')], weight=2),
     6: dict(notes=['Types of threat damage.']),
-    7: dict(notes=['Threats overview.']),
+    7: dict(notes=['Threat damage types and the security goal each one attacks.']),
     8: dict(notes=['Common threats (Get Cyber Safe list).']),
     9: dict(notes=['Modern landscape: supply-chain and third-party threats (compromised vendors, malicious updates) are external human threats with indirect access.']),
     10: dict(notes=['Vectors: malware, ransomware, social engineering, phishing, DDoS, insider threats…']),

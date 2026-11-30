@@ -25,7 +25,7 @@ ANN = {
     3: dict(notes=['Objectives.']),
     4: dict(notes=['Symmetric: one shared key, fast, key distribution problem. Asymmetric: key pair, slower, solves key exchange and enables signatures.'],
             exam=[mcq('Compared with symmetric encryption, asymmetric encryption is:', ['Slower but solves key distribution', 'Faster and needs one key', 'Unable to sign messages', 'Only for hashing'], 0, '')], weight=3),
-    5: dict(notes=['Comparison table, continued.']),
+    5: dict(notes=['Symmetric permutes or substitutes symbols and is fast; asymmetric treats data as integers and is slow.']),
     6: dict(notes=['Asymmetric crypto gives confidentiality, authentication, or both; separate keys for encryption and decryption.']),
     7: dict(notes=['Two keys: the public key (shared) and the private key (secret).'], tips=[tip(KEYS)],
             past=[past('m181', 'MCQ · how the two keys relate'), past('f221a', 'MCQ · which key decrypts the sports channel', related=True)],
@@ -44,7 +44,7 @@ ANN = {
              weight=3),
     15: dict(notes=['RSA procedure figure.']),
     16: dict(notes=['Extended Euclid to find d with e·d mod φ(n) = 1. Example p = 5, q = 11, e = 7 → n = 55, φ = 40, d = 23.']),
-    17: dict(notes=['RSA application.']),
+    17: dict(notes=['RSA application: encrypting the letter F with keys (55, 7) and (55, 23).']),
     18: dict(notes=['Example 1: p = 7, q = 11 → n = 77, φ = 60, e = 13, d = 37.']),
     19: dict(notes=['Example 2: p = 3, q = 11 → n = 33, φ = 20, e = 7, d = 3.'],
              exam=[short('RSA with p = 3, q = 11, e = 7. Find n, φ(n), d, and encrypt M = 2.', 'n = 33, φ(n) = 20, d = 3 (7 × 3 = 21 ≡ 1 mod 20). C = 2⁷ mod 33 = 128 mod 33 = 29. Check: 29³ mod 33 = 2.')],
@@ -70,10 +70,10 @@ ANN = {
     32: dict(notes=['MD (Message Digest) family: 128-bit hashes. MD4 is older and LESS secure than MD5.'],
              past=[past('f221b', 'MCQ · MD4 is older and less secure than MD5')],
              exam=[mcq('MD5 produces a hash of:', ['128 bits', '160 bits', '256 bits', '64 bits'], 0, '')], weight=3),
-    33: dict(notes=['Try hashing text online.']),
+    33: dict(notes=['Online hash tool for trying MD5 and SHA digests.']),
     34: dict(notes=['Hash = integrity. MAC = integrity + authentication (shared key). Signature = integrity + authentication + non-repudiation (private key).'],
              exam=[mcq('Which provides non-repudiation?', ['A digital signature', 'A hash', 'A MAC', 'Symmetric encryption'], 0, '')], weight=3),
-    35: dict(notes=['Comparison continued.']), 36: dict(notes=['Summary.']), 37: dict(notes=['End.'], seen=[see('ch6.2', 6, 'Digital certificates and PKI')]),
+    35: dict(notes=['Encryption, hashing and signing chained together.']), 36: dict(notes=['Digital signature: signing and verification flow.']), 37: dict(notes=['End of Chapter 6 part 1.'], seen=[see('ch6.2', 6, 'Digital certificates and PKI')]),
 }
 
 # Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.

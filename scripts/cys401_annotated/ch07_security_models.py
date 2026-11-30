@@ -23,7 +23,7 @@ MODELS = ('Bell-LaPadula (CONFIDENTIALITY): no read up (simple), no write down (
 
 ANN = {
     1: dict(kind='title', title='Security Design Models and Capabilities', body=[], sub='CYS401 · Chapter 7', tips=[tip(MODELS)]),
-    2: dict(notes=['Learning objectives.']),
+    2: dict(notes=['Section start: principles of security design.']),
     3: dict(notes=['Security architecture = the overall system that protects an organization’s IT infrastructure.']),
     4: dict(notes=['Security failures are design failures; retrofitting security is costly.']),
     5: dict(notes=['Core principles: security by design, simplicity, defence in depth, least privilege, default deny, fail securely, separation of duties, zero trust, micro-segmentation, assume breach, automation…']),

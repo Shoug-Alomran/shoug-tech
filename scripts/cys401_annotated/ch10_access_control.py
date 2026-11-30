@@ -102,7 +102,7 @@ ANN = {
     31: dict(notes=['Accountability: record user, system and application activity; review audit logs.']),
     32: dict(notes=['Keystroke monitoring, protecting audit data, clipping levels.']),
     33: dict(notes=['Best practices: least privilege, deny by default, review accounts, remove unused accounts, separate duties.']),
-    34: dict(notes=['RADIUS flow figure.']), 35: dict(notes=['End.']),
+    34: dict(notes=['RADIUS flow: laptop, Wi-Fi access point, RADIUS server.']), 35: dict(notes=['End.']),
 }
 
 # Extra practice MCQs (scripts/cys401_annotated/practice.py), spread evenly over A-D.
