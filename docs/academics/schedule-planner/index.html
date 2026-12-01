@@ -1466,6 +1466,76 @@
           border-left: 0;
         }
       }
+
+      /* ── Collapsible courses panel ── */
+      .side-toggle {
+        margin-left: auto;
+      }
+      html[dir="rtl"] .side-toggle {
+        margin-left: 0;
+        margin-right: auto;
+      }
+      .side-toggle .when-closed,
+      .layout-collapsed-page .side-toggle .when-open {
+        display: none;
+      }
+      .layout-collapsed-page .side-toggle .when-closed {
+        display: inline;
+      }
+      .layout.side-collapsed {
+        grid-template-columns: minmax(0, 1fr) 300px;
+      }
+      .layout.side-collapsed .side {
+        display: none;
+      }
+
+      /* ── Tablet (iPad portrait and landscape) ── */
+      @media (max-width: 1180px) {
+        /* Header: brand + buttons on the first row, tabs scroll on their own row,
+           so the buttons never squeeze into the tabs or each other. */
+        .topbar .in {
+          flex-wrap: wrap;
+          row-gap: 0;
+          padding-top: 8px;
+        }
+        .topbar-end {
+          flex: none;
+        }
+        .apptabs {
+          order: 3;
+          flex: 1 0 100%;
+          min-height: 42px;
+          margin: 0 calc(-1 * clamp(14px, 2.5vw, 28px));
+          padding: 0 clamp(4px, 1.5vw, 18px);
+          border-top: 1px solid var(--border);
+        }
+        /* The courses panel spans both rows, so the sticky panel can't slide down
+           over the selected sections underneath it. */
+        .side {
+          grid-row: 1 / span 2;
+          top: 120px;
+          max-height: calc(100vh - 136px);
+          max-height: calc(100dvh - 136px);
+        }
+        .right {
+          grid-column: 2;
+        }
+        .layout.side-collapsed {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .layout.side-collapsed .right {
+          grid-column: 1;
+        }
+      }
+      @media (max-width: 800px) {
+        .side {
+          grid-row: auto;
+          max-height: none;
+        }
+        .right {
+          grid-column: 1;
+        }
+      }
     </style>
     <link rel="stylesheet" href="/styles/site-shell.css" />
     <link rel="stylesheet" href="/styles/murshida.css" />
@@ -1581,12 +1651,24 @@
     <div class="pagehead">
       <h1 data-ar="مخطط الجدول">Schedule Planner</h1>
       <span class="updated" id="updated">Loading timetable…</span>
+      <button
+        class="btn side-toggle"
+        type="button"
+        id="side-toggle"
+        aria-expanded="true"
+        aria-controls="side-panel"
+      >
+        <span class="side-toggle-ico" aria-hidden="true">◧</span>
+        <span class="when-open" data-ar="إخفاء لوحة المواد">Hide courses panel</span>
+        <span class="when-closed" data-ar="إظهار لوحة المواد">Show courses panel</span>
+      </button>
     </div>
 
-    <div class="layout">
+    <div class="layout" id="layout">
       <!-- Start side: term, campus, courses, free time -->
       <aside
         class="side"
+        id="side-panel"
         aria-label="Courses and filters"
         data-ar-aria="المواد والتصفية"
       >
@@ -2105,5 +2187,32 @@
     <script src="/javascripts/murshida.js?v=6" defer></script>
     <script src="/javascripts/schedule-planner.js?v=10" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>
+    <script>
+      (function () {
+        var btn = document.getElementById("side-toggle");
+        var layout = document.getElementById("layout");
+        function apply(collapsed) {
+          layout.classList.toggle("side-collapsed", collapsed);
+          document.body.classList.toggle("layout-collapsed-page", collapsed);
+          btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        var saved = false;
+        try {
+          saved = localStorage.getItem("shoug-planner-side-collapsed") === "1";
+        } catch (e) {}
+        apply(saved);
+        btn.addEventListener("click", function () {
+          var collapsed = !layout.classList.contains("side-collapsed");
+          apply(collapsed);
+          try {
+            localStorage.setItem(
+              "shoug-planner-side-collapsed",
+              collapsed ? "1" : "0",
+            );
+          } catch (e) {}
+          window.dispatchEvent(new Event("resize"));
+        });
+      })();
+    </script>
   </body>
 </html>
