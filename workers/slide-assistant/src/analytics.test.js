@@ -464,3 +464,11 @@ test("if() branches that multiply by a double fall back to 0.0, not 0", () => {
     assert.doesNotMatch(sql, /\* double\d+, 0\)/, name);
   }
 });
+
+test("buildQueries ignores inherited range keys", () => {
+  for (const key of ["constructor", "__proto__", "toString"]) {
+    const { days, queries } = buildQueries(key, {});
+    assert.equal(days, 7);
+    assert.ok(!/function|object Object/.test(queries.pages));
+  }
+});

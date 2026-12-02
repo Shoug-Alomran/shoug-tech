@@ -370,7 +370,8 @@ function filterClause(f) {
  * and the validated filters vary; there is no way to send SQL from outside.
  */
 export function buildQueries(rangeKey, filters) {
-  const days = RANGES[rangeKey] || 7;
+  // Own keys only: "constructor" or "__proto__" must not reach the SQL text.
+  const days = Object.hasOwn(RANGES, rangeKey) ? RANGES[rangeKey] : 7;
   const f = cleanFilters(filters);
   const scope = filterClause(f);
   const where = (event, extra = "") =>

@@ -278,7 +278,9 @@ def source_of(href, page_url, depth=0):
     listing = os.path.join(path, 'index.html')
     if docs and not (os.path.isfile(listing) and CONTAINER.search(read(listing))):
         return 'docx', docs[0]
-    pages = [p for p in sorted(glob.glob(os.path.join(path, '*.html'))) if os.path.basename(p) != 'index.html']
+    # Skip redirect stubs (e.g. an old mindmap.html), or the preview shows the listing they bounce to.
+    pages = [p for p in sorted(glob.glob(os.path.join(path, '*.html')))
+             if os.path.basename(p) != 'index.html' and not re.search(r'http-equiv="refresh"', read(p)[:4000], re.I)]
     if pages:
         return 'html', pages[0]
     index = os.path.join(path, 'index.html')
