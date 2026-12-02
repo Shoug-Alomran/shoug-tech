@@ -189,13 +189,23 @@ def poster_size(video):
     return (360, 640) if video.get('portrait') else (640, 360)
 
 
-def label(video):
+def eyebrow(video):
+    # A video that isn't one chapter (a whole-course overview, say) sets its own
+    # "eyebrow"/"eyebrow_ar"; `chapter` then only orders it.
     # `chapter` may be a sub-chapter such as 6.1, so format it with %s, not %d.
-    return 'Chapter %s — %s' % (video['chapter'], video['title'])
+    return video.get('eyebrow') or 'Chapter %s' % video['chapter']
+
+
+def eyebrow_ar(video):
+    return video.get('eyebrow_ar') or 'الفصل %s' % video['chapter']
+
+
+def label(video):
+    return '%s — %s' % (eyebrow(video), video['title'])
 
 
 def label_ar(video):
-    return 'الفصل %s — %s' % (video['chapter'], video['title_ar'])
+    return '%s — %s' % (eyebrow_ar(video), video['title_ar'])
 
 
 # --------------------------------------------------------------------------- #
@@ -333,12 +343,12 @@ def card(video):
             '<span class="video-card-thumb"><img src="%s" alt="" width="%d" height="%d" '
             'loading="lazy" decoding="async"><span class="video-card-duration">%s</span></span>'
             '<span class="video-card-body">'
-            '<span class="video-card-eyebrow" data-en-text="Chapter %s" data-ar-text="الفصل %s">Chapter %s</span>'
+            '<span class="video-card-eyebrow" data-en-text="%s" data-ar-text="%s">%s</span>'
             '<span class="video-card-title" data-en-text="%s" data-ar-text="%s">%s</span>'
             '<span class="video-card-caption" data-en-text="%s" data-ar-text="%s">%s</span>'
             '</span></a>'
             % (page_url(video), thumb_url(video), *poster_size(video), runtime(video['seconds']),
-               video['chapter'], video['chapter'], video['chapter'],
+               esc(eyebrow(video)), esc(eyebrow_ar(video)), esc(eyebrow(video)),
                esc(video['title']), esc(video['title_ar']), esc(video['title']),
                esc(video['caption']), esc(video['caption_ar']), esc(video['caption'])))
 
