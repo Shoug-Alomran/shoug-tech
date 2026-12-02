@@ -851,3 +851,16 @@
   s.defer = true;
   document.head.appendChild(s);
 })();
+
+// Opened from a search result (?hl=words): highlight them and jump to the match.
+// site-palette.js is on every page type, including annotated decks and the
+// documents shown inside slide-breakdown viewers, so the hook lives here.
+(function () {
+  if (window.location.search.indexOf("hl=") === -1) return;
+  if (!/[?&]hl=/.test(window.location.search)) return;
+  if (document.querySelector('script[src*="search-highlight.js"]')) return;
+  var s = document.createElement("script");
+  s.src = "/javascripts/search-highlight.js?v=1";
+  s.defer = true;
+  document.head.appendChild(s);
+})();

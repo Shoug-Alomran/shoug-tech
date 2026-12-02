@@ -82,9 +82,19 @@
     frame.focus();
   }
 
+  /* A search result for page N of this deck links here with ?at=p:N. */
+  function searchPage() {
+    var m = /^p:(\d+)$/.exec(
+      new URLSearchParams(window.location.search).get("at") || "",
+    );
+    return m ? m[1] : "";
+  }
+
   function build(host) {
     var src = host.getAttribute("data-pdf-src");
     if (!src) return;
+    var page = searchPage();
+    if (page && src.indexOf("#") === -1) src += "#page=" + page;
     var title = host.getAttribute("data-pdf-title") || "PDF document";
 
     var card = document.createElement("div");
@@ -135,6 +145,15 @@
     card.appendChild(actions);
     host.innerHTML = "";
     host.appendChild(card);
+
+    if (page) {
+      var hit = document.createElement("p");
+      hit.className = "pdf-embed__meta";
+      hit.style.color = "#ffd60a";
+      hit.textContent = "Search match on page " + page;
+      card.insertBefore(hit, actions);
+      open.textContent = "Open at page " + page;
+    }
 
     fillSize(host, src, meta);
   }

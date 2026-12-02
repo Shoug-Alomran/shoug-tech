@@ -12,6 +12,13 @@
   var input = null;
   var results = null;
   var activeIdx = -1;
+  // Full-text search of every page, slide and PDF page (deep-search.js).
+  var DEEP_SRC = "/javascripts/deep-search.js?v=1";
+  var deepState = "idle";
+  var deepCache = {};
+  var deepTimer = null;
+  var deepToken = 0;
+  var DEEP_SHOWN = 6;
 
   var SECTION_LABELS = {
     academics: "Academics",
@@ -66,6 +73,11 @@
       "#shoug-search-footer span{display:flex;align-items:center;gap:6px}",
       ".shoug-search-key{border:1px solid #2a1b40;padding:1px 5px;font-family:'JetBrains Mono',monospace}",
       "mark.shoug-hl{background:transparent;color:#b829ea;font-weight:700}",
+      ".shoug-sr-snip{font-size:0.7rem;color:#9a90a8;line-height:1.5;font-family:'Inter',sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+      ".shoug-sr-snip mark{background:transparent;color:#ffd60a;font-weight:700}",
+      ".shoug-sr-chip{display:inline-block;font-size:0.56rem;letter-spacing:0.12em;text-transform:uppercase;color:#b829ea;border:1px solid rgba(184,41,234,0.4);padding:1px 5px;margin-right:6px;vertical-align:1px}",
+      ".shoug-sr-more{color:#b829ea;font-size:0.72rem;font-weight:700;letter-spacing:0.06em}",
+      ".shoug-sr-status{padding:10px 16px;font-size:0.66rem;color:#4a4258;letter-spacing:0.06em}",
     ].join("");
     document.head.appendChild(style);
   }
@@ -91,7 +103,7 @@
       '  <div id="shoug-search-results" role="listbox" aria-label="Search results"></div>',
       '  <div id="shoug-search-footer">',
       '    <span><kbd class="shoug-search-key">↑↓</kbd> navigate</span>',
-      '    <span><kbd class="shoug-search-key">↵</kbd> open</span>',
+      '    <span><kbd class="shoug-search-key">↵</kbd> open / all results</span>',
       '    <span><kbd class="shoug-search-key">ESC</kbd> close</span>',
       "  </div>",
       "</div>",
@@ -244,9 +256,11 @@
     );
     if (!matches.length) {
       results.innerHTML =
-        '<div class="shoug-sr-empty">No results for &ldquo;' +
+        '<div id="shoug-sr-quick-empty" class="shoug-sr-empty">No page titles match &ldquo;' +
         escHtml(q) +
-        "&rdquo;</div>";
+        "&rdquo;</div>" +
+        '<div id="shoug-search-deep"></div>';
+      renderDeep(q);
       return;
     }
 
@@ -290,7 +304,134 @@
       });
     });
 
-    results.innerHTML = html;
+    results.innerHTML = html + '<div id="shoug-search-deep"></div>';
+    renderDeep(q);
+  }
+
+  function fullResultsUrl(q) {
+    return "/search/?q=" + encodeURIComponent(q);
+  }
+
+  function loadDeep(onReady) {
+    if (window.ShougDeepSearch) {
+      deepState = "ready";
+      onReady();
+      return;
+    }
+    if (deepState === "loading" || deepState === "failed") return;
+    deepState = "loading";
+    var s = document.createElement("script");
+    s.src = DEEP_SRC;
+    s.async = true;
+    s.onload = function () {
+      deepState = "ready";
+      onReady();
+    };
+    s.onerror = function () {
+      deepState = "failed";
+    };
+    document.head.appendChild(s);
+  }
+
+  function deepItemHtml(x, item, result, idx) {
+    var D = window.ShougDeepSearch;
+    var doc = x.doc;
+    var snip = item ? D.snippet(item[2], result, 170) : { html: "" };
+    var where = item && item[1] ? item[1] : "";
+    var more =
+      x.passages.length > 1 ? " · +" + (x.passages.length - 1) + " more here" : "";
+    return [
+      '<a class="shoug-sr-item" href="' + escHtml(D.link(doc, item, result)) +
+        '" data-idx="' + idx + '" role="option">',
+      '  <span class="shoug-sr-title">' +
+        (doc[2] ? '<span class="shoug-sr-chip">' + escHtml(doc[2]) + "</span>" : "") +
+        escHtml(doc[1]) +
+        "</span>",
+      snip.html ? '  <span class="shoug-sr-snip">' + snip.html + "</span>" : "",
+      '  <span class="shoug-sr-url">' + escHtml(doc[3]) +
+        (where ? " · " + escHtml(where.slice(0, 70)) : "") + more + "</span>",
+      "</a>",
+    ].join("");
+  }
+
+  function paintDeep(q, html) {
+    var box = document.getElementById("shoug-search-deep");
+    if (!box || input.value.trim() !== q) return;
+    box.innerHTML = html;
+    // Number deep items after the quick ones for keyboard navigation.
+    var items = getItems();
+    for (var i = 0; i < items.length; i++) items[i].setAttribute("data-idx", i);
+    var quickEmpty = document.getElementById("shoug-sr-quick-empty");
+    if (quickEmpty && box.querySelector(".shoug-sr-item"))
+      quickEmpty.style.display = "none";
+  }
+
+  /* Every-mention results under the page matches: the best few passages, and a
+     link to /search/ for the full list grouped by course. */
+  function renderDeep(q) {
+    if (deepCache[q] !== undefined) {
+      paintDeep(q, deepCache[q]);
+      return;
+    }
+    paintDeep(
+      q,
+      '<div class="shoug-sr-status">Searching slides, breakdowns and notes&hellip;</div>',
+    );
+    clearTimeout(deepTimer);
+    var token = ++deepToken;
+    deepTimer = setTimeout(function () {
+      loadDeep(function () {
+        var D = window.ShougDeepSearch;
+        D.query(q)
+          .then(function (result) {
+            if (token !== deepToken) return null;
+            var top = result.docs.slice(0, DEEP_SHOWN);
+            return Promise.all(
+              top.map(function (x) {
+                return D.passages(x.d, [x.passages[0]]).then(function (ps) {
+                  return ps[x.passages[0]];
+                });
+              }),
+            ).then(function (items) {
+              return { result: result, top: top, items: items };
+            });
+          })
+          .then(function (data) {
+            if (!data || token !== deepToken) return;
+            var result = data.result;
+            var html = "";
+            if (!result.total) {
+              html = result.words.length
+                ? '<div class="shoug-sr-status">No mentions in course material.</div>'
+                : "";
+            } else {
+              var courseCount = Object.keys(result.courses).length;
+              html +=
+                '<div class="shoug-sr-section">In course material · ' +
+                result.total + " match" + (result.total === 1 ? "" : "es") +
+                " in " + result.docs.length + " page" +
+                (result.docs.length === 1 ? "" : "s") +
+                (result.partial ? " (not all words together)" : "") + "</div>";
+              data.top.forEach(function (x, i) {
+                html += deepItemHtml(x, data.items[i], result, i);
+              });
+              html +=
+                '<a class="shoug-sr-item" href="' + escHtml(fullResultsUrl(q)) +
+                '" role="option"><span class="shoug-sr-more">See all ' +
+                result.total + " matches across " + courseCount + " course" +
+                (courseCount === 1 ? "" : "s") + " &rarr;</span></a>";
+            }
+            deepCache[q] = html;
+            paintDeep(q, html);
+          })
+          .catch(function () {
+            paintDeep(
+              q,
+              '<div class="shoug-sr-status">Full-text search is unavailable right now.</div>',
+            );
+          });
+      });
+    }, 180);
   }
 
   function getItems() {
@@ -319,8 +460,12 @@
       setActive(activeIdx - 1);
     } else if (e.key === "Enter") {
       e.preventDefault();
+      var q = input.value.trim();
       if (activeIdx >= 0 && items[activeIdx]) {
         window.location.href = items[activeIdx].getAttribute("href");
+      } else if (q.length >= 2) {
+        // Nothing picked: show every match on the full results page.
+        window.location.href = fullResultsUrl(q);
       } else if (items[0]) {
         window.location.href = items[0].getAttribute("href");
       }
@@ -341,6 +486,9 @@
     activeIdx = -1;
     input.focus();
     document.body.style.overflow = "hidden";
+    loadDeep(function () {
+      window.ShougDeepSearch.load().catch(function () {});
+    });
 
     if (!index) {
       fetch(INDEX_URL, { cache: "no-store" })

@@ -81,6 +81,26 @@ jobs:
       - name: Lengthen short titles and meta descriptions
         run: python3 scripts/improve_seo_snippets.py --apply
 
+      # Full-text site search: every page section, annotated slide and PDF page,
+      # so searching "bits" lists every mention. Runs before add_slide_text.py
+      # so the bot-only text versions aren't indexed twice. PDF text is cached
+      # by content hash, so only new or changed PDFs are re-read.
+      - name: Restore full-text search cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .search-cache
+          key: search-cache-v1-${{ github.run_id }}
+          restore-keys: search-cache-v1-
+
+      - name: Build full-text search index
+        run: python3 scripts/build_deep_search_index.py
+
+      - name: Save full-text search cache
+        uses: actions/cache/save@v5
+        with:
+          path: .search-cache
+          key: search-cache-v1-${{ github.run_id }}
+
       # Bots and AI assistants read pages without opening the PDF viewer, so give
       # slide pages a text version and publish /llms.txt as a map of the site.
       - name: Add text versions for bots and AI assistants
