@@ -149,7 +149,7 @@
 // Load search on every page
 (function () {
   var s = document.createElement("script");
-  s.src = "/javascripts/search.js?v=20261202-fulltext-1";
+  s.src = "/javascripts/search.js?v=20261202-fulltext-3";
   s.async = true;
   document.head.appendChild(s);
 })();

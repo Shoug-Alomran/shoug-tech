@@ -78,6 +78,20 @@
       ".shoug-sr-chip{display:inline-block;font-size:0.56rem;letter-spacing:0.12em;text-transform:uppercase;color:#b829ea;border:1px solid rgba(184,41,234,0.4);padding:1px 5px;margin-right:6px;vertical-align:1px}",
       ".shoug-sr-more{color:#b829ea;font-size:0.72rem;font-weight:700;letter-spacing:0.06em}",
       ".shoug-sr-status{padding:10px 16px;font-size:0.66rem;color:#4a4258;letter-spacing:0.06em}",
+      // Light mode
+      "body.shoug-light-mode #shoug-search-backdrop{background:rgba(33,21,47,0.28)}",
+      "body.shoug-light-mode #shoug-search-box{background:#ffffff;border-color:rgba(184,41,234,0.35);box-shadow:0 24px 70px rgba(33,21,47,0.22)}",
+      "body.shoug-light-mode #shoug-search-top,body.shoug-light-mode #shoug-search-footer{border-color:rgba(33,21,47,0.1)}",
+      "body.shoug-light-mode #shoug-search-input{color:#21152f}",
+      "body.shoug-light-mode #shoug-search-input::placeholder{color:#9a90a8}",
+      "body.shoug-light-mode #shoug-search-kbd,body.shoug-light-mode .shoug-search-key{color:#6d6478;border-color:rgba(33,21,47,0.18)}",
+      "body.shoug-light-mode #shoug-search-results::-webkit-scrollbar-thumb{background:rgba(33,21,47,0.18)}",
+      "body.shoug-light-mode .shoug-sr-section{border-color:rgba(33,21,47,0.08)}",
+      "body.shoug-light-mode .shoug-sr-item:hover,body.shoug-light-mode .shoug-sr-item.active{background:rgba(184,41,234,0.08)}",
+      "body.shoug-light-mode .shoug-sr-title{color:#21152f}",
+      "body.shoug-light-mode .shoug-sr-desc,body.shoug-light-mode .shoug-sr-snip{color:#534a61}",
+      "body.shoug-light-mode .shoug-sr-url,body.shoug-light-mode .shoug-sr-empty,body.shoug-light-mode .shoug-sr-status,body.shoug-light-mode #shoug-search-footer{color:#7a7088}",
+      "body.shoug-light-mode .shoug-sr-snip mark{background:#fff1a8;color:#21152f;padding:0 1px}",
     ].join("");
     document.head.appendChild(style);
   }
@@ -405,7 +419,7 @@
                 ? '<div class="shoug-sr-status">No mentions in course material.</div>'
                 : "";
             } else {
-              var courseCount = Object.keys(result.courses).length;
+              var courseCount = Object.keys(result.courses).filter(Boolean).length;
               html +=
                 '<div class="shoug-sr-section">In course material · ' +
                 result.total + " match" + (result.total === 1 ? "" : "es") +
@@ -527,6 +541,10 @@
     document.addEventListener("click", function (e) {
       var link = e.target.closest('a[aria-label="Search"], a[href*="?q="]');
       if (!link) return;
+      // Links to the full results page (and anything inside the search box)
+      // are real navigation, not the header's search icon.
+      if (modal && modal.contains(link)) return;
+      if (/^\/search\/(?:[?#]|$)/.test(link.getAttribute("href") || "")) return;
       e.preventDefault();
       openSearch();
     });

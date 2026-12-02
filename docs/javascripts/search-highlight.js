@@ -64,7 +64,15 @@
     style.id = "shoug-find-styles";
     style.textContent =
       "mark.shoug-find{background:rgba(255,214,10,.42);color:inherit;border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px rgba(255,214,10,.55)}" +
-      "mark.shoug-find.is-current{background:#ffd60a;color:#14081f;box-shadow:0 0 0 3px rgba(255,214,10,.45)}";
+      "mark.shoug-find.is-current{background:#ffd60a;color:#14081f;box-shadow:0 0 0 3px rgba(255,214,10,.45)}" +
+      "#shoug-find-bar{position:fixed;right:16px;bottom:16px;z-index:99990;display:flex;align-items:center;gap:6px;" +
+      "padding:8px 10px;background:#0a0514;border:1px solid rgba(184,41,234,.5);color:#f8f7fb;" +
+      "font:600 12px/1 'JetBrains Mono',monospace;letter-spacing:.04em;box-shadow:0 10px 40px rgba(0,0,0,.45)}" +
+      "#shoug-find-bar button{appearance:none;background:transparent;border:1px solid rgba(184,41,234,.4);color:inherit;font:inherit;padding:4px 8px;cursor:pointer}" +
+      "#shoug-find-bar button:hover{background:rgba(184,41,234,.14)}" +
+      "body.shoug-light-mode #shoug-find-bar{background:#fff;color:#21152f;border-color:rgba(184,41,234,.4);box-shadow:0 10px 30px rgba(33,21,47,.18)}" +
+      "body.shoug-light-mode mark.shoug-find{background:#fff1a8;box-shadow:0 0 0 1px #f2d24b}" +
+      "body.shoug-light-mode mark.shoug-find.is-current{background:#ffd60a;color:#21152f}";
     (doc.head || doc.documentElement).appendChild(style);
   }
 
@@ -159,10 +167,7 @@
     var el = document.createElement("div");
     el.id = "shoug-find-bar";
     el.setAttribute("role", "status");
-    el.style.cssText =
-      "position:fixed;right:16px;bottom:16px;z-index:99990;display:flex;align-items:center;gap:6px;" +
-      "padding:8px 10px;background:#0a0514;border:1px solid rgba(184,41,234,.5);color:#f8f7fb;" +
-      "font:600 12px/1 'JetBrains Mono',monospace;letter-spacing:.04em;box-shadow:0 10px 40px rgba(0,0,0,.45)";
+    injectStyles(document);
     var label = document.createElement("span");
     var current = startIdx;
     function btn(text, title, fn) {
@@ -171,9 +176,6 @@
       b.textContent = text;
       b.title = title;
       b.setAttribute("aria-label", title);
-      b.style.cssText =
-        "appearance:none;background:transparent;border:1px solid rgba(184,41,234,.4);color:inherit;" +
-        "font:inherit;padding:4px 8px;cursor:pointer";
       b.addEventListener("click", fn);
       return b;
     }

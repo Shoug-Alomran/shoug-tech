@@ -446,9 +446,11 @@ def build():
         if 'data-course-locked="true"' in html or 'http-equiv="refresh"' in html.lower():
             continue
         items = html_passages(html)
-        if path in wrappers and path not in wrapper \
-                and sum(len(it[2]) for it in items) < 800:
+        own = sum(len(it[2]) for it in items)
+        if path in wrappers and path not in wrapper and own < 800:
             continue  # a viewer shell: its content is the embedded document
+        if own < 400 and (".pdf" in html or own < 40):
+            continue  # a PDF viewer's label ("ITEM_09 // SLIDES"); the PDF is indexed
         host = wrapper.get(path, path)
         host_html = pages.get(host, html)
         title = page_title(host_html) or page_title(html)
@@ -468,6 +470,7 @@ def build():
         with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
             texts = list(pool.map(pdf_pages, pdfs))
         seen = set()
+        on_page: dict[Path, list[set]] = {}
         for pdf, pg in zip(pdfs, texts):
             if not any(pg):
                 continue
@@ -476,6 +479,13 @@ def build():
                 continue
             seen.add(digest)
             host = pdf_wrapper.get(pdf)
+            if host:
+                # A viewer showing two annotated copies of one deck: index it once.
+                words = set(tokens(" ".join(pg)))
+                if any(len(words & w) > 0.8 * max(len(words | w), 1)
+                       for w in on_page.get(host, [])):
+                    continue
+                on_page.setdefault(host, []).append(words)
             rel_parts = pdf.relative_to(DOCS.resolve()).as_posix().split("/")
             if host:
                 url = url_for(host)

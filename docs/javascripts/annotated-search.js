@@ -452,3 +452,14 @@
     } catch (e) {}
   }
 })();
+
+// Opened from a site search result (?hl=words): highlight them and jump to the
+// slide. Some decks don't load site-palette.js, which does this elsewhere.
+(function () {
+  if (!/[?&]hl=/.test(window.location.search)) return;
+  if (document.querySelector('script[src*="search-highlight.js"]')) return;
+  var s = document.createElement("script");
+  s.src = "/javascripts/search-highlight.js?v=2";
+  s.defer = true;
+  document.head.appendChild(s);
+})();
