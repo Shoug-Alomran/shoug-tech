@@ -3,7 +3,7 @@
 
    Annotated decks: each slide card gets a Listen button. It reads the slide itself (the text of
    its PDF page, embedded by scripts/build_slide_speech.py), not the notes, then goes on to the next slide.
-   Breakdowns: the lesson is split at its h2 headings. Each heading gets a Listen button, and only
+   Breakdowns (and pages that opt in with <html data-read-aloud>, such as cheat sheets): the lesson is split at its h2 headings. Each heading gets a Listen button, and only
    what is on screen is read: translated text when Arabic is showing, closed panels are skipped.
    The floating Listen button starts from wherever the reader is on the page. */
 (function () {
@@ -23,9 +23,12 @@
   var deckCards = [].slice.call(
     document.querySelectorAll("section.card[data-slide]"),
   );
+  // Other pages laid out like a breakdown (one <main>, sections under h2
+  // headings, e.g. cheat sheets) opt in with <html data-read-aloud>.
   var mode = deckCards.length
     ? "deck"
-    : /\/slide-breakdowns\//.test(location.pathname)
+    : /\/slide-breakdowns\//.test(location.pathname) ||
+        document.documentElement.hasAttribute("data-read-aloud")
       ? "breakdown"
       : "";
   if (!mode) return;
