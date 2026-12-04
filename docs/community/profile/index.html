@@ -1,10 +1,23 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <link rel="icon" type="image/png" sizes="256x256" href="/assets/shoug-favicon-v4.png">
-    <link rel="shortcut icon" type="image/png" href="/assets/shoug-favicon-v4.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/shoug-apple-touch-icon-v4.png">
-<script>
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="256x256"
+      href="/assets/shoug-favicon-v4.png"
+    />
+    <link
+      rel="shortcut icon"
+      type="image/png"
+      href="/assets/shoug-favicon-v4.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/assets/shoug-apple-touch-icon-v4.png"
+    />
+    <script>
       if (localStorage.getItem("shoug-theme") === "light") {
         document.documentElement.style.background = "#f6f4fb";
         document.documentElement.style.color = "#16111f";
@@ -1988,6 +2001,26 @@
           "Computer Science (CS)": "علوم الحاسب (CS)",
           "Information Systems (IS)": "نظم المعلومات (IS)",
           "Software Engineering (SE)": "هندسة البرمجيات (SE)",
+          "Accounting (ACC)": "المحاسبة (ACC)",
+          "Finance (FIN)": "المالية (FIN)",
+          "Marketing (MKT)": "التسويق (MKT)",
+          "Human Resource Management (HRM)": "إدارة الموارد البشرية (HRM)",
+          "Aviation Management (AVM)": "إدارة الطيران (AVM)",
+          "Electrical Engineering (EE)": "الهندسة الكهربائية (EE)",
+          "Communication & Network Engineering (CNE)":
+            "هندسة الاتصالات والشبكات (CNE)",
+          "Civil & Environmental Engineering (CEE)":
+            "الهندسة المدنية والبيئية (CEE)",
+          "Construction Engineering Management (CEM)":
+            "إدارة هندسة التشييد (CEM)",
+          "Production & Manufacturing Engineering Management (PMEM)":
+            "إدارة هندسة الإنتاج والتصنيع (PMEM)",
+          "Architecture (ARCH)": "العمارة (ARCH)",
+          "Interior Design (ID)": "التصميم الداخلي (ID)",
+          "Law (LAW)": "القانون (LAW)",
+          "Applied Linguistics (AL)": "اللغويات التطبيقية (AL)",
+          "Translation (TRA)": "الترجمة (TRA)",
+          "Preparatory Year (PY)": "السنة التحضيرية (PY)",
           "Artificial Intelligence & Data Science (AI&DS)":
             "الذكاء الاصطناعي وعلوم البيانات (AI&DS)",
           "Cyber Security (CYS)": "الأمن السيبراني (CYS)",
@@ -2801,11 +2834,74 @@
           var existing = document.getElementById("profile-edit-modal");
           if (existing) existing.remove();
 
-          var MAJORS = [
-            "Computer Science (CS)",
-            "Information Systems (IS)",
-            "Software Engineering (SE)",
+          // PSU colleges and majors. Tracks belong to the CCIS majors only.
+          var MAJOR_GROUPS = [
+            {
+              en: "College of Computer & Information Sciences",
+              ar: "كلية علوم الحاسب والمعلومات",
+              tracks: true,
+              majors: [
+                "Computer Science (CS)",
+                "Information Systems (IS)",
+                "Software Engineering (SE)",
+              ],
+            },
+            {
+              en: "College of Business Administration",
+              ar: "كلية إدارة الأعمال",
+              tracks: false,
+              majors: [
+                "Accounting (ACC)",
+                "Finance (FIN)",
+                "Marketing (MKT)",
+                "Human Resource Management (HRM)",
+                "Aviation Management (AVM)",
+              ],
+            },
+            {
+              en: "College of Engineering",
+              ar: "كلية الهندسة",
+              tracks: false,
+              majors: [
+                "Electrical Engineering (EE)",
+                "Communication & Network Engineering (CNE)",
+                "Civil & Environmental Engineering (CEE)",
+                "Construction Engineering Management (CEM)",
+                "Production & Manufacturing Engineering Management (PMEM)",
+              ],
+            },
+            {
+              en: "College of Architecture & Design",
+              ar: "كلية العمارة والتصميم",
+              tracks: false,
+              majors: ["Architecture (ARCH)", "Interior Design (ID)"],
+            },
+            {
+              en: "College of Law",
+              ar: "كلية القانون",
+              tracks: false,
+              majors: ["Law (LAW)"],
+            },
+            {
+              en: "College of Humanities & Sciences",
+              ar: "كلية العلوم والدراسات الإنسانية",
+              tracks: false,
+              majors: ["Applied Linguistics (AL)", "Translation (TRA)"],
+            },
+            {
+              en: "Preparatory Year",
+              ar: "السنة التحضيرية",
+              tracks: false,
+              majors: ["Preparatory Year (PY)"],
+            },
           ];
+          var TRACK_MAJORS = {};
+          MAJOR_GROUPS.forEach(function (g) {
+            if (g.tracks)
+              g.majors.forEach(function (m) {
+                TRACK_MAJORS[m] = true;
+              });
+          });
           var TRACKS = [
             "Artificial Intelligence & Data Science (AI&DS)",
             "Cyber Security (CYS)",
@@ -2957,13 +3053,25 @@
             '      <input type="hidden" id="edit-major" value="' +
               escHtml(currentMajor) +
               '">',
-            '      <div class="pick-grid" style="grid-template-columns:repeat(3,1fr);">' +
-              makeCards(MAJORS, currentMajor, "edit-major") +
-              "</div>",
+            MAJOR_GROUPS.map(function (g) {
+              return (
+                '      <p style="font-size:.5rem;color:var(--pem-muted);letter-spacing:.14em;text-transform:uppercase;margin:10px 0 6px;">' +
+                escHtml(curLang() === "ar" ? g.ar : g.en) +
+                "</p>" +
+                '      <div class="pick-grid" style="grid-template-columns:repeat(3,1fr);">' +
+                makeCards(g.majors, currentMajor, "edit-major") +
+                "</div>"
+              );
+            }).join(""),
             "    </div>",
 
             // Track
-            '    <div style="' + sectionStyle + '">',
+            '    <div id="edit-track-section" style="' +
+              sectionStyle +
+              (currentMajor && !TRACK_MAJORS[currentMajor]
+                ? "display:none;"
+                : "") +
+              '">',
             '      <label style="' +
               labelStyle +
               '">' +
@@ -3094,6 +3202,19 @@
                 });
               card.classList.add("selected");
               input.value = card.dataset.val;
+              if (inputId === "edit-major") {
+                var hasTracks = !!TRACK_MAJORS[card.dataset.val];
+                document.getElementById("edit-track-section").style.display =
+                  hasTracks ? "" : "none";
+                if (!hasTracks) {
+                  document.getElementById("edit-track").value = "";
+                  modal
+                    .querySelectorAll('[data-input="edit-track"]')
+                    .forEach(function (c) {
+                      c.classList.remove("selected");
+                    });
+                }
+              }
             });
           });
 
