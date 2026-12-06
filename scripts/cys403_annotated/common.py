@@ -11,6 +11,13 @@ DECKS = {
     'd05': ('05-risk-assessment-approaches', 'risk-assessment-approaches', 'chapter-5-risk-assessment-approaches', 'Chapter 5: Risk Assessment Approaches'),
     'd06': ('06-performing-risk-assessment', 'performing-risk-assessment', 'chapter-6-performing-risk-assessment', 'Chapter 6: Performing Risk Assessment'),
     'd07': ('07-risk-control-and-mitigation', 'risk-control-and-mitigation', 'chapter-7-risk-control-and-mitigation', 'Chapter 7: Risk Control and Mitigation'),
+    'd08': ('08-risk-profiling', 'risk-profiling', 'chapter-8-risk-profiling', 'Chapter 8: Risk Profiling'),
+    'd09': ('09-cybersecurity-policies', 'cybersecurity-policies', 'chapter-9-cybersecurity-policies', 'Chapter 9: Cybersecurity Policies'),
+    'd10': ('10-policies-framework-irp-drp-and-bcp', 'policies-framework-irp-drp-and-bcp', 'chapter-10-policies-framework-irp-drp-and-bcp', 'Chapter 10: Policies Framework: IRP, DRP and BCP'),
+    'd11': ('11-planning-for-contingencies', 'planning-for-contingencies', 'chapter-11-planning-for-contingencies', 'Chapter 11: Planning for Contingencies'),
+    'd12': ('12-cobit-5-introduction', 'cobit-5-introduction', 'chapter-12-cobit-5-introduction', 'Chapter 12: COBIT 5 Introduction'),
+    'd13': ('13-cobit-framework-and-processes', 'cobit-framework-and-processes', 'chapter-13-cobit-framework-and-processes', 'Chapter 13: COBIT Framework and Processes'),
+    'd14': ('14-developing-the-security-program', 'developing-the-security-program', 'chapter-14-developing-the-security-program', 'Chapter 14: Developing the Security Program'),
 }
 
 # The real CYS403 papers in exams/.

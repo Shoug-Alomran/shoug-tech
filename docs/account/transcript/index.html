@@ -178,8 +178,11 @@
       }
       .summary {
         display: grid;
-        grid-template-columns: auto 1fr;
+        grid-template-columns: auto 1fr 1fr;
         gap: 14px;
+      }
+      .mini-wide {
+        grid-column: span 2;
       }
       .gpa-card {
         grid-row: span 2;
@@ -1562,21 +1565,37 @@
             { merge: true },
           );
         }
-        var lastStats = { gpa: 0, hours: 0, count: 0, ring: 326.73 };
+        var lastStats = {
+          gpa: 0,
+          spec: 0,
+          hours: 0,
+          count: 0,
+          ring: 326.73,
+        };
+        // Specialization GPA: major and minor courses only (IS, SE, CYS,
+        // AI, CS). General courses such as ETHC 303 or MATH 111 are left out.
+        var SPEC_PREFIX = /^(IS|SE|CYS|AI|CS)\s/;
         function summary() {
           var list = AR.transcriptCourses(record).filter(function (c) {
               return c.finished !== false;
             }),
             qp = 0,
             hours = 0,
-            count = 0;
+            count = 0,
+            specQP = 0,
+            specHours = 0;
           list.forEach(function (c) {
             if (AR.counts(c)) {
               qp += POINTS[c.letter] * c.hours;
               hours += c.hours;
               count++;
+              if (SPEC_PREFIX.test(c.code)) {
+                specQP += POINTS[c.letter] * c.hours;
+                specHours += c.hours;
+              }
             }
           });
+          var spec = specHours ? specQP / specHours : 0;
           var gpa = hours ? qp / hours : 0,
             C = 326.73,
             ring = C * (1 - Math.min(gpa, 4) / 4),
@@ -1592,7 +1611,17 @@
             (hours ? "" : "1") +
             '">' +
             (hours ? lastStats.gpa.toFixed(2) : "—") +
-            '</b><span>Cumulative GPA</span></div></div><div class="mini"><b data-to="' +
+            '</b><span>Cumulative GPA</span></div></div><div class="mini mini-wide"><b data-to="' +
+            spec +
+            '" data-from="' +
+            lastStats.spec +
+            '" data-dec="2" data-blank="' +
+            (specHours ? "" : "1") +
+            '">' +
+            (specHours ? lastStats.spec.toFixed(2) : "—") +
+            '</b><span>Specialization GPA · ' +
+            specHours +
+            ' hrs in IS, SE, CYS, AI, CS</span></div><div class="mini"><b data-to="' +
             hours +
             '" data-from="' +
             lastStats.hours +
@@ -1612,7 +1641,13 @@
             });
           });
           countUp(el);
-          lastStats = { gpa: gpa, hours: hours, count: count, ring: ring };
+          lastStats = {
+            gpa: gpa,
+            spec: spec,
+            hours: hours,
+            count: count,
+            ring: ring,
+          };
         }
         // Numbers tick from their previous value to the new one.
         function countUp(root) {

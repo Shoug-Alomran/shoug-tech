@@ -4,24 +4,29 @@
     python3 scripts/build_app_content.py           # write docs/app-content.json
     python3 scripts/build_app_content.py --check   # build and validate only, write nothing
 
-The site has no separate content store: the pages in docs/ are the source. This
-script reads the same hand-written pages visitors see and turns their cards into
-JSON, so adding a workshop, project, resource, role or course the normal way
-(editing the page) updates the app on the next deploy. Nothing here repeats any
-content.
+Most sections come from the data files in docs/data/, the same files
+scripts/build_site_content.py renders into the pages (run it first; the deploy
+does). The rest is still read from the hand-written pages. Either way nothing
+here repeats any content: edit the data file or the page, and the next deploy
+updates both the site and the app.
 
 Where each section comes from (see APP_CONTENT.md for the full map):
 
-    home        docs/index.html                 hero h1 and subtitle, .stat-card, .work-card, .bio-text
-    workshops   docs/workshops/index.html       a.dossier-card (+ each workshop page's JSON-LD startDate)
-    work        docs/work/projects/index.html   article.project-record
-    resources   docs/resources/index.html       a.card inside each <details> section
-    about       docs/about/index.html           .role-line, .statement, .role-col, .roles-previous
-    academics   docs/academics/index.html       a.track-card, then each department page's a.course-row
-    tools       docs/academics/index.html       .planner-banner and .hero-cta links
+    home.tagline, disciplines   docs/index.html            hero h1 and subtitle
+    home.stats                  docs/data/profile.json     (counts from projects/workshops.json)
+    home.featured               docs/index.html            .work-card
+    workshops                   docs/data/workshops.json   (+ each workshop page's JSON-LD startDate / og:image)
+    work                        docs/data/projects.json    (+ docs/assets/project-previews/<id>-*.webp)
+    resources                   docs/data/resources.json
+    about.roles, previous       docs/data/profile.json
+    about.summary               docs/index.html            .bio-text
+    about.statement, headlines  docs/about/index.html      .statement, .role-line
+    academics                   docs/data/academics.json
+    tools                       docs/academics/index.html  .planner-banner and .hero-cta links
 
-Arabic comes only from the page's own data-ar-text (or data-ar) attributes. When
-an element has none, "ar" is null: nothing is translated here.
+Arabic comes only from the site's own text: the data files' "ar" values, or a
+page element's data-ar-text (or data-ar). Where there is none, "ar" is null:
+nothing is translated here.
 
 The build fails, listing every problem, if a required field is missing, an id
 repeats, or a URL is not absolute, so a broken file never ships.
@@ -140,6 +145,15 @@ class TreeBuilder(HTMLParser):
 _cache: dict[Path, tuple[Node, str]] = {}
 
 
+def data(name: str) -> dict:
+    """A docs/data/<name>.json file (the source for both the page and the feed;
+    scripts/build_site_content.py checks it before this script runs)."""
+    path = DOCS / "data" / f"{name}.json"
+    if not path.is_file():
+        raise SystemExit(f"build_app_content: data file missing: docs/data/{name}.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def page(rel: str) -> tuple[Node, str]:
     path = DOCS / rel
     if path not in _cache:
@@ -175,13 +189,6 @@ def L(node: Node | None, strip_prefix: str | None = None) -> dict | None:
         en = en.removeprefix(strip_prefix).strip()
         ar = ar.removeprefix(strip_prefix).strip() if ar else ar
     return {"en": en, "ar": ar}
-
-
-def L_join(nodes: list[Node], sep: str = " · ") -> dict:
-    """Join several elements; Arabic only if every one of them has Arabic."""
-    en = sep.join(n.text() for n in nodes)
-    ars = [ar_of(n) for n in nodes]
-    return {"en": en, "ar": sep.join(ars) if ars and all(ars) else None}
 
 
 def absolute(href: str | None, base: str = "/") -> str | None:
@@ -262,15 +269,14 @@ def build_home() -> dict:
     root, _ = page("index.html")
     hero = root.find("section", "hero")
     content = hero.find(cls="hero-content") if hero else None
+    counts = {
+        "projects": len(data("projects")["projects"]),
+        "workshops": len(data("workshops")["workshops"]),
+    }
     stats = []
-    for card in root.find_all(cls="stat-card"):
-        num, label = card.find(cls="stat-num"), card.find(cls="stat-label")
-        lab = L(label)
-        stats.append({
-            "id": slugify(lab["en"]) if lab else "",
-            "value": (clean(num.attrs.get("data-val")) or num.text()) if num else "",
-            "label": lab,
-        })
+    for s in data("profile")["stats"]:
+        value = str(counts[s["count"]]) if "count" in s else s["value"]
+        stats.append({"id": s["id"], "value": value, "label": s["label"]})
     featured = []
     for card in root.find_all("a", "work-card"):
         url = absolute(card.attrs.get("href"))
@@ -294,20 +300,19 @@ def build_home() -> dict:
 
 
 def build_workshops() -> list:
-    root, _ = page("workshops/index.html")
     out = []
-    for card in root.find_all("a", "dossier-card"):
-        url = absolute(card.attrs.get("href"))
+    for w in data("workshops")["workshops"]:
+        url = absolute(w["url"])
         rel = page_for_url(url)
         out.append(item(
-            id=last_segment(url),
-            title=L(card.find(cls="card-title")),
-            description=L(card.find(cls="card-desc")),
+            id=w["id"],
+            title=w["title"],
+            description=w["description"],
             url=url,
-            image=page_image(rel) if rel else None,
-            date=page_date(rel) if rel else None,
-            tags=[t.text() for t in card.find_all(cls="topic-tag")],
-            kind=L(card.find(cls="type-tag")),
+            image=absolute(w.get("image")) or (page_image(rel) if rel else None),
+            date=w.get("date") or (page_date(rel) if rel else None),
+            tags=[t["en"] for t in w["tags"]],
+            kind=w["kind"],
         ))
     return out
 
@@ -329,48 +334,41 @@ def project_images() -> dict[str, str]:
 
 
 def build_work() -> list:
-    root, _ = page("work/projects/index.html")
+    src = data("projects")
+    labels = {c["id"]: c["label"] for c in src["categories"]}
     images = project_images()
     out = []
-    for rec in root.find_all("article", "project-record"):
-        pid = (rec.attrs.get("id") or "").removeprefix("project-")
-        heading = rec.find(cls="project-heading")
-        links = []
-        for a in rec.find_all("a", "project-action"):
-            links.append({"label": L(a), "url": absolute(a.attrs.get("href"), "/work/projects/")})
+    for p in src["projects"]:
+        pid = p["id"]
+        links = [{"label": l["label"], "url": absolute(l["url"], "/work/projects/")} for l in p["links"]]
         image = next((images[l["url"].rstrip("/")] for l in links if l["url"] and l["url"].rstrip("/") in images), None)
-        code = heading.find(cls="row-code") if heading else None
-        category = heading.find(cls="project-category") if heading else None
         out.append(item(
             id=pid,
-            title=L(heading.find("h2") if heading else None),
-            description=L(rec.find(cls="project-summary")),
-            url=f"{SITE}/work/projects/#{rec.attrs.get('id')}",
+            title=p["title"],
+            description=p["summary"],
+            url=f"{SITE}/work/projects/#project-{pid}",
             image=image or images.get(f"code:{pid}"),
-            tags=[c.text() for c in rec.find_all(cls="project-chip")],
-            code=code.text() if code else None,
-            category=rec.attrs.get("data-category"),
-            categoryLabel=L(category) if category else None,
+            tags=list(p["chips"]["items"]),
+            code=p["code"],
+            category=p["category"],
+            categoryLabel=labels.get(p["category"]),
             links=links,
         ))
     return out
 
 
 def build_resources() -> list:
-    root, _ = page("resources/index.html")
     out = []
-    for section in root.find_all("details"):
-        name = section.find(cls="section-name")
-        sec = {"id": section.attrs.get("id"), "title": L(name)}
-        for card in section.find_all("a", "card"):
-            cid = card.find(cls="card-id")
-            tags = card.find(cls="card-tags")
+    for s in data("resources")["sections"]:
+        # restricted: the authorized-use-only section (offensive security tools).
+        sec = {"id": s["id"], "title": s["title"], "restricted": bool(s.get("restricted"))}
+        for c in s["cards"]:
             out.append(item(
-                id=slugify(cid.text()) if cid else "",
-                title=L(card.find("h3")),
-                description=L(card.find("p")),
-                url=absolute(card.attrs.get("href"), "/resources/"),
-                tags=[t.text() for t in tags.find_all("span")] if tags else [],
+                id=slugify(c["id"]),
+                title=c["title"],
+                description=c["description"],
+                url=absolute(c["url"], "/resources/"),
+                tags=list(c["tags"]),
                 section=sec,
             ))
     return out
@@ -379,61 +377,40 @@ def build_resources() -> list:
 def build_about() -> dict:
     home, _ = page("index.html")
     root, _ = page("about/index.html")
-    roles = []
-    for col in root.find_all(cls="role-col"):
-        title = L(col.find(cls="role-title"))
-        roles.append({
-            "id": slugify(title["en"]) if title else "",
-            "title": title,
-            "org": L(col.find(cls="role-org")),
-            "detail": L(col.find(cls="role-desc")),
-        })
-    previous = root.find(cls="roles-previous")
+    prof = data("profile")
+    roles = [{"id": r["id"], "title": r["title"], "org": r["org"], "detail": r["detail"]} for r in prof["roles"]]
     return {
         "summary": L(home.find(cls="bio-text")),
         "statement": L(root.find(cls="statement")),
         "headlines": [L(n, strip_prefix="//") for n in root.find_all(cls="role-line")],
         "roles": roles,
-        "previous": L(previous) if previous else None,
+        "previous": prof.get("previous"),
         "url": f"{SITE}/about/",
     }
 
 
 def build_academics() -> dict:
-    root, _ = page("academics/index.html")
-    departments, warnings = [], []
-    for card in root.find_all("a", "track-card"):
-        url = absolute(card.attrs.get("href"))
-        slug = last_segment(url)
-        rel = page_for_url(url)
-        courses = []
-        if rel:
-            dept, _ = page(rel)
-            for row in dept.find_all("a", "course-row"):
-                curl = absolute(row.attrs.get("href"), urlparse(url).path)
-                name = row.find(cls="course-name")
-                span = name.find("span") if name else None
-                code = row.find(cls="course-code")
-                status = row.find(cls="status-tag")
-                courses.append({
-                    "slug": last_segment(curl),
-                    "code": code.text() if code else "",
-                    "title": L(span or name),
-                    "url": curl,
-                    "status": status.text().lower().replace(" ", "-") if status else None,
-                })
-        count = card.find(cls="card-count")
-        if count and count.text().isdigit() and int(count.text()) != len(courses):
-            warnings.append(f"{slug}: hub card says {int(count.text())} courses, department page lists {len(courses)}")
+    departments = []
+    for d in data("academics")["departments"]:
+        url = f"{SITE}/academics/{d['slug']}/"
+        topics = d["topics"]
+        ars = [t["ar"] for t in topics]
         departments.append({
-            "slug": slug,
-            "title": L(card.find(cls="card-title")),
-            "topics": L_join(card.find_all(cls="tag-item")),
+            "slug": d["slug"],
+            "title": d["title"],
+            "topics": {
+                "en": " · ".join(t["en"] for t in topics),
+                "ar": " · ".join(ars) if all(ars) else None,
+            },
             "url": url,
-            "courses": courses,
+            "courses": [{
+                "slug": c["slug"],
+                "code": c["code"],
+                "title": c["title"],
+                "url": f"{url}{c['slug']}/",
+                "status": c["status"],
+            } for c in d["courses"]],
         })
-    for w in warnings:
-        print(f"build_app_content: warning: {w}", file=sys.stderr)
     return {"url": f"{SITE}/academics/", "departments": departments}
 
 

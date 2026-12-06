@@ -56,7 +56,7 @@ STALE = ["slide-breakdowns/01-security-risk-management-governance-and-control",
          "extra-resources/mindmap"]
 
 ACCENTS = ["a", "b", "c", "d", "e", "f"]
-CHAPTERS = 7
+CHAPTERS = 14
 # The cumulative exams keep the folders they were published under (07-, 08-), whatever the chapter count.
 EXTRA_EXAM_START = 7
 AR_MINDMAPS = "الخرائط الذهنية"

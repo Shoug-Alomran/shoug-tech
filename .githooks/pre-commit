@@ -12,6 +12,29 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
+# Content cards (workshops, projects, resources, roles, stats, courses) come
+# from docs/data/*.json. When a data file is committed, re-render its pages and
+# commit them with it. When only a page is committed, make sure nobody edited
+# the generated cards by hand (the deploy would overwrite that edit).
+site_data='docs/data/workshops.json docs/data/projects.json docs/data/resources.json docs/data/profile.json docs/data/academics.json'
+site_pages='docs/index.html docs/about/index.html docs/workshops/index.html docs/work/projects/index.html docs/resources/index.html docs/academics/index.html docs/academics/*/index.html'
+# shellcheck disable=SC2086
+if [ -n "$(git diff --cached --name-only -- $site_data)" ]; then
+    echo "pre-commit: content data changed — re-rendering its pages"
+    changed=$(mktemp)
+    python3 scripts/build_site_content.py --changed-list "$changed"
+    if [ -s "$changed" ]; then
+        tr '\n' '\0' < "$changed" | xargs -0 git add --
+    fi
+    rm -f "$changed"
+elif [ -n "$(git diff --cached --name-only -- $site_pages)" ]; then
+    if ! python3 scripts/build_site_content.py --check; then
+        echo "pre-commit: a generated card block was edited by hand. Edit docs/data/*.json instead"
+        echo "            (see APP_CONTENT.md), then run python3 scripts/build_site_content.py."
+        exit 1
+    fi
+fi
+
 touched=$(git diff --cached --name-only --diff-filter=ADR -- \
     'docs/academics/*/*/extra-resources/*/solved/*' \
     'docs/academics/*/*/extra-resources/*/unsolved/*' \
