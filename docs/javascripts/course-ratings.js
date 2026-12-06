@@ -161,7 +161,7 @@
   }
 
   // University term codes: year + term (1 first, 2 second, 3 summer),
-  // 231 through 261. Later terms are typed in through "Other".
+  // 231 through 262. Later terms are typed in through "Other".
   // Ratings saved before the codes existed used "2026-first" style values.
   function termCode(t) {
     var m =
@@ -173,7 +173,7 @@
   function ratingTerms() {
     var out = [];
     for (var y = 23; y <= 26; y++)
-      for (var t = 1; t <= 3 && !(y === 26 && t > 1); t++) out.push(y + "" + t);
+      for (var t = 1; t <= 3 && !(y === 26 && t > 2); t++) out.push(y + "" + t);
     return out;
   }
 
@@ -199,9 +199,10 @@
     ".crt-form .crt-row{grid-template-columns:minmax(0,1fr) auto}",
     ".crt-pick{display:inline-flex;align-items:center;gap:2px}",
     ".crt-pick button{background:none;border:0;padding:3px;cursor:pointer;color:var(--border-med,var(--border-main,#4a3b69));line-height:0;border-radius:2px}",
-    ".crt-pick button svg{width:20px;height:20px;fill:currentColor}",
-    ".crt-pick button.is-on{color:var(--brand-purple,#b829ea)}",
-    ".crt-pick button:hover,.crt-pick button:focus-visible{color:var(--brand-purple,#b829ea);outline:none}",
+    ".crt-pick button svg{width:20px;height:20px;fill:var(--border-med,var(--border-main,#4a3b69));transition:fill 120ms ease}",
+    ".crt-pick button.is-on svg{fill:var(--brand-purple,#b829ea)}",
+    ".crt-pick button:hover svg,.crt-pick button:focus-visible svg{fill:var(--brand-purple,#b829ea)}",
+    ".crt-pick button:hover,.crt-pick button:focus-visible{outline:none}",
     ".crt-pick button:focus-visible{box-shadow:0 0 0 1px var(--brand-purple,#b829ea)}",
     ".crt-word{grid-column:1/-1;font-size:10px;letter-spacing:.06em;color:var(--crt-dim)}",
     ".crt-word:empty{display:none}",
