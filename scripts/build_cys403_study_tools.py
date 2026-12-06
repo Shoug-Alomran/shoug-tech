@@ -56,6 +56,9 @@ STALE = ["slide-breakdowns/01-security-risk-management-governance-and-control",
          "extra-resources/mindmap"]
 
 ACCENTS = ["a", "b", "c", "d", "e", "f"]
+CHAPTERS = 7
+# The cumulative exams keep the folders they were published under (07-, 08-), whatever the chapter count.
+EXTRA_EXAM_START = 7
 AR_MINDMAPS = "الخرائط الذهنية"
 ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14M12 5l7 7-7 7"/></svg>'
 FOLDER_ICON = '<svg class="dir-folder-icon" style="width:1.15em;height:1.15em;margin-right:.55em;vertical-align:-.18em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7z"/></svg>'
@@ -446,7 +449,7 @@ def update_sidebar(groups: dict[str, list[dict]]) -> None:
 # --------------------------------------------------------------------------- main
 
 def main() -> None:
-    chapters = [importlib.import_module(f"cys403_study.ch{n:02d}") for n in range(1, 7)]
+    chapters = [importlib.import_module(f"cys403_study.ch{n:02d}") for n in range(1, CHAPTERS + 1)]
     extra_exams = importlib.import_module("cys403_study.exams").EXAMS
     relocate_slides(chapters)
     for stale in STALE:
@@ -462,7 +465,7 @@ def main() -> None:
     bd_hrefs = [f"{URL}/slide-breakdowns/{breakdown_folder(ch)}/" for ch in chapters]
     map_hrefs = [f"{URL}/extra-resources/mindmaps/{map_folder(ch)}/" for ch in chapters]
     quizzes = [(f"{ch.NUMBER:02d}-{ch.SLUG}-quiz", f"{ch.SLUG}-quiz", f"Chapter {ch.NUMBER} Quiz", ch) for ch in chapters]
-    quizzes += [(f"{len(chapters) + i:02d}-{ex['slug']}", ex["slug"], ex["label"], ex) for i, ex in enumerate(extra_exams, 1)]
+    quizzes += [(f"{EXTRA_EXAM_START + i:02d}-{ex['slug']}", ex["slug"], ex["label"], ex) for i, ex in enumerate(extra_exams)]
     quiz_hrefs = [f"{URL}/exams/{folder}/" for folder, *_ in quizzes]
 
     for i, ch in enumerate(chapters):
@@ -486,7 +489,7 @@ def main() -> None:
             page = quiz_page(f"{name}: {spec.TITLE}", f"Chapter {spec.NUMBER}", f"Chapter {spec.NUMBER} practice quiz",
                              label(spec), spec.QUIZ, f"{SITE}{quiz_hrefs[i]}", quiz_tpl)
         out.joinpath(f"{stem}.html").write_text(page)
-        out.joinpath("index.html").write_text(quiz_wrapper(folder, f"{stem}.html", name, i + 1, quizw_ref, quiz_hrefs, i))
+        out.joinpath("index.html").write_text(quiz_wrapper(folder, f"{stem}.html", name, int(folder[:2]), quizw_ref, quiz_hrefs, i))
 
     # Hubs: derive the new Slides and Mindmaps hubs before filling the originals.
     slides_hub = relabel_hub(hubs["slide-breakdowns"], "SHOUG.TECH | CYS403 Slide Breakdowns", "SHOUG.TECH | CYS403 Slides",

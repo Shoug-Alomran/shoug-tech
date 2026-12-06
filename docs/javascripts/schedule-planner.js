@@ -1844,9 +1844,7 @@
               "an estimate: these courses have no ratings yet",
               "تقدير: لا توجد تقييمات لهذه المواد بعد",
             )) +
-      (l.personal
-        ? L(" · adjusted to your grades", " · معدّل حسب درجاتك")
-        : "");
+      (l.personal ? L(" · adjusted to your grades", " · معدّل حسب درجاتك") : "");
     $("breakdown").innerHTML =
       "<table>" +
       l.parts
@@ -2892,10 +2890,7 @@
               "Applied " + n + " rule" + (n > 1 ? "s" : ""),
               "تم تطبيق " + n + " قواعد",
             )
-          : L(
-              "I couldn't find any times in that",
-              "لم أجد أوقاتًا في هذا النص",
-            ),
+          : L("I couldn't find any times in that", "لم أجد أوقاتًا في هذا النص"),
       );
       if (window.Murshida) window.Murshida.react(n ? "celebrate" : "sad", 2000);
     };

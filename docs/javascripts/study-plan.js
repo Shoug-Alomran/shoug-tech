@@ -112,7 +112,12 @@
     compare: "Compare",
     concept: "Concept",
   };
-  var TIER_LABEL = { core: "Must know", high: "Likely", review: "Lower", off: "Not on the final" };
+  var TIER_LABEL = {
+    core: "Must know",
+    high: "Likely",
+    review: "Lower",
+    off: "Not on the final",
+  };
   // Question formats an instructor might announce. `re` picks them out of
   // what the student types.
   var FORMATS = [

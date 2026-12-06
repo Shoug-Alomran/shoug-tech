@@ -34,7 +34,9 @@
   function siteMode() {
     var outer = siteFrame();
     if (outer && outer.body)
-      return outer.body.classList.contains("shoug-light-mode") ? "light" : "dark";
+      return outer.body.classList.contains("shoug-light-mode")
+        ? "light"
+        : "dark";
     try {
       var saved = localStorage.getItem("shoug-theme");
       if (saved === "light" || saved === "dark") return saved;

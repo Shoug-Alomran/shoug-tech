@@ -273,7 +273,10 @@ const PSU_INTERMEDIATE = path.join(
 );
 
 function getWithPsuChain(url) {
-  const ca = [...tls.rootCertificates, fs.readFileSync(PSU_INTERMEDIATE, "utf8")];
+  const ca = [
+    ...tls.rootCertificates,
+    fs.readFileSync(PSU_INTERMEDIATE, "utf8"),
+  ];
   return new Promise((resolve, reject) => {
     const req = https.get(
       url,
@@ -281,7 +284,9 @@ function getWithPsuChain(url) {
       (res) => {
         if (res.statusCode !== 200) {
           res.resume();
-          return reject(new Error(`PSU calendar request failed: ${res.statusCode}`));
+          return reject(
+            new Error(`PSU calendar request failed: ${res.statusCode}`),
+          );
         }
         res.setEncoding("utf8");
         let body = "";

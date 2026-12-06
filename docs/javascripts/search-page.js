@@ -36,7 +36,8 @@
     if (state.kind) p.set("kind", state.kind);
     var url = location.pathname + (p.toString() ? "?" + p : "");
     history[push ? "pushState" : "replaceState"](null, "", url);
-    document.title = (state.q ? "“" + state.q + "” · " : "") + "Search - SHOUG.TECH";
+    document.title =
+      (state.q ? "“" + state.q + "” · " : "") + "Search - SHOUG.TECH";
   }
 
   function plural(n, word) {
@@ -45,9 +46,16 @@
 
   function chip(label, count, active, attrs) {
     return (
-      '<button type="button" class="fts-chip' + (active ? " is-active" : "") + '" ' + attrs +
-      ' aria-pressed="' + (active ? "true" : "false") + '">' + esc(label) +
-      (count !== null ? ' <span class="fts-chip-n">' + count + "</span>" : "") + "</button>"
+      '<button type="button" class="fts-chip' +
+      (active ? " is-active" : "") +
+      '" ' +
+      attrs +
+      ' aria-pressed="' +
+      (active ? "true" : "false") +
+      '">' +
+      esc(label) +
+      (count !== null ? ' <span class="fts-chip-n">' + count + "</span>" : "") +
+      "</button>"
     );
   }
 
@@ -61,11 +69,28 @@
     }, 0);
     var html = chip("All courses", all, !state.course, 'data-course=""');
     courses.forEach(function (c) {
-      html += chip(c || "Other pages", result.courses[c], state.course === (c || "~"),
-        'data-course="' + esc(c || "~") + '" title="' + esc((c && meta.courses[c]) || "") + '"');
+      html += chip(
+        c || "Other pages",
+        result.courses[c],
+        state.course === (c || "~"),
+        'data-course="' +
+          esc(c || "~") +
+          '" title="' +
+          esc((c && meta.courses[c]) || "") +
+          '"',
+      );
     });
-    if (state.course && state.course !== "~" && courses.indexOf(state.course) === -1)
-      html += chip(state.course, 0, true, 'data-course="' + esc(state.course) + '"');
+    if (
+      state.course &&
+      state.course !== "~" &&
+      courses.indexOf(state.course) === -1
+    )
+      html += chip(
+        state.course,
+        0,
+        true,
+        'data-course="' + esc(state.course) + '"',
+      );
     courseChips.innerHTML = courses.length > 1 || state.course ? html : "";
 
     var kinds = Object.keys(result.kinds).sort(function (a, b) {
@@ -76,7 +101,12 @@
     }, 0);
     var khtml = chip("All types", kindTotal, !state.kind, 'data-kind=""');
     kinds.forEach(function (k) {
-      khtml += chip(k, result.kinds[k], state.kind === k, 'data-kind="' + esc(k) + '"');
+      khtml += chip(
+        k,
+        result.kinds[k],
+        state.kind === k,
+        'data-kind="' + esc(k) + '"',
+      );
     });
     kindChips.innerHTML = kinds.length > 1 || state.kind ? khtml : "";
   }
@@ -86,7 +116,9 @@
     var groups = {};
     result.docs.forEach(function (x) {
       var c = x.doc[2] || "";
-      (groups[c] || (groups[c] = { course: c, total: 0, docs: [] })).docs.push(x);
+      (groups[c] || (groups[c] = { course: c, total: 0, docs: [] })).docs.push(
+        x,
+      );
       groups[c].total += x.passages.length;
     });
     var list = Object.keys(groups).map(function (k) {
@@ -111,9 +143,15 @@
   function hitHtml(x, p, item, result) {
     var snip = D.snippet(item[2], result, 260);
     return (
-      '<li class="fts-hit"><a href="' + esc(D.link(x.doc, item, result)) + '">' +
-      (item[1] ? '<span class="fts-hit-where">' + esc(item[1].slice(0, 90)) + "</span>" : "") +
-      '<span class="fts-hit-text">' + snip.html + "</span></a></li>"
+      '<li class="fts-hit"><a href="' +
+      esc(D.link(x.doc, item, result)) +
+      '">' +
+      (item[1]
+        ? '<span class="fts-hit-where">' + esc(item[1].slice(0, 90)) + "</span>"
+        : "") +
+      '<span class="fts-hit-text">' +
+      snip.html +
+      "</span></a></li>"
     );
   }
 
@@ -125,19 +163,41 @@
       var g = entry.group;
       var name = g.course ? meta.courses[g.course] || "" : "";
       html +=
-        '<h2 class="fts-course" id="course-' + esc(g.course || "other") + '">' +
-        '<span class="fts-course-code">' + esc(g.course || "Other pages") + "</span>" +
+        '<h2 class="fts-course" id="course-' +
+        esc(g.course || "other") +
+        '">' +
+        '<span class="fts-course-code">' +
+        esc(g.course || "Other pages") +
+        "</span>" +
         (name ? '<span class="fts-course-name">' + esc(name) + "</span>" : "") +
-        '<span class="fts-course-n">' + plural(g.total, "match") + " · " + plural(g.docs.length, "page") + "</span></h2>";
+        '<span class="fts-course-n">' +
+        plural(g.total, "match") +
+        " · " +
+        plural(g.docs.length, "page") +
+        "</span></h2>";
     }
     html +=
-      '<article class="fts-doc" data-d="' + x.d + '">' +
-      '<header class="fts-doc-head"><span class="fts-kind">' + esc(x.doc[3]) + "</span>" +
-      '<a class="fts-doc-title" href="' + esc(D.link(x.doc, null, result)) + '">' + esc(x.doc[1]) + "</a>" +
-      '<span class="fts-doc-n">' + plural(x.passages.length, "match") + "</span></header>" +
+      '<article class="fts-doc" data-d="' +
+      x.d +
+      '">' +
+      '<header class="fts-doc-head"><span class="fts-kind">' +
+      esc(x.doc[3]) +
+      "</span>" +
+      '<a class="fts-doc-title" href="' +
+      esc(D.link(x.doc, null, result)) +
+      '">' +
+      esc(x.doc[1]) +
+      "</a>" +
+      '<span class="fts-doc-n">' +
+      plural(x.passages.length, "match") +
+      "</span></header>" +
       '<ul class="fts-hits"><li class="fts-loading">Loading…</li></ul>' +
       (x.passages.length > SNIPPETS
-        ? '<button type="button" class="fts-all" data-d="' + x.d + '">Show all ' + x.passages.length + " matches in this page</button>"
+        ? '<button type="button" class="fts-all" data-d="' +
+          x.d +
+          '">Show all ' +
+          x.passages.length +
+          " matches in this page</button>"
         : "") +
       "</article>";
     return html;
@@ -169,13 +229,16 @@
       var el = list.querySelector('.fts-doc[data-d="' + entry.x.d + '"]');
       if (el)
         fillDoc(el, entry.x, current.result, SNIPPETS).catch(function () {
-          if (token === runToken) el.querySelector(".fts-hits").innerHTML = '<li class="fts-loading">Could not load these matches.</li>';
+          if (token === runToken)
+            el.querySelector(".fts-hits").innerHTML =
+              '<li class="fts-loading">Could not load these matches.</li>';
         });
     });
     current.shown += next.length;
     var left = current.order.length - current.shown;
     moreBtn.hidden = left <= 0;
-    moreBtn.textContent = "Show " + Math.min(left, PAGE) + " more pages (" + left + " left)";
+    moreBtn.textContent =
+      "Show " + Math.min(left, PAGE) + " more pages (" + left + " left)";
   }
 
   function run() {
@@ -195,26 +258,39 @@
         if (token !== runToken) return;
         renderChips(result);
         if (!result.words.length) {
-          summary.innerHTML = "Those words are too common to search on their own. Add a more specific word.";
+          summary.innerHTML =
+            "Those words are too common to search on their own. Add a more specific word.";
           return;
         }
         if (!result.total) {
-          summary.innerHTML = "No matches for <strong>“" + esc(state.q) + "”</strong>" +
+          summary.innerHTML =
+            "No matches for <strong>“" +
+            esc(state.q) +
+            "”</strong>" +
             (state.course || state.kind ? " with these filters." : ".");
           return;
         }
         var courses = Object.keys(result.courses).filter(Boolean).length;
         summary.innerHTML =
-          "<strong>" + plural(result.total, "match") + "</strong> for <strong>“" + esc(result.words.join(" ")) + "”</strong> in " +
+          "<strong>" +
+          plural(result.total, "match") +
+          "</strong> for <strong>“" +
+          esc(result.words.join(" ")) +
+          "”</strong> in " +
           plural(result.docs.length, "page") +
-          (courses && !state.course ? " across " + plural(courses, "course") : "") +
-          (result.partial ? '. <span class="fts-note">No passage has all the words together, so these hold some of them.</span>' : ".");
+          (courses && !state.course
+            ? " across " + plural(courses, "course")
+            : "") +
+          (result.partial
+            ? '. <span class="fts-note">No passage has all the words together, so these hold some of them.</span>'
+            : ".");
         current = { result: result, order: ordered(result), shown: 0 };
         showMore();
       })
       .catch(function () {
         if (token !== runToken) return;
-        summary.innerHTML = "Full-text search is unavailable right now. Try again in a moment.";
+        summary.innerHTML =
+          "Full-text search is unavailable right now. Try again in a moment.";
       });
   }
 
@@ -253,9 +329,11 @@
     if (!x) return;
     b.disabled = true;
     b.textContent = "Loading…";
-    fillDoc(b.closest(".fts-doc"), x, current.result, Infinity).then(function () {
-      b.remove();
-    });
+    fillDoc(b.closest(".fts-doc"), x, current.result, Infinity).then(
+      function () {
+        b.remove();
+      },
+    );
   });
 
   moreBtn.addEventListener("click", showMore);

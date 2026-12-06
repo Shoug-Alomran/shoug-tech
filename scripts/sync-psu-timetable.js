@@ -99,7 +99,9 @@ class Session {
     } catch (err) {
       // fetch() hides the network reason (timeout, refused, DNS) in err.cause.
       const why = err.cause ? ` (${err.cause.code || err.cause.message})` : "";
-      console.warn(`  Edugate request ${attempt}/3 failed: ${err.message}${why}`);
+      console.warn(
+        `  Edugate request ${attempt}/3 failed: ${err.message}${why}`,
+      );
       if (attempt >= 3) throw err;
       await sleep(2000 * attempt);
       return this.request(form, attempt + 1);

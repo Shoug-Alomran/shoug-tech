@@ -353,17 +353,27 @@
     var snip = item ? D.snippet(item[2], result, 170) : { html: "" };
     var where = item && item[1] ? item[1] : "";
     var more =
-      x.passages.length > 1 ? " · +" + (x.passages.length - 1) + " more here" : "";
+      x.passages.length > 1
+        ? " · +" + (x.passages.length - 1) + " more here"
+        : "";
     return [
-      '<a class="shoug-sr-item" href="' + escHtml(D.link(doc, item, result)) +
-        '" data-idx="' + idx + '" role="option">',
+      '<a class="shoug-sr-item" href="' +
+        escHtml(D.link(doc, item, result)) +
+        '" data-idx="' +
+        idx +
+        '" role="option">',
       '  <span class="shoug-sr-title">' +
-        (doc[2] ? '<span class="shoug-sr-chip">' + escHtml(doc[2]) + "</span>" : "") +
+        (doc[2]
+          ? '<span class="shoug-sr-chip">' + escHtml(doc[2]) + "</span>"
+          : "") +
         escHtml(doc[1]) +
         "</span>",
       snip.html ? '  <span class="shoug-sr-snip">' + snip.html + "</span>" : "",
-      '  <span class="shoug-sr-url">' + escHtml(doc[3]) +
-        (where ? " · " + escHtml(where.slice(0, 70)) : "") + more + "</span>",
+      '  <span class="shoug-sr-url">' +
+        escHtml(doc[3]) +
+        (where ? " · " + escHtml(where.slice(0, 70)) : "") +
+        more +
+        "</span>",
       "</a>",
     ].join("");
   }
@@ -419,21 +429,33 @@
                 ? '<div class="shoug-sr-status">No mentions in course material.</div>'
                 : "";
             } else {
-              var courseCount = Object.keys(result.courses).filter(Boolean).length;
+              var courseCount = Object.keys(result.courses).filter(
+                Boolean,
+              ).length;
               html +=
                 '<div class="shoug-sr-section">In course material · ' +
-                result.total + " match" + (result.total === 1 ? "" : "es") +
-                " in " + result.docs.length + " page" +
+                result.total +
+                " match" +
+                (result.total === 1 ? "" : "es") +
+                " in " +
+                result.docs.length +
+                " page" +
                 (result.docs.length === 1 ? "" : "s") +
-                (result.partial ? " (not all words together)" : "") + "</div>";
+                (result.partial ? " (not all words together)" : "") +
+                "</div>";
               data.top.forEach(function (x, i) {
                 html += deepItemHtml(x, data.items[i], result, i);
               });
               html +=
-                '<a class="shoug-sr-item" href="' + escHtml(fullResultsUrl(q)) +
+                '<a class="shoug-sr-item" href="' +
+                escHtml(fullResultsUrl(q)) +
                 '" role="option"><span class="shoug-sr-more">See all ' +
-                result.total + " matches across " + courseCount + " course" +
-                (courseCount === 1 ? "" : "s") + " &rarr;</span></a>";
+                result.total +
+                " matches across " +
+                courseCount +
+                " course" +
+                (courseCount === 1 ? "" : "s") +
+                " &rarr;</span></a>";
             }
             deepCache[q] = html;
             paintDeep(q, html);

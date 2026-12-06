@@ -76,7 +76,8 @@
     (doc.head || doc.documentElement).appendChild(style);
   }
 
-  var SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION|SVG|MARK|IFRAME|CANVAS)$/;
+  var SKIP =
+    /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION|SVG|MARK|IFRAME|CANVAS)$/;
 
   function highlight(doc) {
     injectStyles(doc);
@@ -87,7 +88,8 @@
         var el = node.parentElement;
         if (!el || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
         for (var p = el; p && p !== root; p = p.parentElement) {
-          if (SKIP.test(p.tagName.toUpperCase())) return NodeFilter.FILTER_REJECT;
+          if (SKIP.test(p.tagName.toUpperCase()))
+            return NodeFilter.FILTER_REJECT;
           if (p.id === "shoug-search-backdrop" || p.id === "shoug-find-bar")
             return NodeFilter.FILTER_REJECT;
         }
@@ -110,7 +112,8 @@
       var frag = doc.createDocumentFragment();
       var pos = 0;
       ranges.forEach(function (r) {
-        if (r[0] > pos) frag.appendChild(doc.createTextNode(text.slice(pos, r[0])));
+        if (r[0] > pos)
+          frag.appendChild(doc.createTextNode(text.slice(pos, r[0])));
         var mark = doc.createElement("mark");
         mark.className = "shoug-find";
         mark.textContent = text.slice(r[0], r[1]);
@@ -118,7 +121,8 @@
         marks.push(mark);
         pos = r[1];
       });
-      if (pos < text.length) frag.appendChild(doc.createTextNode(text.slice(pos)));
+      if (pos < text.length)
+        frag.appendChild(doc.createTextNode(text.slice(pos)));
       node.parentNode.replaceChild(frag, node);
       return marks.length >= MAX_MARKS;
     });
@@ -140,7 +144,8 @@
     for (var i = 0; i < heads.length; i++) {
       var text = normalize(heads[i].textContent).replace(/\s+/g, " ").trim();
       if (text === want) return heads[i];
-      if (!loose && want && text.indexOf(want.slice(0, 40)) === 0) loose = heads[i];
+      if (!loose && want && text.indexOf(want.slice(0, 40)) === 0)
+        loose = heads[i];
     }
     return loose;
   }
@@ -187,12 +192,26 @@
       });
       scrollTo(marks[current]);
       label.textContent =
-        (current + 1) + " / " + marks.length + (marks.length >= MAX_MARKS ? "+" : "") +
-        "  “" + raw.trim().slice(0, 30) + "”";
+        current +
+        1 +
+        " / " +
+        marks.length +
+        (marks.length >= MAX_MARKS ? "+" : "") +
+        "  “" +
+        raw.trim().slice(0, 30) +
+        "”";
     }
     el.appendChild(label);
-    el.appendChild(btn("‹", "Previous match", function () { show(current - 1); }));
-    el.appendChild(btn("›", "Next match", function () { show(current + 1); }));
+    el.appendChild(
+      btn("‹", "Previous match", function () {
+        show(current - 1);
+      }),
+    );
+    el.appendChild(
+      btn("›", "Next match", function () {
+        show(current + 1);
+      }),
+    );
     el.appendChild(
       btn("✕", "Clear highlights", function () {
         marks.forEach(function (m) {
@@ -219,7 +238,10 @@
     if (start) {
       for (var i = 0; i < marks.length; i++) {
         var pos = start.compareDocumentPosition(marks[i]);
-        if (pos & Node.DOCUMENT_POSITION_FOLLOWING || pos & Node.DOCUMENT_POSITION_CONTAINED_BY) {
+        if (
+          pos & Node.DOCUMENT_POSITION_FOLLOWING ||
+          pos & Node.DOCUMENT_POSITION_CONTAINED_BY
+        ) {
           idx = i;
           break;
         }
@@ -255,7 +277,8 @@
     var frames = document.querySelectorAll('iframe[src*=".pdf"]');
     for (var i = 0; i < frames.length; i++) {
       var src = frames[i].getAttribute("src");
-      if (src.indexOf("#") === -1) frames[i].setAttribute("src", src + "#page=" + m[1]);
+      if (src.indexOf("#") === -1)
+        frames[i].setAttribute("src", src + "#page=" + m[1]);
     }
   }
 

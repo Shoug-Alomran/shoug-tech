@@ -127,7 +127,11 @@ export async function onRequest({ request, next, env }) {
   for (const [name, value] of Object.entries(HEADERS)) {
     if (!response.headers.has(name)) response.headers.set(name, value);
   }
-  return request.method === "GET"
-    ? withSiteScripts(response, path)
-    : response;
+  // Mobile app content feed (scripts/build_app_content.py): readable from any
+  // origin, and cached briefly so a deploy reaches the app within minutes.
+  if (path === "/app-content.json" && response.ok) {
+    response.headers.set("Access-Control-Allow-Origin", "*");
+    response.headers.set("Cache-Control", "public, max-age=300");
+  }
+  return request.method === "GET" ? withSiteScripts(response, path) : response;
 }

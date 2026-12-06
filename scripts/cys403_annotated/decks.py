@@ -200,4 +200,63 @@ class performing:
     }
 
 
-DECKS_HERE = [governance, fundamentals, threats, lifecycle, approaches, performing]
+class control:
+    AUTO_SLIDES = True
+    DECK = deck('d07', 'Risk Control and Mitigation', 'Chapter 7',
+                'The four mitigation techniques (accept, avoid, transfer, reduce), turning a risk assessment into a '
+                'mitigation plan, the mitigation process, control categories (COBIT, implementation method, control '
+                'function), the 18 NIST SP 800-53 families in three classes, best practices and business impact analysis '
+                '(MAO, CBFs, CSFs, RTO, RPO).')
+    ANN = {
+        2: dict(notes=['CLO 2: the risk management framework of identification, protection, detection, response and recovery.']),
+        3: dict(notes=['From the RA: in-place controls are installed now; planned controls have an implementation date. Categories: administrative, technical/logical, physical.']),
+        4: dict(notes=['Risk mitigation: introducing specific measures to minimize or eliminate risks associated with operations.']),
+        6: dict(notes=['Accept (continue operating; depends on risk appetite), Avoid (stop the program or data sharing), Transfer (insurance compensates the loss), Reduce (controls lessen impact or likelihood).'],
+                exam=[mcq('A company buys cyber insurance against ransomware losses. This mitigation technique is:', ['Transfer', 'Avoid', 'Accept', 'Reduce'], 0, 'Insurance compensates for the loss: transfer.'),
+                      tf('Avoiding a risk means continuing the activity but buying insurance.', False, 'Avoiding stops the activity; buying insurance is transferring.')], weight=3),
+        7: dict(notes=['Evaluate each countermeasure on cost (purchase, facility, installation, training), time to implement and operational impact.'],
+                exam=[mcq('Which is NOT one of the cost items for a countermeasure?', ['Operational impact', 'Installation costs', 'Training costs', 'Facility costs'], 0, 'Operational impact is a separate criterion, not a cost item.')], weight=2),
+        8: dict(notes=['Implementing the plan: stay within budget and on schedule; time, cost and scope/quality trade off against each other.']),
+        9: dict(notes=['Mitigation cycle: assessing risk → conducting decision support (ranked risk list, POAM) → implementing controls → measuring program effectiveness.']),
+        10: dict(notes=['Four ways to categorize controls: COBIT, implementation method, control function, NIST categorization.']),
+        11: dict(notes=['COBIT (Control Objectives for Information and related Technology): four domains (Plan and Organize, Acquire and Implement, Deliver and Support, Monitor), 34 high-level and 300+ detailed objectives.'],
+                 exam=[dict(mcq('How many high-level objectives do COBIT\'s four domains include?', ['34', '18', '300', '44'], 0, '34 high-level and over 300 detailed objectives.'), pos=2)], weight=2),
+        12: dict(notes=['Implementation method: administrative (aligned with the board-approved risk appetite, e.g. policies), technical (software/hardware, e.g. firewall), physical (e.g. deadbolt lock).']),
+        13: dict(notes=['Administrative examples: policies and procedures, security plans (BCP, DR, backup, IR), insurance, background checks, DLP program, awareness and training, rules of behavior, software testing.'],
+                 exam=[tf('Background checks are a physical control.', False, 'They are administrative controls.')], weight=2),
+        14: dict(notes=['Technical examples: logon identifier, session timeout, system logs and audit trails, data range and reasonableness checks, firewalls and router tables, encryption, PKI.']),
+        15: dict(notes=['Physical examples: locked doors, guards, access logs, CCTV, fire detection and suppression, water detection, temperature and humidity detection, grounding and circuit breakers.']),
+        16: dict(notes=['Control function: preventive (stop incidents, e.g. access controls), detective (alert management, e.g. suspicious-activity reports), corrective (lessen impact, e.g. business continuity plans).'],
+                 exam=[dict(mcq('A business continuity plan is which kind of control by function?', ['Corrective', 'Preventive', 'Detective', 'Directive'], 0, 'Corrective controls lessen the impact after an incident.'), pos=2)], weight=3),
+        17: dict(notes=['NIST SP 800-53 (Rev 3): 18 control families in three classes: technical, management and operational.'],
+                 exam=[short('Name the three classes NIST SP 800-53 groups its control families into, and how many families there are.', 'Technical, management and operational; 18 families in total (4 technical, 5 management, 9 operational).')], weight=3),
+        18: dict(notes=['Access Control (AC), technical: users get the rights and permissions they need to perform their jobs (account management, least privilege, separation of duties).']),
+        19: dict(notes=['Audit and Accountability (AU), technical: an effective audit program, including how to determine what to audit.']),
+        20: dict(notes=['Identification and Authentication (IA), technical: identify and authenticate users; each user should be uniquely identified.']),
+        21: dict(notes=['System and Communications Protection (SC), technical: protects systems and communication channels, including denial of service and boundary protection; 44 items.']),
+        22: dict(notes=['Certification, Accreditation and Security Assessment (CA), management: steps for a security and assessment program; seven items (per the slide).']),
+        23: dict(notes=['Planning (PL), management: security plans for systems; six items (per the slide).']),
+        24: dict(notes=['Risk Assessment (RA), management: risk assessments and vulnerability scanning; five items (per the slide).']),
+        25: dict(notes=['System and Services Acquisition (SA), management: controls for purchasing products and services.']),
+        26: dict(notes=['Program Management (PM), management: driven by FISMA, ensures compliance with FISMA.'],
+                 exam=[mcq('Which NIST SP 800-53 family ensures compliance with FISMA?', ['Program Management', 'Planning', 'Risk Assessment', 'Incident Response'], 0, 'PM is driven by FISMA.')], weight=2),
+        27: dict(notes=['Awareness and Training (AT), operational: raise the security awareness of all users.']),
+        28: dict(notes=['Configuration Management (CM), operational: configuration and change management; change control prevents unauthorized changes.']),
+        29: dict(notes=['Contingency Planning (CP), operational: recover from failures or disasters through planning, training and testing.']),
+        30: dict(notes=['More operational families: Incident Response (IR), Maintenance (MA), Media Protection (MP: tapes, external drives, USB), Physical and Environmental Protection (PE), Personnel Security (PS: screening, termination, transfer), System and Information Integrity (SI).']),
+        31: dict(notes=['Best practices: make sure the control is effective, review administrative, technical and physical controls, review the NIST classes, redo the RA when a control changes.']),
+        32: dict(notes=['BIA: a systematic process to determine and evaluate the potential impact of an interruption to critical business operations after a disaster, accident or emergency.']),
+        33: dict(notes=['MAO: maximum acceptable downtime; exceeding it affects the mission. CBFs: functions whose failure stops essential operations. CSFs: elements the mission depends on, e.g. a reliable network.'],
+                 exam=[mcq('A reliable network infrastructure that all other functions depend on is a:', ['Critical success factor', 'Critical business function', 'Recovery point objective', 'Maximum outage'], 0, 'CSFs relate to the organization\'s mission.')], weight=3),
+        34: dict(notes=['BIA objectives, in order: identify critical business functions → critical resources → MAO and impact → recovery requirements.']),
+        35: dict(notes=['Step 1: from all web server functions, interviews with experts and stakeholders pick the CBFs (customer access, web-to-database access, order processing).']),
+        36: dict(notes=['Step 2: the critical resources behind each CBF: Internet access, web server and application, database server, network connectivity, firewalls on both sides of the DMZ, warehouse application.']),
+        37: dict(notes=['Step 3: MAO, also called the maximum tolerable period of disruption (MTPD). Levels range from two hours to one week; web and database servers have a 5-minute MAO (about $5,000 of lost sales per 5 minutes).']),
+        38: dict(notes=['Count direct costs (lost sales, replacement, penalties, data recovery, idle salaries) and indirect costs (lost customers and goodwill, market share, brand image, credit, lost opportunities).'],
+                 exam=[tf('Loss of public goodwill is a direct cost of an outage.', False, 'Goodwill is an indirect cost.')], weight=2),
+        39: dict(notes=['Step 4: recovery requirements. RTO = time to recover a system or function, and RTO ≤ MAO. RPO = the maximum data loss the organization accepts (acceptable data latency).'],
+                 exam=[short('Explain the difference between RTO and RPO, and how the RTO relates to the MAO.', 'RTO is the time needed to recover a system or function after a failure; RPO is the maximum amount of data loss the organization can accept. The RTO must be less than or equal to the MAO: if the MAO is one hour, the RTO is one hour or less.')], weight=3),
+    }
+
+
+DECKS_HERE = [governance, fundamentals, threats, lifecycle, approaches, performing, control]

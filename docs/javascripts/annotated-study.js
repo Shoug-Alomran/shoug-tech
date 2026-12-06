@@ -1649,11 +1649,14 @@
     var finalOnly = lsGet(FINAL_KEY) !== "0";
     var bank = null;
     function hasScope() {
-      return bank.decks.some(function (d) {
-        return d.final === false;
-      }) || bank.questions.some(function (q) {
-        return q.x;
-      });
+      return (
+        bank.decks.some(function (d) {
+          return d.final === false;
+        }) ||
+        bank.questions.some(function (q) {
+          return q.x;
+        })
+      );
     }
 
     fetch(src)

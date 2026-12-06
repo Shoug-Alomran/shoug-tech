@@ -78,6 +78,16 @@ FIGURES = {
         (4, (.02, .2, .98, .9), 2, "Operational characteristics and system mission for an email server."),
         (14, (.1, .02, .9, .9), 8, "Control classes and their control families."),
     ],
+    7: [
+        (5, (.08, .2, .75, .9), 3, "The four ways to handle a risk: reduce, transfer, accept or avoid."),
+        (8, (.5, .3, .92, .9), 5, "The project triangle: time, cost and scope/quality pull against each other."),
+        (9, (.25, .18, .95, .9), 6, "The risk mitigation cycle: assess risk, decision support (ranked risk list, POAM), implement controls, measure effectiveness."),
+        (11, (.38, 0, .98, .91), 7, "COBIT: business and governance objectives, the information criteria and IT resources, and the four domains with their processes."),
+        (34, (.5, .2, .82, .8), 16, "The four objectives of a BIA, with input from owners and experts."),
+        (35, (.03, .33, .99, .8), 16, "From web server functions to critical business functions, by interviewing experts and stakeholders."),
+        (37, (0, .29, 1, .95), 16, "Critical impact levels with their MAO, and the MAO and impact of specific resources."),
+        (39, (.78, .17, 1, .9), 16, "RPO looks back from the incident to the last usable data; RTO runs forward to recovery."),
+    ],
 }
 
 

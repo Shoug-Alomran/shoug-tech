@@ -51,7 +51,12 @@ function git(args, cwd = WORKTREE) {
 }
 
 function registrationWindow(today) {
-  const file = path.join(REPO, "docs", "javascripts", "psu-academic-calendar.js");
+  const file = path.join(
+    REPO,
+    "docs",
+    "javascripts",
+    "psu-academic-calendar.js",
+  );
   const sandbox = {};
   new Function("window", fs.readFileSync(file, "utf8"))(sandbox);
   const events = sandbox.SHOUG_PSU_ACADEMIC_CALENDAR.events;
@@ -79,7 +84,10 @@ function prepareWorktree() {
   if (!fs.existsSync(path.join(WORKTREE, ".git"))) {
     git(["worktree", "prune"], REPO);
     git(["fetch", "origin", "main"], REPO);
-    git(["worktree", "add", "--no-checkout", "--detach", WORKTREE, "origin/main"], REPO);
+    git(
+      ["worktree", "add", "--no-checkout", "--detach", WORKTREE, "origin/main"],
+      REPO,
+    );
     git(["sparse-checkout", "set", "--no-cone", ...SPARSE]);
   }
   git(["fetch", "origin", "main"]);

@@ -15,7 +15,7 @@ COURSE = annotated_slides.Course(
     track='cybersecurity',
     package='cys403_annotated',
     # Decks with annotation content, in course order.
-    built=['decks:governance', 'decks:fundamentals', 'decks:threats', 'decks:lifecycle', 'decks:approaches', 'decks:performing'],
+    built=['decks:governance', 'decks:fundamentals', 'decks:threats', 'decks:lifecycle', 'decks:approaches', 'decks:performing', 'decks:control'],
     read_deck=pdftext.read_deck,
     template=('computer-science/cs331', '01-data-communications-and-networking', 'data-communications-and-networking'),
     after=('slides/', 'Slides'),

@@ -272,7 +272,8 @@
             d: d,
             doc: doc,
             passages: ps,
-            score: best * 1000 + (titleHit ? 500 : 0) + Math.min(ps.length, 400),
+            score:
+              best * 1000 + (titleHit ? 500 : 0) + Math.min(ps.length, 400),
           });
         });
         if (opts.kind) {
@@ -387,7 +388,10 @@
     }
     if (!matches.length) {
       // Matched through accents or the heading; show the start.
-      return { html: esc(text.slice(0, width)) + (text.length > width ? "…" : ""), count: 0 };
+      return {
+        html: esc(text.slice(0, width)) + (text.length > width ? "…" : ""),
+        count: 0,
+      };
     }
     // Prefer the spot where most query words sit close together.
     var anchor = matches[0][0];
@@ -395,7 +399,11 @@
       var bestSpan = Infinity;
       for (var i = 0; i < matches.length; i++) {
         var seen = {};
-        for (var j = i; j < matches.length && matches[j][0] - matches[i][0] < width; j++) {
+        for (
+          var j = i;
+          j < matches.length && matches[j][0] - matches[i][0] < width;
+          j++
+        ) {
           seen[normalize(text.slice(matches[j][0], matches[j][1]))] = 1;
           if (Object.keys(seen).length >= result.words.length) {
             var span = matches[j][0] - matches[i][0];
@@ -423,7 +431,11 @@
     matches.forEach(function (mm) {
       if (mm[1] <= start || mm[0] >= end) return;
       var s = Math.max(mm[0], start);
-      html += esc(text.slice(pos, s)) + "<mark>" + esc(text.slice(s, mm[1])) + "</mark>";
+      html +=
+        esc(text.slice(pos, s)) +
+        "<mark>" +
+        esc(text.slice(s, mm[1])) +
+        "</mark>";
       pos = mm[1];
     });
     html += esc(text.slice(pos, end));

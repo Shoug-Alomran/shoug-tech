@@ -323,3 +323,72 @@
     }, 15000);
   }
 })();
+
+// Collapse the header links into the Menu button whenever they don't fit,
+// whatever the screen width. Above 1100px the CSS breakpoints keep the full
+// row of links, but tablets in landscape and small laptops often lack the room
+// (more so once Schedule Planner, Admin, the avatar and palette are added),
+// and the links then spilled over the logo.
+(function () {
+  var root = document.documentElement;
+  var inner = document.querySelector(".shoug-header-inner");
+  var nav = document.querySelector(".shoug-header-nav");
+  var logo = document.querySelector(".shoug-header-logo");
+  var actions = document.querySelector(".shoug-header-actions");
+  if (!inner || !nav) return;
+  var CLS = "shoug-nav-collapsed";
+  var GAP = 12;
+
+  function overlaps(a, b) {
+    return a.left < b.right + GAP && b.left < a.right + GAP;
+  }
+
+  function fit() {
+    if (window.innerWidth <= 1100) {
+      root.classList.remove(CLS);
+      return;
+    }
+    var wasOpen = document.body.classList.contains("mobile-nav-open");
+    root.classList.remove(CLS);
+    var links = nav.querySelectorAll("a");
+    var left = Infinity;
+    var right = -Infinity;
+    for (var i = 0; i < links.length; i++) {
+      var r = links[i].getBoundingClientRect();
+      if (!r.width) continue;
+      if (r.left < left) left = r.left;
+      if (r.right > right) right = r.right;
+    }
+    var tooBig = inner.scrollWidth > inner.clientWidth + 1;
+    if (!tooBig && right > left) {
+      var span = { left: left, right: right };
+      tooBig =
+        (logo && overlaps(span, logo.getBoundingClientRect())) ||
+        (actions && overlaps(span, actions.getBoundingClientRect()));
+    }
+    if (tooBig) root.classList.add(CLS);
+    else if (wasOpen) document.body.classList.remove("mobile-nav-open");
+  }
+
+  var queued = false;
+  function queue() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () {
+      queued = false;
+      fit();
+    });
+  }
+
+  fit();
+  window.addEventListener("resize", queue);
+  window.addEventListener("load", queue);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+  if (window.ResizeObserver) new ResizeObserver(queue).observe(inner);
+  // Links and buttons are added later (Admin, Schedule Planner, avatar, palette).
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(queue);
+    mo.observe(nav, { childList: true, subtree: true, characterData: true });
+    if (actions) mo.observe(actions, { childList: true });
+  }
+})();

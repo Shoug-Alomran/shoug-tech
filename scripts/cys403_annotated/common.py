@@ -10,6 +10,7 @@ DECKS = {
     'd04': ('04-risk-management-lifecycle', 'risk-management-lifecycle', 'chapter-4-risk-management-lifecycle', 'Chapter 4: Risk Management Lifecycle'),
     'd05': ('05-risk-assessment-approaches', 'risk-assessment-approaches', 'chapter-5-risk-assessment-approaches', 'Chapter 5: Risk Assessment Approaches'),
     'd06': ('06-performing-risk-assessment', 'performing-risk-assessment', 'chapter-6-performing-risk-assessment', 'Chapter 6: Performing Risk Assessment'),
+    'd07': ('07-risk-control-and-mitigation', 'risk-control-and-mitigation', 'chapter-7-risk-control-and-mitigation', 'Chapter 7: Risk Control and Mitigation'),
 }
 
 # The real CYS403 papers in exams/.
