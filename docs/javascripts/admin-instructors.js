@@ -98,6 +98,16 @@
         el("div", { class: "ip-top-spacer" }),
         el("a", { class: "ip-btn ip-btn-sm", href: "/instructor/" }, [icon("external"), t("بوابة المدرّسين", "Instructor portal")]),
         el("button", { type: "button", class: "ip-icon-btn", style: "font-weight:700", text: t("EN", "ع"), onclick: function () { T.setLang(T.lang() === "ar" ? "en" : "ar"); draw(); } }),
+        el("button", {
+          type: "button",
+          class: "ip-icon-btn ip-round",
+          "aria-label": t("تبديل المظهر", "Toggle theme"),
+          title: t("تبديل المظهر", "Toggle theme"),
+          onclick: function (e) {
+            T.toggleTheme();
+            T.clear(e.currentTarget).appendChild(icon(T.isLight() ? "moon" : "sun"));
+          },
+        }, icon(T.isLight() ? "moon" : "sun")),
       ]),
       content,
     );
@@ -189,7 +199,82 @@
     }));
     return { node: node, value: function () { return Object.keys(picks).filter(function (k) { return picks[k]; }).sort(); } };
   }
+  // The administrator teaching a course themselves: creates (or extends) their
+  // own instructors/{uid}, creating the course first when it doesn't exist.
+  var ETHICS = {
+    code: "ETHCS303",
+    title: "Ethical and Social Aspects of Computing",
+    instructorNames: "",
+    description: "",
+    published: false,
+  };
+  function teachMyself(courseIds) {
+    var mine = S.instructors.filter(function (i) { return i.id === user.uid; })[0];
+    var batch = db.batch();
+    courseIds.forEach(function (id) {
+      if (id === "ethics" && !S.courses.some(function (c) { return c.id === "ethics"; }))
+        batch.set(db.collection("teachCourses").doc("ethics"), Object.assign({}, ETHICS, { createdAt: ST(), updatedAt: ST() }));
+    });
+    var ref = db.collection("instructors").doc(user.uid);
+    if (mine) {
+      var courses = (mine.courses || []).slice();
+      courseIds.forEach(function (id) { if (courses.indexOf(id) < 0) courses.push(id); });
+      batch.update(ref, { courses: courses.sort(), active: true });
+    } else {
+      batch.set(ref, {
+        uid: user.uid,
+        email: user.email.toLowerCase(),
+        name: (user.displayName || "Shoug").slice(0, 80),
+        title: "أ.",
+        bio: "",
+        courses: courseIds.slice().sort(),
+        sharePct: 100,
+        active: true,
+        createdAt: ST(),
+        lastSeenAt: null,
+      });
+    }
+    return batch.commit();
+  }
+  function myselfPanel() {
+    var mine = S.instructors.filter(function (i) { return i.id === user.uid; })[0];
+    var teachesEthics = mine && (mine.courses || []).indexOf("ethics") >= 0;
+    var body = el("div", { class: "ip-list" }, [
+      el("p", { class: "ip-muted", style: "margin:0", text: mine
+        ? t("أنت مدرّس في: " + (mine.courses || []).map(courseName).join("، ") + ". نسبتك " + mine.sharePct + "%.", "You teach: " + (mine.courses || []).map(courseName).join(", ") + ". Your share is " + mine.sharePct + "%.")
+        : t("لما تضيف نفسك، تفتح لك /instructor/ بكورساتك وتبويب أرباحك (نسبتك 100%). تبقى عندك صلاحيات المسؤول كاملة.", "Adding yourself gives you /instructor/ with your own courses and an earnings tab (100% share). You keep full administrator access.") }),
+      el("div", { class: "ip-add-row", style: "padding:0" }, [
+        teachesEthics ? null : el("button", { type: "button", class: "ip-btn ip-btn-primary", onclick: function (e) {
+          e.currentTarget.disabled = true;
+          teachMyself(["ethics"]).then(function () {
+            T.toast(t("تمت إضافة ETHCS303 لكورساتك. افتح /instructor/.", "ETHCS303 added to your courses. Open /instructor/."));
+            refresh();
+          }).catch(function (err) { e.currentTarget.disabled = false; T.fail(err); });
+        } }, [icon("plus"), t("أدرّس ETHCS303 بنفسي", "Teach ETHCS303 myself")]),
+        el("button", { type: "button", class: "ip-btn", onclick: function () {
+          var checks = courseChecks(mine ? mine.courses : []);
+          T.modal({
+            title: t("كورساتي", "My courses"),
+            body: [checks.node],
+            actions: [
+              { label: t("إلغاء", "Cancel") },
+              { label: t("حفظ", "Save"), primary: true, onClick: function () {
+                var ids = checks.value();
+                if (!ids.length) { T.toast(t("اختر كورس واحد على الأقل.", "Pick at least one course."), "error"); return false; }
+                var op = mine ? db.collection("instructors").doc(user.uid).update({ courses: ids, active: true }) : teachMyself(ids);
+                return op.then(refresh);
+              } },
+            ],
+          });
+        } }, t("اختيار كورساتي", "Choose my courses")),
+        mine ? el("a", { class: "ip-btn", href: "/instructor/" }, [icon("external"), t("افتح بوابتي", "Open my portal")]) : null,
+      ]),
+    ]);
+    return panel(t("أنت كمدرّس", "You as an instructor"), null, body);
+  }
+
   function instructorsTab(host) {
+    host.appendChild(myselfPanel());
     var email = el("input", { class: "ip-input ip-num", type: "email", placeholder: "name@example.com", dir: "ltr" });
     var share = el("input", { class: "ip-input ip-num", type: "number", min: 0, max: 100, value: 60 });
     var checks = courseChecks([]);

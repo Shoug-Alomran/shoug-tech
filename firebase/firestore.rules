@@ -473,8 +473,10 @@ service cloud.firestore {
     match /instructors/{uid} {
       allow get: if owns(uid) || transferAdmin();
       allow list: if transferAdmin();
-      // Claiming an invite: the courses and share must be the invite's.
-      allow create: if owns(uid) && request.auth.token.email_verified == true
+      // The administrator may add an instructor directly (including
+      // themselves); anyone else claims an invite, whose courses and share
+      // must be copied exactly.
+      allow create: if transferAdmin() || (owns(uid) && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/instructorInvites/$(request.auth.token.email.lower()))
         && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'title', 'bio', 'courses', 'sharePct', 'active', 'createdAt', 'lastSeenAt'])
         && request.resource.data.uid == uid
@@ -485,7 +487,7 @@ service cloud.firestore {
         && nonEmpty(request.resource.data.name, 80)
         && shortText(request.resource.data.title, 20)
         && shortText(request.resource.data.bio, 1000)
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time);
       // An instructor edits only their profile and last visit; the
       // administrator sets courses, share and active.
       allow update: if transferAdmin() || (owns(uid)
