@@ -210,6 +210,8 @@
     if (
       path === "/" ||
       path.indexOf("/admin") === 0 ||
+      path.indexOf("/instructor") === 0 ||
+      path.indexOf("/learn") === 0 ||
       path.indexOf("/account") === 0 ||
       path.indexOf("/community") === 0 ||
       path.indexOf("/bookmarks") === 0
@@ -2508,6 +2510,8 @@
 
   function showOnboarding(triggerEl) {
     if (tourAlreadySeen()) return false;
+    // The instructor portal and course player are apps, not pages to tour.
+    if (/^\/(instructor|learn)(\/|$)/.test(location.pathname)) return false;
 
     // Detect page context so each section type gets its own contextual walkthrough
     var path = window.location.pathname;

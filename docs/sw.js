@@ -111,6 +111,9 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/course-media/") ||
     url.pathname.startsWith("/checkout/") ||
     url.pathname.startsWith("/admin/") ||
+    url.pathname.startsWith("/instructor") ||
+    url.pathname.startsWith("/learn") ||
+    url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/ai-context/academics/other-courses/ethcs303") ||
     [
       "/javascripts/course-transfers.js",

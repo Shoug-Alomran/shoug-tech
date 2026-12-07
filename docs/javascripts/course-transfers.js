@@ -364,6 +364,48 @@
     return node;
   }
 
+  // Instructor earnings (docs/javascripts/admin-instructors.js): one entry per
+  // active instructor of the "ethics" course, worth the order x their share.
+  // The ids are fixed per order and instructor, so a retry never doubles them.
+  // Returns false if they could not be written; the approval itself stands.
+  async function recordInstructorEarnings(orderId, order) {
+    try {
+      const teachers = await db
+        .collection("instructors")
+        .where("courses", "array-contains", "ethics")
+        .get();
+      const batch = db.batch();
+      let count = 0;
+      teachers.docs.forEach((teacher) => {
+        const t = teacher.data();
+        if (!t.active || !Number.isInteger(t.sharePct)) return;
+        batch.set(
+          db.collection("teachEarnings").doc("order__" + orderId + "__" + teacher.id),
+          {
+            instructorUid: teacher.id,
+            course: "ethics",
+            studentName: String(order.fullName || order.email || "").slice(0, 120),
+            paid: order.amount,
+            coupon: "",
+            couponPct: 0,
+            sharePct: t.sharePct,
+            amount: Math.round((order.amount * t.sharePct) / 100),
+            kind: "new",
+            source: "order",
+            purchasedAt: fb.firestore.FieldValue.serverTimestamp(),
+            createdAt: fb.firestore.FieldValue.serverTimestamp(),
+          },
+        );
+        count++;
+      });
+      if (count) await batch.commit();
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+
   function orderCard(snapshot) {
     const order = snapshot.data(),
       card = element("details", "", "card admin-row");
@@ -474,6 +516,22 @@
             reviewNote: note.value.trim(),
           });
         });
+        if (status === "approved") {
+          const recorded = await recordInstructorEarnings(snapshot.id, order);
+          if (recorded === false && isCurrent(version)) {
+            message(
+              "Payment approved for " +
+                order.email +
+                ", but instructor earnings were not recorded. Use “Record missing Ethics earnings” on /admin/instructors/.",
+            );
+            statusLine.textContent = "SAR 325 · APPROVED";
+            actions.remove();
+            checkLabel.remove();
+            note.disabled = true;
+            loadOrders(true);
+            return;
+          }
+        }
         if (isCurrent(version)) {
           message("Payment " + status + " for " + order.email + ".");
           statusLine.textContent = "SAR 325 · " + status.toUpperCase();

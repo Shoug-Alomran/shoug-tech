@@ -54,7 +54,7 @@ const ADMIN_NAV_TAG =
 // Masking for account and community pages is configured in Clarity itself.
 const CLARITY_TAG = `<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","xub0eqmvs9");</script>`;
 const NO_CLARITY =
-  /^\/(?:admin|account|checkout|course-access|course-media)(?:\/|$)|^\/academics\/other-courses\/ethcs303(?:\/|$)/;
+  /^\/(?:admin|account|checkout|course-access|course-media|instructor|learn)(?:\/|$)|^\/academics\/other-courses\/ethcs303(?:\/|$)/;
 
 function withSiteScripts(response, path) {
   const type = response.headers.get("content-type") || "";

@@ -397,5 +397,269 @@ service cloud.firestore {
       allow delete: if transferAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update: if false;
     }
+
+    // ── Instructor portal (/instructor/, /learn/, /admin/instructors/) ─────
+    // Instructors are invited by the administrator (instructorInvites/{email})
+    // and claim the invite themselves, which creates instructors/{uid} with
+    // exactly the courses and share the administrator set. Each course's
+    // content lives under teachCourses/{course}; videos are in private R2 and
+    // served by the course-access Worker, which applies the same checks.
+    function instructorDoc() {
+      return get(/databases/$(database)/documents/instructors/$(request.auth.uid)).data;
+    }
+    function isInstructor(course) {
+      return signedIn() && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/instructors/$(request.auth.uid))
+        && instructorDoc().active == true
+        && course in instructorDoc().courses;
+    }
+    function teachEnrolled(course) {
+      return signedIn() && (course == 'ethics'
+        ? paidBuyer(request.auth.uid)
+        : (exists(/databases/$(database)/documents/teachEnrollments/$(course + '__' + request.auth.uid))
+          && get(/databases/$(database)/documents/teachEnrollments/$(course + '__' + request.auth.uid)).data.active == true));
+    }
+    function teachStaff(course) { return transferAdmin() || isInstructor(course); }
+    function teachMember(course) { return teachStaff(course) || teachEnrolled(course); }
+    function shortText(v, max) { return v is string && v.size() <= max; }
+    function nonEmpty(v, max) { return v is string && v.size() >= 1 && v.size() <= max; }
+    function validCourseId(c) { return c is string && c.matches('[a-z0-9-]{2,40}'); }
+
+    match /teachCourses/{course} {
+      // The catalog (title, description, instructor names) is public.
+      allow read: if true;
+      allow write: if transferAdmin() && validCourseId(course);
+
+      match /chapters/{chapterId} {
+        allow read: if resource.data.hidden == false || teachStaff(course);
+        allow create, update: if teachStaff(course)
+          && request.resource.data.keys().hasOnly(['title', 'order', 'kind', 'hidden', 'description', 'updatedAt'])
+          && nonEmpty(request.resource.data.title, 160)
+          && request.resource.data.order is number
+          && request.resource.data.kind in ['chapter', 'divider']
+          && request.resource.data.hidden is bool
+          && shortText(request.resource.data.get('description', ''), 2000);
+        allow delete: if teachStaff(course);
+      }
+      match /lessons/{lessonId} {
+        allow read: if resource.data.hidden == false || teachStaff(course);
+        allow create, update: if teachStaff(course)
+          && request.resource.data.keys().hasOnly(['chapterId', 'title', 'order', 'hidden', 'description', 'video', 'thumb', 'updatedAt'])
+          && nonEmpty(request.resource.data.chapterId, 64)
+          && nonEmpty(request.resource.data.title, 160)
+          && request.resource.data.order is number
+          && request.resource.data.hidden is bool
+          && shortText(request.resource.data.get('description', ''), 4000)
+          && (request.resource.data.get('video', null) == null
+            || (request.resource.data.video is map
+              && request.resource.data.video.key is string
+              && request.resource.data.video.key.matches('teach/' + course + '/' + lessonId + '/[A-Za-z0-9_-]{8,64}[.](mp4|webm|mov)')))
+          && (request.resource.data.get('thumb', '') == ''
+            || (request.resource.data.thumb is string && request.resource.data.thumb.size() <= 90000
+              && request.resource.data.thumb.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')));
+        allow delete: if teachStaff(course);
+      }
+    }
+
+    match /instructorInvites/{email} {
+      allow get: if transferAdmin()
+        || (signedIn() && request.auth.token.email_verified == true
+          && request.auth.token.email.lower() == email);
+      allow list, write: if transferAdmin();
+    }
+    function instructorInvite() {
+      return get(/databases/$(database)/documents/instructorInvites/$(request.auth.token.email.lower())).data;
+    }
+    match /instructors/{uid} {
+      allow get: if owns(uid) || transferAdmin();
+      allow list: if transferAdmin();
+      // Claiming an invite: the courses and share must be the invite's.
+      allow create: if owns(uid) && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/instructorInvites/$(request.auth.token.email.lower()))
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'title', 'bio', 'courses', 'sharePct', 'active', 'createdAt', 'lastSeenAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.courses == instructorInvite().courses
+        && request.resource.data.sharePct == instructorInvite().sharePct
+        && request.resource.data.active == true
+        && nonEmpty(request.resource.data.name, 80)
+        && shortText(request.resource.data.title, 20)
+        && shortText(request.resource.data.bio, 1000)
+        && request.resource.data.createdAt == request.time;
+      // An instructor edits only their profile and last visit; the
+      // administrator sets courses, share and active.
+      allow update: if transferAdmin() || (owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'title', 'bio', 'lastSeenAt'])
+        && nonEmpty(request.resource.data.name, 80)
+        && shortText(request.resource.data.title, 20)
+        && shortText(request.resource.data.bio, 1000));
+      allow delete: if transferAdmin();
+
+      // Payout details (IBAN): only the instructor and the administrator.
+      match /private/{docId} {
+        allow read: if owns(uid) || transferAdmin();
+        allow write: if owns(uid) && docId == 'payout'
+          && request.resource.data.keys().hasOnly(['beneficiary', 'bankName', 'iban', 'updatedAt'])
+          && shortText(request.resource.data.beneficiary, 120)
+          && shortText(request.resource.data.bankName, 80)
+          && request.resource.data.iban is string
+          && (request.resource.data.iban == '' || request.resource.data.iban.matches('SA[0-9]{22}'));
+      }
+    }
+
+    match /teachTerms/{termId} {
+      allow read: if signedIn();
+      allow write: if transferAdmin();
+    }
+
+    // Students the administrator enrolled by email (non-Ethics courses). The
+    // student claims the invite, which creates their enrollment.
+    match /teachEnrollInvites/{inviteId} {
+      allow get: if transferAdmin()
+        || (signedIn() && request.auth.token.email_verified == true
+          && resource.data.email == request.auth.token.email.lower());
+      allow list, write: if transferAdmin();
+    }
+    match /teachEnrollments/{enrollmentId} {
+      allow get: if transferAdmin() || (signedIn() && resource.data.uid == request.auth.uid)
+        || isInstructor(resource.data.course);
+      allow list: if transferAdmin() || isInstructor(resource.data.course);
+      allow create: if transferAdmin() || (signedIn() && request.auth.token.email_verified == true
+        && enrollmentId == request.resource.data.course + '__' + request.auth.uid
+        && exists(/databases/$(database)/documents/teachEnrollInvites/$(request.resource.data.course + '__' + request.auth.token.email.lower()))
+        && request.resource.data.keys().hasOnly(['course', 'uid', 'email', 'name', 'active', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email.lower()
+        && nonEmpty(request.resource.data.name, 120)
+        && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time);
+      allow update, delete: if transferAdmin();
+    }
+
+    // One progress record per student per course: views, watch time,
+    // reactions, quiz and in-video answers. The student writes it; the
+    // course's instructors and the administrator read it.
+    match /teachProgress/{progressId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid
+        || teachStaff(resource.data.course));
+      allow create, update: if signedIn()
+        && progressId == request.resource.data.course + '__' + request.auth.uid
+        && teachEnrolled(request.resource.data.course)
+        && request.resource.data.keys().hasOnly(['uid', 'course', 'name', 'lessons', 'reactions', 'quizzes', 'checkpoints', 'firstSeenAt', 'lastSeenAt'])
+        && request.resource.data.uid == request.auth.uid
+        && shortText(request.resource.data.name, 120)
+        && request.resource.data.lessons is map && request.resource.data.lessons.size() <= 600
+        && request.resource.data.reactions is map && request.resource.data.reactions.size() <= 600
+        && request.resource.data.quizzes is map && request.resource.data.quizzes.size() <= 300
+        && request.resource.data.checkpoints is map && request.resource.data.checkpoints.size() <= 1000;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || transferAdmin());
+    }
+
+    // Lesson questions and comments. Members of the course read them; a
+    // student posts as themselves; an instructor answers by setting the reply.
+    match /teachComments/{commentId} {
+      allow read: if signedIn() && teachMember(resource.data.course);
+      allow create: if signedIn() && teachEnrolled(request.resource.data.course)
+        && request.resource.data.keys().hasOnly(['course', 'lessonId', 'lessonTitle', 'uid', 'name', 'body', 'rating', 'createdAt', 'reply', 'replyBy', 'replyName', 'repliedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && nonEmpty(request.resource.data.lessonId, 64)
+        && shortText(request.resource.data.lessonTitle, 160)
+        && nonEmpty(request.resource.data.name, 120)
+        && request.resource.data.body is string && request.resource.data.body.size() >= 2 && request.resource.data.body.size() <= 2000
+        && request.resource.data.rating in [-1, 0, 1]
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.reply == '' && request.resource.data.replyBy == ''
+        && request.resource.data.replyName == '' && request.resource.data.repliedAt == null;
+      allow update: if teachStaff(resource.data.course)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyBy', 'replyName', 'repliedAt'])
+        && shortText(request.resource.data.reply, 2000)
+        && request.resource.data.replyBy == request.auth.uid
+        && shortText(request.resource.data.replyName, 120)
+        && request.resource.data.repliedAt == request.time;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || teachStaff(resource.data.course));
+    }
+
+    // Quizzes (one or more per lesson, or a "major" mock exam drawn from
+    // lessons), in-video checkpoint questions, schedule events and
+    // announcements. Members read; the course's instructors write.
+    function teachContent(maxKeys) {
+      return teachStaff(request.resource.data.course)
+        && validCourseId(request.resource.data.course)
+        && request.resource.data.keys().size() <= maxKeys
+        && (resource == null || resource.data.course == request.resource.data.course);
+    }
+    match /teachQuizzes/{quizId} {
+      allow read: if signedIn() && teachMember(resource.data.course);
+      allow create, update: if teachContent(14)
+        && request.resource.data.keys().hasOnly(['course', 'kind', 'lessonId', 'title', 'questions', 'revealAnswers', 'timeLimitMin', 'sourceLessonIds', 'drawCount', 'order', 'createdAt', 'updatedAt'])
+        && request.resource.data.kind in ['quiz', 'major']
+        && nonEmpty(request.resource.data.title, 160)
+        && request.resource.data.questions is list && request.resource.data.questions.size() <= 200
+        && request.resource.data.revealAnswers is bool;
+      allow delete: if teachStaff(resource.data.course);
+    }
+    match /teachCheckpoints/{checkpointId} {
+      allow read: if signedIn() && teachMember(resource.data.course);
+      allow create, update: if teachContent(10)
+        && request.resource.data.keys().hasOnly(['course', 'lessonId', 'at', 'question', 'choices', 'answer', 'explain', 'updatedAt'])
+        && nonEmpty(request.resource.data.lessonId, 64)
+        && request.resource.data.at is number && request.resource.data.at >= 0
+        && nonEmpty(request.resource.data.question, 1000)
+        && request.resource.data.choices is list && request.resource.data.choices.size() >= 2 && request.resource.data.choices.size() <= 6
+        && request.resource.data.answer is int;
+      allow delete: if teachStaff(resource.data.course);
+    }
+    match /teachEvents/{eventId} {
+      allow read: if signedIn() && teachMember(resource.data.course);
+      allow create, update: if teachContent(10)
+        && request.resource.data.keys().hasOnly(['course', 'title', 'type', 'start', 'end', 'link', 'note', 'createdBy', 'updatedAt'])
+        && nonEmpty(request.resource.data.title, 160)
+        && request.resource.data.type in ['live', 'exam', 'deadline', 'office', 'release', 'other']
+        && request.resource.data.start is timestamp && request.resource.data.end is timestamp
+        && request.resource.data.end >= request.resource.data.start
+        && shortText(request.resource.data.link, 500)
+        && (request.resource.data.link == '' || request.resource.data.link.matches('https://.*'))
+        && shortText(request.resource.data.note, 1000);
+      allow delete: if teachStaff(resource.data.course);
+    }
+    match /teachAnnouncements/{announcementId} {
+      allow read: if signedIn() && teachMember(resource.data.course);
+      allow create: if teachContent(7)
+        && request.resource.data.keys().hasOnly(['course', 'title', 'body', 'by', 'byName', 'createdAt'])
+        && nonEmpty(request.resource.data.title, 160)
+        && nonEmpty(request.resource.data.body, 3000)
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if teachStaff(resource.data.course);
+      allow update: if false;
+    }
+
+    // Money: written only by the administrator (when approving an order or
+    // enrolling a student), read by the instructor it belongs to.
+    match /teachEarnings/{earningId} {
+      allow read: if transferAdmin() || (signedIn() && resource.data.instructorUid == request.auth.uid);
+      allow create, update: if transferAdmin()
+        && request.resource.data.keys().hasOnly(['instructorUid', 'course', 'studentName', 'paid', 'coupon', 'couponPct', 'sharePct', 'amount', 'kind', 'source', 'purchasedAt', 'createdAt'])
+        && request.resource.data.paid is int && request.resource.data.paid >= 0
+        && request.resource.data.amount is int && request.resource.data.amount >= 0
+        && request.resource.data.sharePct is int && request.resource.data.sharePct >= 0 && request.resource.data.sharePct <= 100
+        && request.resource.data.kind in ['new', 'returning'];
+      allow delete: if transferAdmin();
+    }
+    match /teachPayouts/{payoutId} {
+      allow read: if transferAdmin() || (signedIn() && resource.data.instructorUid == request.auth.uid);
+      allow write: if transferAdmin();
+    }
+    match /teachFeedback/{feedbackId} {
+      allow read, delete: if transferAdmin();
+      allow create: if signedIn() && exists(/databases/$(database)/documents/instructors/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'page', 'body', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && shortText(request.resource.data.name, 80)
+        && shortText(request.resource.data.page, 40)
+        && request.resource.data.body is string && request.resource.data.body.size() >= 3 && request.resource.data.body.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
   }
 }
