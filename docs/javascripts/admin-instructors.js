@@ -380,8 +380,68 @@
       };
     });
   }
+  // Free Ethics access: the student claims it on /learn/ethics/ with the same
+  // email, which writes an approved order marked granted (firestore.rules).
+  var GRANT_LINK = "https://shoug-tech.com/learn/ethics/";
+  function ethicsGrantsPanel(host) {
+    var email = el("input", { class: "ip-input ip-num", type: "email", dir: "ltr", placeholder: "student@example.com", required: true });
+    var name = el("input", { class: "ip-input", maxlength: 120, placeholder: t("اختياري", "optional") });
+    var note = el("input", { class: "ip-input", maxlength: 300, placeholder: t("مثلاً: منحة، مساعد، تجربة", "e.g. scholarship, helper, trial") });
+    var form = el("form", { class: "ip-list" }, [
+      el("div", { class: "ip-form-grid" }, [T.field(t("الإيميل", "Email"), email, t("نفس الإيميل اللي يسجّل فيه دخول", "the exact email they sign in with")), T.field(t("الاسم", "Name"), name), T.field(t("ملاحظة", "Note"), note)]),
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, [
+        el("button", { type: "submit", class: "ip-btn ip-btn-primary", text: t("إعطاء صلاحية", "Grant access") }),
+        el("button", { type: "button", class: "ip-btn", text: t("نسخ رابط التفعيل", "Copy claim link"), onclick: function () {
+          navigator.clipboard.writeText(GRANT_LINK).then(function () { T.toast(t("تم النسخ", "Copied")); }, function () { T.toast(GRANT_LINK); });
+        } }),
+      ]),
+    ]);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var mail = email.value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return T.toast(t("اكتب إيميل صحيح.", "Enter a valid email."), "error");
+      var ref = db.collection("ethicsGrants").doc(mail);
+      ref.get().then(function (snap) {
+        if (snap.exists) throw new Error(t("هذا الإيميل عنده صلاحية من قبل.", "This email already has a grant."));
+        return ref.set({ email: mail, name: name.value.trim(), note: note.value.trim(), grantedBy: user.uid, createdAt: ST(), claimedBy: "", claimedAt: null });
+      }).then(function () {
+        T.toast(t("تم. أرسل له الرابط " + GRANT_LINK + " ويدخل بنفس الإيميل.", "Done. Send them " + GRANT_LINK + " and they sign in with this email."));
+        form.reset();
+        draw();
+      }).catch(T.fail);
+    });
+    var list = el("div", { class: "ip-loading" });
+    host.appendChild(panel(
+      t("صلاحية مجانية لكورس الأخلاقيات", "Free ETHCS303 access"),
+      t("بدون إثبات دفع. الطالب يفتح " + GRANT_LINK + " ويدخل بنفس الإيميل (لازم يكون موثّق)، والكورس يفتح له على طول. ما تنحسب أرباح للمدرّسين.", "No proof of payment needed. The student opens " + GRANT_LINK + " and signs in with this email (it must be verified); the course opens right away. No instructor earnings are recorded."),
+      el("div", { class: "ip-list" }, [form, list]),
+    ));
+    db.collection("ethicsGrants").get().then(docs).then(function (grants) {
+      grants.sort(function (a, b) { return T.toDate(b.createdAt) - T.toDate(a.createdAt); });
+      list.replaceWith(table([t("الإيميل", "Email"), t("الاسم", "Name"), t("ملاحظة", "Note"), t("الحالة", "Status"), ""], grants.map(function (g) {
+        return el("tr", {}, [
+          el("td", { class: "ip-num", dir: "ltr", text: g.email }),
+          el("td", { text: g.name || "—" }),
+          el("td", { text: g.note || "—" }),
+          el("td", {}, el("span", { class: "ip-chip " + (g.claimedBy ? "ip-chip-good" : ""), text: g.claimedBy ? t("مفعّل", "Active") + (g.claimedAt ? " · " + T.day(g.claimedAt) : "") : t("بانتظار الدخول", "Not claimed yet") })),
+          el("td", {}, el("button", { type: "button", class: "ip-btn ip-btn-sm ip-btn-danger", text: t("سحب", "Revoke"), onclick: function () {
+            T.confirm(t("سحب الصلاحية من " + g.email + "؟", "Revoke access for " + g.email + "?"), g.claimedBy ? t("يتقفل الكورس عليه فوراً.", "The course locks for them right away.") : t("ما راح يقدر يفعّلها.", "They won't be able to claim it.")).then(function (ok) {
+              if (!ok) return;
+              var batch = db.batch();
+              if (g.claimedBy)
+                batch.update(db.collection("courseTransfers").doc(g.claimedBy), { status: "rejected", reviewedAt: ST(), reviewedBy: user.uid, reviewNote: "Free access revoked by the administrator." });
+              batch.delete(db.collection("ethicsGrants").doc(g.id));
+              return batch.commit().then(function () { T.toast(t("تم السحب.", "Revoked.")); draw(); });
+            }).catch(T.fail);
+          } })),
+        ]);
+      })));
+    }).catch(function (e) { list.replaceWith(el("p", { class: "ip-bad", text: T.errorText(e) })); });
+  }
+
   function studentsTab(host) {
-    var others = S.courses.filter(function (c) { return c.id !== "ethics"; });
+    ethicsGrantsPanel(host);
+    var others =S.courses.filter(function (c) { return c.id !== "ethics"; });
     var course = el("select", { class: "ip-select" }, others.map(function (c) { return el("option", { value: c.id, text: courseName(c.id) }); }));
     var email = el("input", { class: "ip-input ip-num", type: "email", dir: "ltr", placeholder: "student@example.com" });
     var name = el("input", { class: "ip-input", maxlength: 120 });
@@ -522,6 +582,7 @@
           n = 0;
         snap.docs.forEach(function (d) {
           var o = d.data();
+          if (o.granted) return;
           earningsFor("ethics", o.fullName || o.email, o.amount, "", 0, "new", "order", o.reviewedAt || o.submittedAt, "order__" + d.id).forEach(function (x) {
             if (have[x.id]) return;
             batch.set(db.collection("teachEarnings").doc(x.id), x.data);

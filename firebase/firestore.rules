@@ -214,8 +214,9 @@ service cloud.firestore {
     match /courseTransfers/{uid} {
       allow get: if transferBuyer(uid) || transferAdmin();
       allow list: if transferAdmin() && request.query.limit <= 10;
-      allow create: if transferBuyer(uid) && validTransfer(uid)
-        && get(/databases/$(database)/documents/courseCommerce/ethics).data.enabled == true;
+      allow create: if (transferBuyer(uid) && validTransfer(uid)
+        && get(/databases/$(database)/documents/courseCommerce/ethics).data.enabled == true)
+        || (transferBuyer(uid) && validGrantedTransfer(uid));
       allow update: if (transferBuyer(uid) && resource.data.status == 'rejected'
           && validTransfer(uid) && get(/databases/$(database)/documents/courseCommerce/ethics).data.enabled == true)
         || (transferAdmin() && resource.data.status == 'pending'
@@ -223,8 +224,62 @@ service cloud.firestore {
           && request.resource.data.status in ['approved', 'rejected']
           && request.resource.data.reviewedAt == request.time
           && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.reviewNote is string && request.resource.data.reviewNote.size() <= 500)
+        // A student with a pending or rejected order claims free access.
+        || (transferBuyer(uid) && resource.data.status in ['pending', 'rejected'] && validGrantedTransfer(uid))
+        // The administrator takes free access back.
+        || (transferAdmin() && resource.data.get('granted', false) == true && resource.data.status == 'approved'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy', 'reviewNote'])
+          && request.resource.data.status == 'rejected'
+          && request.resource.data.reviewedAt == request.time
+          && request.resource.data.reviewedBy == request.auth.uid
           && request.resource.data.reviewNote is string && request.resource.data.reviewNote.size() <= 500);
       allow delete: if false;
+    }
+
+    // Free Ethics access the administrator grants by email (/admin/instructors/).
+    // The student claims it on /learn/ethics/: that writes an approved order
+    // marked granted: true, the shape the course-access Worker already accepts,
+    // and marks the grant claimed in the same batch.
+    function ethicsGrantPath() {
+      return /databases/$(database)/documents/ethicsGrants/$(request.auth.token.email.lower());
+    }
+    function validGrantedTransfer(uid) {
+      let d = request.resource.data;
+      let keys = ['uid', 'email', 'fullName', 'phone', 'course', 'amount', 'currency', 'status', 'receipt', 'submittedAt', 'reviewedAt', 'reviewedBy', 'reviewNote', 'granted'];
+      return exists(ethicsGrantPath())
+        && get(ethicsGrantPath()).data.claimedBy in ['', uid]
+        && getAfter(ethicsGrantPath()).data.claimedBy == uid
+        && d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+        && d.uid == uid && d.email == request.auth.token.email
+        && d.fullName is string && d.fullName.size() >= 1 && d.fullName.size() <= 120
+        && d.phone == '' && d.receipt == ''
+        && d.course == 'ethics' && d.amount == 32500 && d.currency == 'SAR'
+        && d.status == 'approved' && d.granted == true
+        && d.submittedAt == request.time && d.reviewedAt == request.time
+        && d.reviewedBy == get(ethicsGrantPath()).data.grantedBy
+        && d.reviewNote == 'Access granted by the administrator (no payment).';
+    }
+    match /ethicsGrants/{email} {
+      allow get: if transferAdmin()
+        || (signedIn() && request.auth.token.email_verified == true && request.auth.token.email.lower() == email);
+      allow list, delete: if transferAdmin();
+      allow create: if transferAdmin()
+        && request.resource.data.keys().hasAll(['email', 'name', 'note', 'grantedBy', 'createdAt', 'claimedBy', 'claimedAt'])
+        && request.resource.data.keys().hasOnly(['email', 'name', 'note', 'grantedBy', 'createdAt', 'claimedBy', 'claimedAt'])
+        && request.resource.data.email == email && email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && request.resource.data.grantedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.claimedBy == '' && request.resource.data.claimedAt == null;
+      allow update: if signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == email
+        && resource.data.claimedBy in ['', request.auth.uid]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedAt'])
+        && request.resource.data.claimedBy == request.auth.uid
+        && request.resource.data.claimedAt == request.time
+        && getAfter(/databases/$(database)/documents/courseTransfers/$(request.auth.uid)).data.status == 'approved';
     }
 
     match /courseRatings/{course}/ratings/{uid} {
