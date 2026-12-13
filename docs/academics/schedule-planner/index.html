@@ -944,6 +944,107 @@
         opacity: 1;
       }
 
+      /* ── All sections (full timetable browser) ── */
+      .browse-open {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+      }
+      #browse-dialog {
+        width: min(1280px, 98vw);
+        height: 92vh;
+      }
+      .bw-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        align-items: center;
+        padding: 12px 22px;
+        border-bottom: 1px solid var(--border);
+      }
+      .bw-tools input.field {
+        flex: 1 1 260px;
+        width: auto;
+      }
+      .bw-tools select.field {
+        width: auto;
+      }
+      .bw-scroll {
+        overflow: auto;
+        flex: 1;
+        min-height: 0;
+      }
+      .bw-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+      }
+      .bw-table th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--surface-2);
+        color: var(--muted);
+        font: 700 0.68rem var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        text-align: start;
+        padding: 8px 10px;
+        white-space: nowrap;
+      }
+      .bw-table td {
+        padding: 7px 10px;
+        border-top: 1px solid var(--border);
+        vertical-align: top;
+      }
+      .bw-table tr.bw-course td {
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+        border-top: 2px solid var(--border);
+        padding: 10px;
+      }
+      .bw-course .code {
+        font: 700 0.95rem var(--mono);
+        margin-inline-end: 8px;
+      }
+      .bw-course .nm {
+        color: var(--muted);
+      }
+      .bw-course .btn {
+        margin-inline-start: 10px;
+      }
+      .bw-table {
+        min-width: 900px;
+      }
+      .bw-table .btn {
+        padding: 5px 10px;
+        font-size: 0.75rem;
+        white-space: nowrap;
+      }
+      .bw-table .btn.on {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .bw-table .mono {
+        font-family: var(--mono);
+        white-space: nowrap;
+      }
+      .bw-table .times div {
+        white-space: nowrap;
+      }
+      .bw-table tr.closed td:not(.bw-act) {
+        opacity: 0.6;
+      }
+      .bw-foot {
+        padding: 10px 22px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .bw-more {
+        display: block;
+        margin: 14px auto;
+      }
+
       /* ── Section picker (per course) ── */
       dialog {
         border: 1px solid var(--border);
@@ -1684,6 +1785,15 @@
       <h1 data-ar="مخطط الجدول">Schedule Planner</h1>
       <span class="updated" id="updated">Loading timetable…</span>
       <button
+        class="btn browse-open"
+        type="button"
+        id="browse-open"
+        aria-haspopup="dialog"
+        data-ar="كل الشعب"
+      >
+        All sections
+      </button>
+      <button
         class="btn side-toggle"
         type="button"
         id="side-toggle"
@@ -2216,12 +2326,85 @@
       </div>
     </dialog>
 
+    <dialog id="browse-dialog" aria-labelledby="browse-title">
+      <div class="pk-head">
+        <div>
+          <h3 id="browse-title" data-ar="كل الشعب">All sections</h3>
+          <p id="browse-sub"></p>
+        </div>
+        <button
+          class="pk-x"
+          type="button"
+          id="browse-close"
+          aria-label="Close"
+          data-ar-aria="إغلاق"
+        >
+          ✕
+        </button>
+      </div>
+      <div class="bw-tools">
+        <input
+          class="field"
+          id="browse-search"
+          type="search"
+          placeholder="Search: code, name, instructor, CRN, room"
+          data-ar-placeholder="ابحث: الرمز، الاسم، المحاضر، CRN، القاعة"
+          autocomplete="off"
+          aria-label="Search sections"
+          data-ar-aria="ابحث في الشعب"
+        />
+        <select
+          class="field"
+          id="browse-day"
+          aria-label="Day"
+          data-ar-aria="اليوم"
+        ></select>
+        <select
+          class="field"
+          id="browse-type"
+          aria-label="Section type"
+          data-ar-aria="نوع الشعبة"
+        ></select>
+        <label class="toggle"
+          ><input type="checkbox" id="browse-open-only" />
+          <span data-ar="المتاحة فقط">Open only</span></label
+        >
+        <label class="toggle" id="browse-major-wrap"
+          ><input type="checkbox" id="browse-major" />
+          <span data-ar="تخصصي فقط">My major only</span></label
+        >
+        <span class="pill" id="browse-count"></span>
+      </div>
+      <div class="bw-scroll" id="browse-scroll">
+        <table class="bw-table">
+          <thead>
+            <tr>
+              <th data-ar="الشعبة">Section</th>
+              <th data-ar="النوع">Type</th>
+              <th>CRN</th>
+              <th data-ar="الأيام والوقت">Days &amp; time</th>
+              <th data-ar="القاعة">Room</th>
+              <th data-ar="المحاضر">Instructor</th>
+              <th data-ar="الحالة">Status</th>
+              <th data-ar="الاختبار النهائي">Final</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="browse-body"></tbody>
+        </table>
+      </div>
+      <div class="bw-foot" data-ar="«أضف هذه الشعبة» تضيف المادة إلى جدولك وتثبّت هذه الشعبة."
+        >"Add this section" adds the course to your schedule and pins that
+        section.</div
+      >
+    </dialog>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="/javascripts/firebase-auth.js?v=67"></script>
     <script src="/javascripts/free-time-parser.js?v=2" defer></script>
     <script src="/javascripts/murshida.js?v=6" defer></script>
-    <script src="/javascripts/schedule-planner.js?v=10" defer></script>
+    <script src="/javascripts/schedule-planner.js?v=11" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>
     <script>
       (function () {
