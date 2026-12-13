@@ -60,7 +60,10 @@ STATES = ('solved', 'unsolved')
 # Sections without solved/unsolved folders: handouts and other material that is
 # neither an exercise nor its solution. Their folders are listed directly.
 # Keyed by the section's path under docs/academics/.
-FLAT_SECTIONS = {'cybersecurity/cys403/extra-resources/handouts'}
+FLAT_SECTIONS = {
+    'cybersecurity/cys403/extra-resources/handouts',
+    'cybersecurity/cys403/extra-resources/project',
+}
 IGNORED = {'.DS_Store', 'index.html', 'Thumbs.db'}
 LOCK_PREFIX = '~$'  # Office owner/lock files left while a document is open
 IMAGE_TAG = {'png': 'png', 'jpg': 'png', 'jpeg': 'png', 'gif': 'png', 'webp': 'png', 'svg': 'png'}

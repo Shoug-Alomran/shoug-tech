@@ -6915,7 +6915,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-1-introduction-to-ethical-hacking-and-penetration-testing/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-1-introduction-to-ethical-hacking-and-penetration-testing/",
     title:
       "CYS405 | Chapter 1 Introduction To Ethical Hacking And Penetration Testing",
     track: "cybersecurity",
@@ -6925,7 +6925,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-10-sniffing-and-dos-attacks/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-10-sniffing-and-dos-attacks/",
     title: "CYS405 | Chapter 10 Sniffing And Dos Attacks",
     track: "cybersecurity",
     course: "cys405",
@@ -6934,7 +6934,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-11-wireless-network-hacking/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-11-wireless-network-hacking/",
     title: "CYS405 | Chapter 11 Wireless Network Hacking",
     track: "cybersecurity",
     course: "cys405",
@@ -6943,7 +6943,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-2-information-gathering-footprinting-and-reconnaissance/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-2-information-gathering-footprinting-and-reconnaissance/",
     title:
       "CYS405 | Chapter 2 Information Gathering, Footprinting And Reconnaissance",
     track: "cybersecurity",
@@ -6953,7 +6953,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-3-scanning/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-3-scanning/",
     title: "CYS405 | Chapter 3 Scanning",
     track: "cybersecurity",
     course: "cys405",
@@ -6962,7 +6962,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-4-enumeration/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-4-enumeration/",
     title: "CYS405 | Chapter 4 Enumeration",
     track: "cybersecurity",
     course: "cys405",
@@ -6971,7 +6971,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-5-vulnerability-analysis/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-5-vulnerability-analysis/",
     title: "CYS405 | Chapter 5 Vulnerability Analysis",
     track: "cybersecurity",
     course: "cys405",
@@ -6980,7 +6980,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-6-system-hacking/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-6-system-hacking/",
     title: "CYS405 | Chapter 6 System Hacking",
     track: "cybersecurity",
     course: "cys405",
@@ -6989,7 +6989,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-7-malware/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-7-malware/",
     title: "CYS405 | Chapter 7 Malware",
     track: "cybersecurity",
     course: "cys405",
@@ -6998,7 +6998,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-8-web-and-database-hacking/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-8-web-and-database-hacking/",
     title: "CYS405 | Chapter 8 Web And Database Hacking",
     track: "cybersecurity",
     course: "cys405",
@@ -7007,7 +7007,7 @@ var COURSE_PAGES = [
     courseTitle: "CYS405 // Penetration Testing and Ethical Hacking",
   },
   {
-    url: "/academics/cybersecurity/cys405/slides/chapter-9-social-engineering/",
+    url: "/academics/cybersecurity/cys405/slides/old/chapter-9-social-engineering/",
     title: "CYS405 | Chapter 9 Social Engineering",
     track: "cybersecurity",
     course: "cys405",
