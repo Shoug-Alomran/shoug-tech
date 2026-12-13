@@ -57,6 +57,10 @@ SIDEBAR_FILE = os.path.join(REPO, 'scripts', 'academic-sidebar.json')
 SIDEBAR_BUILDER = os.path.join(REPO, 'scripts', 'build_academic_sidebar.py')
 
 STATES = ('solved', 'unsolved')
+# Sections without solved/unsolved folders: handouts and other material that is
+# neither an exercise nor its solution. Their folders are listed directly.
+# Keyed by the section's path under docs/academics/.
+FLAT_SECTIONS = {'cybersecurity/cys403/extra-resources/handouts'}
 IGNORED = {'.DS_Store', 'index.html', 'Thumbs.db'}
 LOCK_PREFIX = '~$'  # Office owner/lock files left while a document is open
 IMAGE_TAG = {'png': 'png', 'jpg': 'png', 'jpeg': 'png', 'gif': 'png', 'webp': 'png', 'svg': 'png'}
@@ -230,7 +234,7 @@ def find_sections():
     sections = []
     for sec in sorted(glob.glob(os.path.join(ACADEMICS, '*', '*', 'extra-resources', '*', ''))):
         sec = sec.rstrip(os.sep)
-        if any(os.path.isdir(os.path.join(sec, s)) for s in STATES):
+        if any(os.path.isdir(os.path.join(sec, s)) for s in STATES) or rel(sec) in FLAT_SECTIONS:
             sections.append(sec)
     return sections
 
@@ -319,6 +323,11 @@ def harvest(sections, titles):
             titles[key] = title
             added += 1
     return added
+
+
+def head_label(sec_title, labels):
+    """Viewer kicker: SECTION // FIRST FOLDER (just SECTION in a flat section's root)."""
+    return ' // '.join(p.upper() for p in [sec_title] + labels[:1])
 
 
 def title_for(path, section, titles, notes):
@@ -552,6 +561,12 @@ class Build:
         sec_url = url_of(sec)
         base_trail = ctx['trail'] + [(sec_title, sec_url)]
 
+        if rel(sec) in FLAT_SECTIONS:
+            self.folder(sec, ctx, sec_title, [], base_trail)
+            self.ensure_study_row(ctx, sec, sec_title)
+            self.set_children(ctx['trail'][-1][1], [(sec_url, sec_title)], keep_labels=True, merge=True)
+            return
+
         rows, sidebar_rows = [], []
         for state in STATES:
             folder = os.path.join(sec, state)
@@ -620,7 +635,7 @@ class Build:
                             self.remove_dir(os.path.join(f, name))
                             self.drop_children(url_of(os.path.join(f, name)))
                     src = quote(os.path.basename(lone_doc(f)))
-                    head = '%s // %s' % (sec_title.upper(), labels[0].upper())
+                    head = head_label(sec_title, labels)
                     crumbs = trail[:-1] + [(trail[-1][0], url), (t, None)]
                     if office_embedded(doc):
                         self.put(os.path.join(f, 'index.html'), office_embed_html(
@@ -648,7 +663,7 @@ class Build:
                 rows.append((t, './%s/' % slug, 'PDF', 'pdf', False, False))
                 sidebar_rows.append((v_url, t))
                 self.put(os.path.join(v_dir, 'index.html'), viewer_html(
-                    v_url, ctx, '%s // %s' % (sec_title.upper(), labels[0].upper()), t,
+                    v_url, ctx, head_label(sec_title, labels), t,
                     trail[:-1] + [(trail[-1][0], url), (t, None)],
                     '../%s' % quote(os.path.basename(f)), url))
             elif office_embedded(f):
@@ -659,7 +674,7 @@ class Build:
                 rows.append((t, './%s/' % slug, OFFICE_EXT[ext], ext, False, False))
                 sidebar_rows.append((v_url, t))
                 self.put(os.path.join(folder, slug, 'index.html'), office_embed_html(
-                    v_url, ctx, '%s // %s' % (sec_title.upper(), labels[0].upper()), t,
+                    v_url, ctx, head_label(sec_title, labels), t,
                     trail[:-1] + [(trail[-1][0], url), (t, None)], f, url))
             elif ext in OFFICE_EXT and ext not in RAW_EXT:
                 # Render Excel inline; a bare link would just download them.
@@ -678,7 +693,7 @@ class Build:
                 rows.append((t, './%s/' % slug, OFFICE_EXT[ext], ext, False, False))
                 sidebar_rows.append((v_url, t))
                 self.put(os.path.join(folder, slug, 'index.html'), document_html(
-                    v_url, ctx, '%s // %s' % (sec_title.upper(), labels[0].upper()), t,
+                    v_url, ctx, head_label(sec_title, labels), t,
                     trail[:-1] + [(trail[-1][0], url), (t, None)],
                     quote(os.path.basename(f)), url, body))
             else:
@@ -695,7 +710,10 @@ class Build:
                 self.drop_children(url_of(path))
 
         state_label = ' // '.join([sec_title] + labels)
-        meta = '%s | %s: %s' % (ctx['code'], labels[-1] if len(labels) > 1 else sec_title, labels[0])
+        if labels:
+            meta = '%s | %s: %s' % (ctx['code'], labels[-1] if len(labels) > 1 else sec_title, labels[0])
+        else:
+            meta = '%s | %s' % (ctx['code'], sec_title)
         self.put(os.path.join(folder, 'index.html'),
                  listing_html(url, ctx, state_label, trail[:-1] + [(trail[-1][0], None)],
                               tpl.rows(rows), meta))

@@ -518,8 +518,8 @@ def fallback_cell(title, mode):
     image = Image.new('RGB', CELL, bg)
     draw = ImageDraw.Draw(image)
     draw.rectangle((18, 18, CELL[0] - 18, CELL[1] - 18), outline=accent, width=2)
-    draw.text((34, 42), 'ECON102 PREVIEW', fill=accent, font=ImageFont.load_default())
-    words = title.split()
+    draw.text((34, 42), 'DOCUMENT', fill=accent, font=ImageFont.load_default())
+    words = re.sub(r'<[^>]+>', '', title).split()
     lines, line = [], ''
     for word in words:
         candidate = (line + ' ' + word).strip()

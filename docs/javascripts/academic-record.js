@@ -184,6 +184,14 @@
     };
   }
 
+  // GPA to two decimals, half rounding up as PSU does. toFixed alone shows
+  // 3.175 (127 / 40) as 3.17 because the float is 3.17499999...
+  function fmtGpa(v, dec) {
+    dec = dec === undefined ? 2 : dec;
+    var f = Math.pow(10, dec);
+    return (Math.round(Number(v) * f + 1e-7) / f).toFixed(dec);
+  }
+
   function withCurrent(record, current, semQP, semHours) {
     return cumulative(record, current, semQP, semHours, []);
   }
@@ -191,6 +199,7 @@
   window.ShougAcademicRecord = {
     POINTS: POINTS,
     NO_GPA: NO_GPA,
+    fmtGpa: fmtGpa,
     LETTERS: LETTERS,
     termName: termName,
     termForDate: termForDate,

@@ -210,7 +210,7 @@
       t.textContent =
         (narrow ? e.s.short : e.s.label) +
         " " +
-        rows[rows.length - 1][e.s.key].toFixed(2);
+        AR.fmtGpa(rows[rows.length - 1][e.s.key]);
     });
     // Hover and touch: one hit column per semester, wider than the marks.
     var tip = document.createElement("div");
@@ -231,9 +231,9 @@
           "aria-label":
             AR.termName(r.term) +
             ": term GPA " +
-            r.gpa.toFixed(2) +
+            AR.fmtGpa(r.gpa) +
             ", cumulative " +
-            r.cum.toFixed(2),
+            AR.fmtGpa(r.cum),
         },
         svg,
       );
@@ -246,12 +246,12 @@
           esc(AR.termName(r.term)) +
           "</b>" +
           '<span><i class="ti-key ti-s1"></i>Term GPA ' +
-          r.gpa.toFixed(2) +
+          AR.fmtGpa(r.gpa) +
           " · " +
           r.hours +
           " hrs</span>" +
           '<span><i class="ti-key ti-s2"></i>Cumulative ' +
-          r.cum.toFixed(2) +
+          AR.fmtGpa(r.cum) +
           " · " +
           r.cumHours +
           " hrs</span>";
@@ -290,9 +290,9 @@
             "</td><td>" +
             r.hours +
             "</td><td>" +
-            r.gpa.toFixed(2) +
+            AR.fmtGpa(r.gpa) +
             "</td><td>" +
-            r.cum.toFixed(2) +
+            AR.fmtGpa(r.cum) +
             "</td></tr>"
           );
         })
