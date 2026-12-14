@@ -1596,6 +1596,7 @@
     <script src="/javascripts/url-moves.js"></script>
     <script src="/javascripts/mobile-navigation.js?v=63" defer></script>
     <script src="/javascripts/arabic-localization.js" defer></script>
+    <script src="/javascripts/password-toggle.js?v=1" defer></script>
     <button
       class="shoug-lang-btn"
       type="button"
@@ -1832,6 +1833,9 @@
             showProgressLabel: "Show progress to others",
             showProgressHint:
               "When off, pages and courses completed are hidden from your public profile",
+            privateAccountLabel: "Private account",
+            privateAccountHint:
+              "When on, nobody else can open your profile, and you're hidden from Browse, the Leaderboard, feeds and friend search",
             accountSectionHeader: "// Account",
             updateEmailLabel: "Update Email",
             newEmailPlaceholder: "New email address",
@@ -1958,6 +1962,9 @@
             showProgressLabel: "إظهار التقدم للآخرين",
             showProgressHint:
               "عند إيقافه، يتم إخفاء الصفحات والمقررات المكتملة من ملفك العام",
+            privateAccountLabel: "حساب خاص",
+            privateAccountHint:
+              "عند تفعيله، لا يمكن لأي شخص آخر فتح ملفك الشخصي، ولن تظهر في التصفح أو لوحة المتصدرين أو الخلاصات أو البحث عن الأصدقاء",
             accountSectionHeader: "// الحساب",
             updateEmailLabel: "تحديث البريد الإلكتروني",
             newEmailPlaceholder: "البريد الإلكتروني الجديد",
@@ -2100,6 +2107,23 @@
               el.style.display =
                 s === id ? (s === "profile-app" ? "block" : "flex") : "none";
           });
+        }
+
+        function showPrivateAccount() {
+          show("notfound-state");
+          var ar = curLang() === "ar";
+          var tag = document.querySelector("#notfound-state .state-tag");
+          var message = document.getElementById("notfound-message");
+          var link = document.getElementById("notfound-link");
+          if (tag) tag.textContent = ar ? "// حساب خاص" : "// Private";
+          if (message)
+            message.textContent = ar
+              ? "هذا الحساب خاص."
+              : "This account is private.";
+          if (link) {
+            link.href = "/community/";
+            link.textContent = ar ? "العودة إلى المجتمع" : "Back to Community";
+          }
         }
 
         function showProfileSetupPrompt() {
@@ -2621,6 +2645,9 @@
               (isFollowing ? "secondary" : "primary") +
               '" id="follow-btn">' +
               (isFollowing ? L().unfollowBtnText : L().followBtnText) +
+              "</button>" +
+              '<button class="profile-btn primary" id="friend-btn" disabled>' +
+              FRIEND_TEXT().add +
               "</button>";
 
           var statsHtml;
@@ -2822,11 +2849,171 @@
               else followUser();
             });
           }
+          if (!isSelf) setupFriendBtn(targetUid);
           var editBtn = document.getElementById("edit-btn");
           if (editBtn)
             editBtn.addEventListener("click", function () {
               openEditModal(profile);
             });
+        }
+
+        // ── Add friend (same data as /community/friends/, friends.js) ──────────
+        function FRIEND_TEXT() {
+          return curLang() === "ar"
+            ? {
+                add: "إضافة صديق",
+                requested: "تم الطلب",
+                accept: "قبول الصداقة",
+                friends: "أصدقاء ✓",
+                withdraw: "سحب طلب الصداقة؟",
+                failed: "تعذر إرسال الطلب. حاول مرة أخرى.",
+              }
+            : {
+                add: "Add friend",
+                requested: "Requested",
+                accept: "Accept request",
+                friends: "Friends ✓",
+                withdraw: "Withdraw your friend request?",
+                failed: "Couldn't send the request. Try again.",
+              };
+        }
+
+        function setupFriendBtn(uid) {
+          var btn = document.getElementById("friend-btn");
+          if (!btn || !currentUser) return;
+          var db = firebase.firestore();
+          var me = currentUser.uid;
+          var ts = function () {
+            return firebase.firestore.FieldValue.serverTimestamp();
+          };
+          // A request doc we can't read (or that doesn't exist) counts as none.
+          var getOr = function (ref) {
+            return ref.get().then(
+              function (d) {
+                return d.exists;
+              },
+              function () {
+                return false;
+              },
+            );
+          };
+          var state = "add";
+          var mine = {};
+          function paint() {
+            var t = FRIEND_TEXT();
+            btn.textContent = t[state];
+            btn.className =
+              "profile-btn " +
+              (state === "friends" || state === "requested"
+                ? "secondary"
+                : "primary");
+            btn.disabled = false;
+          }
+          function notify(type) {
+            var n = {
+              type: type,
+              fromUid: me,
+              fromUsername: mine.username || "",
+              fromDisplayName: mine.displayName || "",
+              pageUrl: "/community/friends/",
+              read: false,
+              createdAt: ts(),
+            };
+            if (/^#[0-9a-fA-F]{3,8}$/.test(mine.avatarColor || ""))
+              n.fromAvatarColor = mine.avatarColor;
+            db.collection("notifications")
+              .doc(uid)
+              .collection("items")
+              .add(n)
+              .catch(function () {});
+          }
+          Promise.all([
+            getOr(db.collection("friends").doc(me).collection("list").doc(uid)),
+            getOr(db.collection("friendRequests").doc(me + "_" + uid)),
+            getOr(db.collection("friendRequests").doc(uid + "_" + me)),
+            db
+              .collection("users")
+              .doc(me)
+              .get()
+              .then(
+                function (d) {
+                  return (d.exists && d.data()) || {};
+                },
+                function () {
+                  return {};
+                },
+              ),
+          ]).then(function (r) {
+            mine = r[3];
+            state = r[0]
+              ? "friends"
+              : r[2]
+                ? "accept"
+                : r[1]
+                  ? "requested"
+                  : "add";
+            paint();
+          });
+          btn.addEventListener("click", function () {
+            if (state === "friends") {
+              location.href = "/community/friends/";
+              return;
+            }
+            if (!mine.username) {
+              location.href = "/community/";
+              return;
+            }
+            var job;
+            if (state === "requested") {
+              if (!window.confirm(FRIEND_TEXT().withdraw)) return;
+              job = db
+                .collection("friendRequests")
+                .doc(me + "_" + uid)
+                .delete()
+                .then(function () {
+                  state = "add";
+                });
+            } else if (state === "accept") {
+              var batch = db.batch();
+              batch.set(
+                db.collection("friends").doc(me).collection("list").doc(uid),
+                { since: ts() },
+              );
+              batch.set(
+                db.collection("friends").doc(uid).collection("list").doc(me),
+                { since: ts() },
+              );
+              batch.delete(db.collection("friendRequests").doc(uid + "_" + me));
+              job = batch.commit().then(function () {
+                notify("friend-accept");
+                state = "friends";
+              });
+            } else {
+              var req = {
+                fromUid: me,
+                toUid: uid,
+                fromUsername: mine.username || "",
+                fromDisplayName: mine.displayName || "",
+                createdAt: ts(),
+              };
+              if (/^#[0-9a-fA-F]{3,8}$/.test(mine.avatarColor || ""))
+                req.fromAvatarColor = mine.avatarColor;
+              job = db
+                .collection("friendRequests")
+                .doc(me + "_" + uid)
+                .set(req)
+                .then(function () {
+                  notify("friend-request");
+                  state = "requested";
+                });
+            }
+            btn.disabled = true;
+            job.then(paint, function (e) {
+              console.warn("[friends]", e);
+              paint();
+              window.alert(FRIEND_TEXT().failed);
+            });
+          });
         }
 
         // ── Edit modal ──────────────────────────────────────────────────────────────
@@ -2913,6 +3100,7 @@
           var currentMajor = profile.major || "";
           var currentTrack = profile.track || "";
           var privacyPublic = profile.privacyPublic !== false;
+          var privateAccount = profile.privateAccount === true;
 
           function makeCards(list, current, inputId) {
             return list
@@ -3100,6 +3288,23 @@
               (privacyPublic ? "true" : "false") +
               '">',
 
+            // Private account toggle
+            '    <div class="privacy-toggle-row">',
+            '      <div class="privacy-toggle-label">' + L().privateAccountLabel,
+            "        <span>" + L().privateAccountHint + "</span>",
+            "      </div>",
+            '      <div class="toggle-pill' +
+              (privateAccount ? " on" : "") +
+              '" id="private-account-pill" role="switch" tabindex="0" aria-checked="' +
+              (privateAccount ? "true" : "false") +
+              '" aria-label="' +
+              escHtml(L().privateAccountLabel) +
+              '"></div>',
+            "    </div>",
+            '    <input type="hidden" id="edit-private-account" value="' +
+              (privateAccount ? "true" : "false") +
+              '">',
+
             // Account section
             '    <div style="border-top:1px solid var(--pem-line);padding-top:20px;display:flex;flex-direction:column;gap:16px;">',
             '      <span style="font-size:.55rem;color:var(--pem-accent);letter-spacing:.2em;text-transform:uppercase;font-weight:800;">' +
@@ -3226,6 +3431,22 @@
             privacyInput.value = isOn ? "true" : "false";
           });
 
+          // Private account pill toggle
+          var privatePill = document.getElementById("private-account-pill");
+          var privateInput = document.getElementById("edit-private-account");
+          var togglePrivate = function () {
+            var isOn = privatePill.classList.toggle("on");
+            privateInput.value = isOn ? "true" : "false";
+            privatePill.setAttribute("aria-checked", isOn ? "true" : "false");
+          };
+          privatePill.addEventListener("click", togglePrivate);
+          privatePill.addEventListener("keydown", function (e) {
+            if (e.key === " " || e.key === "Enter") {
+              e.preventDefault();
+              togglePrivate();
+            }
+          });
+
           // Update Email
           document
             .getElementById("acct-email-btn")
@@ -3333,6 +3554,9 @@
                 major: major,
                 track: track,
                 privacyPublic: privacyPub,
+                privateAccount:
+                  document.getElementById("edit-private-account").value ===
+                  "true",
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
               };
               if (avatarPreset !== null) updateData.avatarPreset = avatarPreset;
@@ -3493,6 +3717,10 @@
                 return;
               }
               targetProfile = profileDoc.data();
+              if (!isSelf && targetProfile.privateAccount === true) {
+                showPrivateAccount();
+                return;
+              }
               isFollowing = myFollowDoc.exists;
 
               // Compute unique courses + full progress data from all pages
@@ -3571,11 +3799,14 @@
                   );
                 });
             })
-            .catch(function () {
+            .catch(function (err) {
               if (done) return;
               done = true;
               clearTimeout(timeout);
-              show("notfound-state");
+              // The rules refuse to hand out a private account's profile.
+              if (!isSelf && err && err.code === "permission-denied")
+                showPrivateAccount();
+              else show("notfound-state");
             });
         }
 

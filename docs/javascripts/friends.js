@@ -583,6 +583,7 @@
           if (seen[d.id] || d.id === me.uid) return false;
           var p = d.data() || {};
           if (!p.username) return false;
+          if (p.privateAccount === true) return false; // private: not findable
           seen[d.id] = true;
           return true;
         })

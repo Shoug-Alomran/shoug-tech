@@ -3,6 +3,13 @@
 
   if (window.__shougFirebaseAuthBooted) return;
   window.__shougFirebaseAuthBooted = true;
+  // Eye button on password fields (sign-in and update-email modals).
+  if (!document.querySelector('script[src^="/javascripts/password-toggle.js"]')) {
+    var pwToggle = document.createElement("script");
+    pwToggle.src = "/javascripts/password-toggle.js?v=1";
+    pwToggle.defer = true;
+    (document.head || document.documentElement).appendChild(pwToggle);
+  }
   if (
     document.querySelector(".shoug-site-header") &&
     !document.querySelector('link[href="/styles/site-shell.css"]')

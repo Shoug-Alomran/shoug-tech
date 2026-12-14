@@ -2010,6 +2010,15 @@
         // ── Browse ────────────────────────────────────────────────────────────────
         var _lastBrowseQuery = "";
 
+        // Private accounts are visible only to their owner.
+        function hiddenFromMe(uid, data) {
+          return (
+            !!data &&
+            data.privateAccount === true &&
+            !(currentUser && uid === currentUser.uid)
+          );
+        }
+
         function loadBrowse() {
           if (loaded.browse) return;
           var panel = document.getElementById("tab-browse");
@@ -2025,6 +2034,7 @@
               loaded.browse = true;
               allUsers = [];
               snap.forEach(function (doc) {
+                if (hiddenFromMe(doc.id, doc.data())) return;
                 allUsers.push(Object.assign({ uid: doc.id }, doc.data()));
               });
               renderBrowse("");
@@ -2138,12 +2148,16 @@
                     .firestore()
                     .collection("users")
                     .doc(uid)
-                    .get();
+                    .get()
+                    .catch(function () {
+                      return null; // private account: the rules refuse it
+                    });
                 }),
               ).then(function (docs) {
                 _feedUsers = [];
                 docs.forEach(function (doc) {
-                  if (!doc.exists) return;
+                  if (!doc || !doc.exists) return;
+                  if (hiddenFromMe(doc.id, doc.data())) return;
                   _feedUsers.push(Object.assign({ uid: doc.id }, doc.data()));
                 });
                 renderFeed();
@@ -2213,6 +2227,7 @@
             .then(function (snap) {
               var users = [];
               snap.forEach(function (doc) {
+                if (hiddenFromMe(doc.id, doc.data())) return;
                 users.push(Object.assign({ uid: doc.id }, doc.data()));
               });
               _lbUsers = users;
@@ -3010,7 +3025,11 @@
               if (doc.exists && doc.data().username) {
                 currentProfile = doc.data();
                 show("app");
-                loadDiscuss();
+                // /community/#browse (from the Friends page) opens that tab.
+                var startTab = location.hash.slice(1);
+                if (/^(browse|feed|leaderboard|discuss)$/.test(startTab))
+                  switchTab(startTab);
+                else loadDiscuss();
               } else {
                 setupProfileFlow(user.uid);
               }

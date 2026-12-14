@@ -127,8 +127,16 @@ service cloud.firestore {
         && d.receipt.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
     }
 
+    // A private account (privateAccount == true) can be opened only by its
+    // owner and by friends they have already approved, so the Friends page can
+    // still show their name. Listing queries (Browse, Leaderboard, search) can't
+    // be limited this way without every profile carrying the field, so the
+    // pages drop private accounts from what they list.
     match /users/{uid} {
-      allow read: if signedIn();
+      allow get: if signedIn() && (owns(uid)
+        || resource.data.get('privateAccount', false) != true
+        || exists(/databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid)));
+      allow list: if signedIn();
       allow create: if owns(uid) && profileKeepsPrivateOut() && validColor(request.resource.data);
       allow update: if owns(uid) && profileKeepsPrivateOut() && validColor(request.resource.data);
       // data: the academic record. mock and mistakes: Mock exam results and
