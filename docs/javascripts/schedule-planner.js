@@ -146,6 +146,7 @@
   var state = load();
   var index = null; // index.json
   var term = null; // current term file
+  var byCrn = {}; // crn -> section in the current term file
   var catalog = {}; // course-catalog.json courses
   var byCourse = {}; // code -> { g -> [sections] }
   var options = {}; // code -> [option]
@@ -335,8 +336,8 @@
         minute: "2-digit",
       });
     $("updated").title = L(
-      "From PSU Edugate. Refreshed automatically every few hours.",
-      "من بوابة جامعة الأمير سلطان (Edugate)، ويُحدَّث تلقائيًا كل بضع ساعات.",
+      "From PSU Edugate: seats, instructors, times and rooms. Refreshed every hour in the week classes start, every few hours during registration.",
+      "من بوابة جامعة الأمير سلطان (Edugate): المقاعد والمحاضرون والأوقات والقاعات. يُحدَّث كل ساعة في أسبوع بدء الدراسة، وكل بضع ساعات أثناء التسجيل.",
     );
   }
 
@@ -347,11 +348,14 @@
       .then(function (data) {
         term = data;
         byCourse = {};
+        byCrn = {};
         data.sections.forEach(function (s) {
+          byCrn[s.crn] = s;
           var c = (byCourse[s.c] = byCourse[s.c] || {});
           (c[s.g] = c[s.g] || []).push(s);
         });
         renderUpdated();
+        baselineSaved();
         var missing = state.picked.filter(function (c) {
           return !byCourse[c];
         });
@@ -1586,6 +1590,34 @@
             " جدول تحتاج أيامًا أكثر. احذف حد الأيام من وقت الفراغ لعرضها.",
           ),
       );
+    var reg = registeredSave();
+    var regChanges = reg ? savedChanges(reg) : [];
+    var changedSaves = state.saved.filter(function (s) {
+      return inThisTerm(s) && !s.registered && savedChanges(s).length;
+    }).length;
+    if (changedSaves)
+      notes.unshift(
+        L(
+          "<b>Edugate changed " +
+            (changedSaves > 1 ? changedSaves + " of your saved schedules" : "a saved schedule") +
+            "</b> (instructor, time, room or seats). See Saved schedules.",
+          "<b>تغيّر " +
+            (changedSaves > 1 ? changedSaves + " من جداولك المحفوظة" : "جدول محفوظ") +
+            " في Edugate</b> (المحاضر أو الوقت أو القاعة أو المقاعد). راجع الجداول المحفوظة.",
+        ),
+      );
+    if (regChanges.length)
+      notes.unshift(
+        L(
+          "<b>Your registered schedule changed on Edugate:</b> ",
+          "<b>تغيّر جدولك المسجّل في Edugate:</b> ",
+        ) +
+          regChanges.map(esc).join(L("; ", "؛ ")) +
+          L(
+            ". If it's in your calendar, add it again to update it.",
+            ". إن كان في تقويمك فأضفه مجددًا لتحديثه.",
+          ),
+      );
     $("notice").innerHTML = notes.length
       ? '<div class="notice">' + notes.join("<br>") + "</div>"
       : "";
@@ -1609,6 +1641,12 @@
       ? L("★ Saved", "★ محفوظ")
       : L("☆ Save", "☆ حفظ");
     $("save").setAttribute("aria-pressed", String(alreadySaved));
+    var regNow = !!savedKey && reg && reg.key === savedKey;
+    $("register").textContent = regNow
+      ? L("✓ Registered", "✓ مسجّل")
+      : L("I registered this", "سجّلت هذا");
+    $("register").setAttribute("aria-pressed", String(!!regNow));
+    $("register").classList.toggle("is-on", !!regNow);
 
     renderFreeRules();
     renderWeek(sched);
@@ -2057,19 +2095,156 @@
       .join(" · ");
   }
 
+  // ── Changes to saved schedules ─────────────────────────────────────────
+  // Each saved schedule keeps what its sections looked like when it was saved
+  // (instructor, times, room, open/closed). Instructors and times often change
+  // in the first weeks of term, so every timetable refresh is compared to it.
+
+  function snapOfSection(s) {
+    return {
+      i: s.i || "",
+      t: JSON.stringify(
+        s.m.map(function (m) {
+          return m.slice(0, 3);
+        }),
+      ),
+      r: s.m
+        .map(function (m) {
+          return m[3] || "";
+        })
+        .filter(function (r, i, all) {
+          return r && all.indexOf(r) === i;
+        })
+        .join(", "),
+      o: s.o,
+    };
+  }
+  function snapOfKey(key) {
+    var snap = {};
+    key.split(",").forEach(function (p) {
+      var cg = p.split(":");
+      ((byCourse[cg[0]] || {})[cg[1]] || []).forEach(function (s) {
+        snap[s.crn] = snapOfSection(s);
+      });
+    });
+    return snap;
+  }
+  function timesText(json) {
+    var byTime = {};
+    JSON.parse(json).forEach(function (m) {
+      var k = clock(m[1]) + "–" + clock(m[2]);
+      (byTime[k] = byTime[k] || []).push(DAY_SHORT[m[0]]);
+    });
+    var out = Object.keys(byTime).map(function (k) {
+      return byTime[k].join("/") + " " + k;
+    });
+    return out.length ? out.join(", ") : L("no time set", "بلا وقت");
+  }
+  /** What changed in a saved schedule since it was saved (or last checked). */
+  function savedChanges(saved) {
+    if (!term || !saved.snap) return [];
+    var out = [];
+    Object.keys(saved.snap).forEach(function (crn) {
+      var was = saved.snap[crn],
+        sec = byCrn[crn];
+      var tag = sec
+        ? sec.c + " " + L("sec ", "شعبة ") + sec.g + " (" + crn + ")"
+        : "CRN " + crn;
+      if (!sec)
+        return out.push(
+          tag + L(": removed from the timetable", ": حُذفت من الجدول"),
+        );
+      var now = snapOfSection(sec);
+      if (now.i !== was.i)
+        out.push(
+          tag +
+            L(": instructor changed ", ": تغيّر المحاضر ") +
+            (was.i || L("TBA", "غير محدد")) +
+            " → " +
+            (now.i || L("TBA", "غير محدد")),
+        );
+      if (now.t !== was.t)
+        out.push(
+          tag +
+            L(": time changed ", ": تغيّر الوقت ") +
+            timesText(was.t) +
+            " → " +
+            timesText(now.t),
+        );
+      if (now.r !== was.r)
+        out.push(
+          tag +
+            L(": room changed ", ": تغيّرت القاعة ") +
+            (was.r || "—") +
+            " → " +
+            (now.r || "—"),
+        );
+      if (now.o !== was.o && !saved.registered)
+        out.push(
+          tag + (now.o ? L(": reopened", ": فُتحت") : L(": closed", ": أُغلقت")),
+        );
+    });
+    return out;
+  }
+  function inThisTerm(s) {
+    return s.term === state.term && s.campus === state.campus;
+  }
+  function registeredSave() {
+    return state.saved.filter(inThisTerm).find(function (s) {
+      return s.registered;
+    });
+  }
+  /** Marks one saved schedule as the one registered on Edugate (one per term). */
+  function setRegistered(key, on) {
+    state.saved.forEach(function (s) {
+      if (!inThisTerm(s)) return;
+      if (s.key === key && on) {
+        s.registered = true;
+        s.registeredAt = new Date().toISOString();
+        // Watch for changes from the moment of registering.
+        s.snap = snapOfKey(s.key);
+      } else if (s.key === key || on) {
+        delete s.registered;
+        delete s.registeredAt;
+      }
+    });
+    persist();
+  }
+
+  /** Gives saves made before snapshots existed a baseline to compare to. */
+  function baselineSaved() {
+    if (!term) return;
+    var touched = false;
+    state.saved.forEach(function (s) {
+      if (s.snap || s.term !== state.term || s.campus !== state.campus) return;
+      s.snap = snapOfKey(s.key);
+      touched = true;
+    });
+    if (touched) persist();
+  }
+
   function renderSaved() {
     var box = $("saved");
-    var mine = state.saved.filter(function (s) {
-      return s.term === state.term && s.campus === state.campus;
+    var mine = state.saved.filter(inThisTerm).sort(function (a, b) {
+      return (b.registered ? 1 : 0) - (a.registered ? 1 : 0);
     });
     box.innerHTML = mine.length
       ? mine
           .map(function (s) {
+            var changes = savedChanges(s);
             return (
-              '<div class="saved-item"><button type="button" class="saved-open" data-load="' +
+              '<div class="saved-wrap' +
+              (changes.length ? " has-changes" : "") +
+              (s.registered ? " is-registered" : "") +
+              '"><div class="saved-item"><button type="button" class="saved-open" data-load="' +
               esc(s.key) +
               '">' +
               "<span>" +
+              (s.registered
+                ? '<span class="reg-badge">' +
+                  L("✓ Registered", "✓ مسجّل") +
+                  "</span> "
+                : "") +
               esc(savedLabel(s)) +
               "</span>" +
               '<span class="saved-secs">' +
@@ -2081,11 +2256,55 @@
                     .replace(/:/g, L(" sec ", " شعبة ")),
               ) +
               "</span>" +
+              '</button><button class="saved-reg" type="button" data-reg="' +
+              esc(s.key) +
+              '" aria-pressed="' +
+              !!s.registered +
+              '" title="' +
+              (s.registered
+                ? L(
+                    "Registered on Edugate. Press to undo.",
+                    "مسجّل في Edugate. اضغط للتراجع.",
+                  )
+                : L(
+                    "Mark as registered on Edugate",
+                    "علّمه كمسجّل في Edugate",
+                  )) +
+              '" aria-label="' +
+              (s.registered
+                ? L("Unmark as registered", "إلغاء علامة التسجيل")
+                : L(
+                    "Mark as registered on Edugate",
+                    "علّمه كمسجّل في Edugate",
+                  )) +
+              '">' +
+              (s.registered ? "✓" : "○") +
               '</button><button class="saved-del" type="button" data-unsave="' +
               esc(s.key) +
               '" aria-label="' +
               L("Delete saved schedule", "حذف الجدول المحفوظ") +
-              '">✕</button></div>'
+              '">✕</button></div>' +
+              (changes.length
+                ? '<div class="saved-changes" role="status"><b>' +
+                  (s.registered
+                    ? L(
+                        "Changed since you registered:",
+                        "تغيّر منذ تسجيلك:",
+                      )
+                    : L("Changed since you saved it:", "تغيّر منذ حفظه:")) +
+                  "</b><ul>" +
+                  changes
+                    .map(function (c) {
+                      return "<li>" + esc(c) + "</li>";
+                    })
+                    .join("") +
+                  '</ul><button type="button" class="saved-ack" data-ack="' +
+                  esc(s.key) +
+                  '">' +
+                  L("Got it", "تم") +
+                  "</button></div>"
+                : "") +
+              "</div>"
             );
           })
           .join("")
@@ -2768,24 +2987,46 @@
     });
 
     $("to-calendar").addEventListener("click", addToCalendar);
-    $("save").addEventListener("click", function () {
+    function saveCurrent() {
+      var sched = results[current];
+      if (!sched) return null;
+      var key = keyOf(sched);
+      if (!isSaved(key)) addSave(sched, key);
+      return key;
+    }
+    $("register").addEventListener("click", function () {
       var sched = results[current];
       if (!sched) return;
       var key = keyOf(sched);
-      if (isSaved(key)) {
-        toast(
-          L(
-            "Already saved. Remove it from Saved schedules with ✕",
-            "محفوظ مسبقًا. احذفه من الجداول المحفوظة بـ ✕",
-          ),
-        );
-        return;
+      var reg = registeredSave();
+      if (reg && reg.key === key) {
+        setRegistered(key, false);
+        toast(L("No longer marked as registered", "أُلغيت علامة التسجيل"));
+        return render();
       }
+      saveCurrent();
+      setRegistered(key, true);
+      toast(
+        L(
+          "Marked as registered. You'll see here if an instructor, time or room changes.",
+          "تم تعليمه كمسجّل. سيظهر هنا أي تغيير في المحاضر أو الوقت أو القاعة.",
+        ),
+      );
+      if (window.Murshida)
+        window.Murshida.react(
+          "love",
+          2600,
+          L("Registered! Good luck this term.", "تم التسجيل! بالتوفيق هذا الفصل."),
+        );
+      render();
+    });
+    function addSave(sched, key) {
       var m = sched.metrics;
       state.saved.push({
         key: key,
         term: state.term,
         campus: state.campus,
+        snap: snapOfKey(key),
         days: m.days,
         start: Math.round(m.avgStart / 5) * 5,
         label: m.days + " days · " + Math.round(m.avgStart / 60) + " start",
@@ -2799,6 +3040,22 @@
           })
           .join(" · "),
       });
+      persist();
+    }
+    $("save").addEventListener("click", function () {
+      var sched = results[current];
+      if (!sched) return;
+      var key = keyOf(sched);
+      if (isSaved(key)) {
+        toast(
+          L(
+            "Already saved. Remove it from Saved schedules with ✕",
+            "محفوظ مسبقًا. احذفه من الجداول المحفوظة بـ ✕",
+          ),
+        );
+        return;
+      }
+      addSave(sched, key);
       toast(L("Saved", "تم الحفظ"));
       if (window.Murshida)
         window.Murshida.react(
@@ -2810,6 +3067,30 @@
       render();
     });
     $("saved").addEventListener("click", function (e) {
+      var rg = e.target.closest("[data-reg]");
+      if (rg) {
+        var on = rg.getAttribute("aria-pressed") !== "true";
+        setRegistered(rg.dataset.reg, on);
+        toast(
+          on
+            ? L("Marked as registered", "تم تعليمه كمسجّل")
+            : L("No longer marked as registered", "أُلغيت علامة التسجيل"),
+        );
+        return render();
+      }
+      var ack = e.target.closest("[data-ack]");
+      if (ack) {
+        state.saved.forEach(function (s) {
+          if (
+            s.key === ack.dataset.ack &&
+            s.term === state.term &&
+            s.campus === state.campus
+          )
+            s.snap = snapOfKey(s.key);
+        });
+        persist();
+        return render();
+      }
       var del = e.target.closest("[data-unsave]");
       if (del) {
         state.saved = state.saved.filter(function (s) {
@@ -3368,6 +3649,8 @@
           calTerm +
           '">' +
           L("Open calendar", "افتح التقويم") +
+          '</a> · <a href="/community/friends/">' +
+          L("Share it with friends", "شاركه مع أصدقائك") +
           "</a></div>";
         toast(L("Added to your calendar", "أُضيف إلى تقويمك"));
         if (window.Murshida)
@@ -3681,6 +3964,39 @@
     syncControls();
     boot();
     loadGrades();
+    watchForUpdates();
+  }
+
+  // Edugate is re-read every hour in the first week of term, when instructors
+  // and times change most, so an open page checks for a newer file itself.
+  var REFRESH_MS = 10 * 60 * 1000;
+  function refreshIfNewer() {
+    if (!term || document.hidden) return;
+    var file = state.term + "-" + state.campus + ".json";
+    fetchJson(DATA + "index.json")
+      .then(function (idx) {
+        var f = idx.files && idx.files[file];
+        if (!f || !f.updatedAt || f.updatedAt === term.updatedAt) return;
+        index = idx;
+        var keep = results[current] && keyOf(results[current]);
+        return loadTerm().then(function () {
+          var at = keep
+            ? results.findIndex(function (r) {
+                return keyOf(r) === keep;
+              })
+            : -1;
+          if (at > -1) current = at;
+          render();
+          toast(L("Timetable updated from Edugate", "تم تحديث الجدول من Edugate"));
+        });
+      })
+      .catch(function () {});
+  }
+  function watchForUpdates() {
+    setInterval(refreshIfNewer, REFRESH_MS);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshIfNewer();
+    });
   }
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", start);

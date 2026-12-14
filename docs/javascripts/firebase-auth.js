@@ -1283,6 +1283,14 @@
       .catch(function () {});
   }
 
+  // Friends and bookings (/community/friends/, friends.js).
+  var NOTIF_TEXT = {
+    "friend-request": " wants to be your friend",
+    "friend-accept": " accepted your friend request",
+    "booking-request": " asked to book your free time",
+    "booking-update": " answered your booking",
+  };
+
   function renderNotifDropdown(docs) {
     var list = document.getElementById("shoug-notif-list");
     if (!list) return;
@@ -1313,8 +1321,11 @@
           '<span class="shoug-notif-text"><strong>' +
           escHtml(n.fromDisplayName || n.fromUsername || "Someone") +
           "</strong>" +
-          " replied to your comment" +
-          (pageLabel ? " on <strong>" + escHtml(pageLabel) + "</strong>" : "") +
+          (NOTIF_TEXT[n.type] ||
+            " replied to your comment" +
+              (pageLabel
+                ? " on <strong>" + escHtml(pageLabel) + "</strong>"
+                : "")) +
           "</span>" +
           (n.commentPreview
             ? '<span class="shoug-notif-preview">"' +

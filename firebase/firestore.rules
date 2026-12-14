@@ -164,7 +164,10 @@ service cloud.firestore {
         && d.keys().hasOnly(['type', 'fromUid', 'fromUsername', 'fromDisplayName',
           'fromAvatarColor', 'pageUrl', 'commentPreview', 'read', 'createdAt'])
         && d.keys().hasAll(['type', 'fromUid', 'pageUrl', 'read', 'createdAt'])
-        && d.type == 'reply' && d.fromUid == request.auth.uid
+        && (d.type == 'reply'
+          || (d.type in ['friend-request', 'friend-accept', 'booking-request', 'booking-update']
+            && d.pageUrl == '/community/friends/'))
+        && d.fromUid == request.auth.uid
         && d.get('fromUsername', '') == profile.get('username', '')
         && d.get('fromDisplayName', '') == profile.get('displayName', '')
         && (!('fromAvatarColor' in d)
@@ -181,6 +184,100 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read == true;
     }
+    // ── Friends (/community/friends/, docs/javascripts/friends.js) ──────────
+    // A student asks to be friends; only the person asked can approve. Once
+    // approved, each side's friends/{uid}/list holds the other, and that list
+    // is what lets someone read friendShare/{uid}: the classes and free-time
+    // slots the owner chose to share. Nobody else can read them.
+    function profileOf(uid) {
+      let p = /databases/$(database)/documents/users/$(uid);
+      return exists(p) ? get(p).data : {};
+    }
+    function friendOf(ownerUid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/friends/$(ownerUid)/list/$(request.auth.uid));
+    }
+    function requestPath(fromUid, toUid) {
+      return /databases/$(database)/documents/friendRequests/$(fromUid + '_' + toUid);
+    }
+    match /friendRequests/{reqId} {
+      allow read, delete: if signedIn()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'fromUsername',
+          'fromDisplayName', 'fromAvatarColor', 'createdAt'])
+        && request.resource.data.keys().hasAll(['fromUid', 'toUid', 'fromUsername', 'createdAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && reqId == request.auth.uid + '_' + request.resource.data.toUid
+        && request.resource.data.fromUsername == profileOf(request.auth.uid).get('username', '')
+        && request.resource.data.get('fromDisplayName', '') == profileOf(request.auth.uid).get('displayName', '')
+        && (!('fromAvatarColor' in request.resource.data)
+          || request.resource.data.fromAvatarColor.matches('#[0-9a-fA-F]{3,8}'))
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+    match /friends/{uid}/list/{friendUid} {
+      allow read: if owns(uid) || owns(friendUid);
+      // Accepting a request from friendUid (or uid) writes both sides at once.
+      allow create: if request.resource.data.keys().hasOnly(['since'])
+        && request.resource.data.since == request.time
+        && uid != friendUid
+        && ((owns(uid) && exists(requestPath(friendUid, uid)))
+          || (owns(friendUid) && exists(requestPath(uid, friendUid))));
+      allow delete: if owns(uid) || owns(friendUid);
+      allow update: if false;
+    }
+    function validShare() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['shareClasses', 'showRooms', 'classes', 'termLabel', 'slots', 'updatedAt'])
+        && d.shareClasses is bool && d.showRooms is bool
+        && d.classes is list && d.classes.size() <= 80
+        && (d.shareClasses || d.classes.size() == 0)
+        && d.termLabel is string && d.termLabel.size() <= 60
+        && d.slots is map && d.slots.size() <= 60
+        && d.updatedAt == request.time;
+    }
+    match /friendShare/{uid} {
+      allow read: if owns(uid) || friendOf(uid);
+      allow create, update: if owns(uid) && validShare();
+      allow delete: if owns(uid);
+    }
+    // A friend asks for one of the owner's free-time slots. The id is
+    // owner_slot_booker, so a student asks for a slot once; the slot must be
+    // in the owner's share, unbooked, with the same date and times.
+    function validBooking(bookingId) {
+      let d = request.resource.data;
+      let slot = get(/databases/$(database)/documents/friendShare/$(d.ownerUid)).data.slots.get(d.slotId, {});
+      let me = profileOf(request.auth.uid);
+      return signedIn()
+        && d.keys().hasOnly(['ownerUid', 'bookerUid', 'slotId', 'date', 'start', 'end', 'note',
+          'status', 'bookerUsername', 'bookerDisplayName', 'createdAt', 'updatedAt'])
+        && d.bookerUid == request.auth.uid && d.ownerUid is string && d.ownerUid != request.auth.uid
+        && d.slotId is string && d.slotId.matches('[a-z0-9]{4,24}')
+        && bookingId == d.ownerUid + '_' + d.slotId + '_' + request.auth.uid
+        && friendOf(d.ownerUid)
+        && slot.get('date', null) == d.date && slot.get('start', null) == d.start
+        && slot.get('end', null) == d.end && slot.get('booked', false) == false
+        && d.note is string && d.note.size() <= 200
+        && d.status == 'pending'
+        && d.bookerUsername == me.get('username', '')
+        && d.bookerDisplayName == me.get('displayName', '')
+        && d.createdAt == request.time && d.updatedAt == request.time;
+    }
+    match /bookings/{bookingId} {
+      allow read: if signedIn()
+        && (resource.data.ownerUid == request.auth.uid || resource.data.bookerUid == request.auth.uid);
+      allow create: if validBooking(bookingId);
+      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn()
+        && (resource.data.ownerUid == request.auth.uid || resource.data.bookerUid == request.auth.uid);
+    }
+
     match /usernames/{username} {
       allow read: if signedIn();
       // A username can only be claimed for yourself.

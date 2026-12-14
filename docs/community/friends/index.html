@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="256x256"
+      href="/assets/shoug-favicon-v4.png"
+    />
+    <link
+      rel="shortcut icon"
+      type="image/png"
+      href="/assets/shoug-favicon-v4.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/assets/shoug-apple-touch-icon-v4.png"
+    />
+    <script>
+      if (localStorage.getItem("shoug-theme") === "light") {
+        document.documentElement.style.background = "#f6f4fb";
+        document.documentElement.style.color = "#16111f";
+      }
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Friends — SHOUG.TECH</title>
+    <meta
+      name="description"
+      content="Find your friends, see the classes they're registered in, and book their free time."
+    />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles/light-mode.css" />
+    <style>
+      :root {
+        --bg: #050508;
+        --surface: #0a0514;
+        --raised: #110822;
+        --brand: #b829ea;
+        --red: #ff2a4b;
+        --green: #22c55e;
+        --amber: #f59e0b;
+        --text: #f8f7fb;
+        --dim: #8f8b9a;
+        --muted: #5d556b;
+        --border: rgba(255, 255, 255, 0.08);
+      }
+      body.shoug-light-mode {
+        --bg: #f6f4fb;
+        --surface: #ffffff;
+        --raised: #f1ecfa;
+        --brand: #9a1fc7;
+        --green: #138a3e;
+        --amber: #b26b00;
+        --text: #16111f;
+        --dim: #5f5870;
+        --muted: #8a8299;
+        --border: rgba(22, 17, 31, 0.1);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        min-height: 100vh;
+      }
+      .page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 48px clamp(16px, 3vw, 40px) 100px;
+      }
+      .breadcrumb {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.62rem;
+        color: var(--muted);
+        letter-spacing: 0.1em;
+        margin-bottom: 28px;
+        display: flex;
+        gap: 8px;
+      }
+      .breadcrumb a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .breadcrumb a:hover,
+      .breadcrumb-cur {
+        color: var(--brand);
+      }
+      .breadcrumb-sep {
+        opacity: 0.4;
+      }
+      .page-eyebrow {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.6rem;
+        color: var(--brand);
+        letter-spacing: 0.2em;
+        margin-bottom: 8px;
+      }
+      .page-title {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 2.2rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-bottom: 6px;
+      }
+      .page-sub {
+        font-size: 0.875rem;
+        color: var(--dim);
+        margin-bottom: 28px;
+        max-width: 640px;
+        line-height: 1.55;
+      }
+      .state-box {
+        padding: 80px 0;
+        text-align: center;
+        color: var(--dim);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .state-box b {
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* Search */
+      .fr-top {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .fr-searchbox {
+        flex: 1;
+        min-width: 240px;
+        position: relative;
+      }
+      .fr-searchbox input {
+        width: 100%;
+        padding: 12px 14px 12px 38px;
+        font-size: 0.9rem;
+      }
+      .fr-searchbox svg {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--muted);
+      }
+      [dir="rtl"] .fr-searchbox input {
+        padding: 12px 38px 12px 14px;
+      }
+      [dir="rtl"] .fr-searchbox svg {
+        left: auto;
+        right: 12px;
+      }
+      #fr-me {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.72rem;
+        color: var(--dim);
+      }
+      #fr-results {
+        margin-bottom: 18px;
+      }
+      #fr-results:not(:empty) {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 6px 14px;
+      }
+
+      /* Tabs */
+      .fr-tabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        margin: 18px 0 24px;
+        overflow-x: auto;
+      }
+      .fr-tab {
+        padding: 10px 18px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: none;
+        border: none;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .fr-tab:hover {
+        color: var(--text);
+      }
+      .fr-tab.active {
+        color: var(--brand);
+        border-bottom-color: var(--brand);
+      }
+      .fr-badge {
+        display: inline-block;
+        min-width: 18px;
+        padding: 1px 6px;
+        border-radius: 99px;
+        background: var(--red);
+        color: #fff;
+        font-size: 0.6rem;
+        margin-inline-start: 4px;
+      }
+      .fr-count {
+        color: var(--dim);
+        margin-inline-start: 4px;
+      }
+
+      /* Controls */
+      .fr-input {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 9px 11px;
+        font: inherit;
+        font-size: 0.85rem;
+        outline: none;
+        color-scheme: dark;
+      }
+      body.shoug-light-mode .fr-input {
+        color-scheme: light;
+      }
+      .fr-input:focus {
+        border-color: var(--brand);
+      }
+      .fr-input.sm {
+        padding: 6px 9px;
+        font-size: 0.78rem;
+        max-width: 200px;
+      }
+      .fr-input.grow {
+        flex: 1;
+        min-width: 200px;
+      }
+      .fr-btn {
+        border: 1px solid var(--border);
+        background: var(--raised);
+        color: var(--text);
+        border-radius: 9px;
+        padding: 7px 13px;
+        font: 600 0.78rem "Inter", sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .fr-btn:hover {
+        border-color: var(--brand);
+      }
+      .fr-btn:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .fr-btn.primary {
+        background: var(--brand);
+        border-color: var(--brand);
+        color: #fff;
+      }
+      .fr-btn.ghost {
+        background: transparent;
+      }
+      .fr-btn.danger {
+        color: var(--red);
+      }
+      .fr-pill {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.64rem;
+        padding: 4px 9px;
+        border-radius: 99px;
+        border: 1px solid var(--border);
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      .fr-pill.ok {
+        color: var(--green);
+        border-color: color-mix(in srgb, var(--green) 40%, transparent);
+      }
+      .fr-pill.bad {
+        color: var(--red);
+        border-color: color-mix(in srgb, var(--red) 40%, transparent);
+      }
+
+      /* Rows and cards */
+      .fr-av {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid;
+        font: 800 0.85rem "JetBrains Mono", monospace;
+        flex-shrink: 0;
+      }
+      .fr-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .fr-row:last-child {
+        border-bottom: none;
+      }
+      .fr-who {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .fr-who b {
+        font-size: 0.9rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fr-who span {
+        font-size: 0.75rem;
+        color: var(--dim);
+      }
+      .fr-who.big b {
+        font-size: 1.15rem;
+      }
+      .fr-when {
+        flex: 1;
+        min-width: 180px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .fr-when b {
+        font-size: 0.86rem;
+      }
+      .fr-when span {
+        font-size: 0.78rem;
+        color: var(--dim);
+      }
+      .fr-row.slot {
+        flex-wrap: wrap;
+      }
+      .fr-acts {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .fr-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 14px;
+      }
+      .fr-card {
+        text-align: start;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        color: var(--text);
+        cursor: pointer;
+        font: inherit;
+        transition:
+          border-color 0.15s,
+          transform 0.15s;
+      }
+      .fr-card:hover {
+        border-color: var(--brand);
+        transform: translateY(-2px);
+      }
+      .fr-card-top {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .fr-card-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.66rem;
+        color: var(--dim);
+      }
+      .fr-card-stats .hl {
+        color: var(--brand);
+      }
+      .fr-card-stats .ok {
+        color: var(--green);
+      }
+      .fr-empty {
+        border: 1px dashed var(--border);
+        border-radius: 14px;
+        padding: 40px 24px;
+        text-align: center;
+        color: var(--dim);
+        font-size: 0.86rem;
+        line-height: 1.6;
+      }
+      .fr-empty b {
+        display: block;
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+        margin-bottom: 6px;
+      }
+      .fr-empty.small {
+        padding: 18px;
+        text-align: start;
+        border-radius: 10px;
+      }
+
+      /* Sections */
+      .fr-sec {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+      }
+      .fr-sec h3 {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+      .fr-sec h4 {
+        font-size: 0.85rem;
+        margin: 18px 0 10px;
+      }
+      .fr-sec small {
+        color: var(--dim);
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+        font-family: "Inter", sans-serif;
+        margin-inline-start: 6px;
+      }
+      .fr-note {
+        font-size: 0.82rem;
+        margin: 4px 0 12px;
+        line-height: 1.55;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .fr-note.dim {
+        color: var(--dim);
+        margin-top: 12px;
+        display: block;
+      }
+      .fr-note a,
+      .fr-empty a {
+        color: var(--brand);
+      }
+      .fr-key {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        background: color-mix(in srgb, var(--green) 30%, transparent);
+        border: 1px solid var(--green);
+      }
+      .fr-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .fr-chip {
+        font-size: 0.76rem;
+        padding: 5px 10px;
+        border-radius: 8px;
+        background: var(--raised);
+        border: 1px solid var(--border);
+      }
+      .fr-back {
+        background: none;
+        border: none;
+        color: var(--brand);
+        font: 600 0.8rem "Inter", sans-serif;
+        cursor: pointer;
+        margin-bottom: 14px;
+      }
+      .fr-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+      }
+      .fr-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.86rem;
+        margin-bottom: 8px;
+        cursor: pointer;
+      }
+      .fr-check input {
+        accent-color: var(--brand);
+        width: 16px;
+        height: 16px;
+      }
+      .fr-field {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.84rem;
+        margin-top: 6px;
+      }
+      .fr-form {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
+      }
+      .fr-err {
+        color: var(--red);
+        font-size: 0.78rem;
+        min-height: 1.1em;
+        margin-bottom: 8px;
+      }
+
+      /* Weekly grid */
+      .fr-grid {
+        display: grid;
+        grid-template-columns: 64px repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        --h: 44px;
+        overflow-x: auto;
+      }
+      .fr-colhead {
+        height: 26px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.66rem;
+        color: var(--dim);
+        text-align: center;
+        text-transform: uppercase;
+      }
+      .fr-colbody {
+        position: relative;
+        height: calc(var(--rows) * var(--h));
+        border-radius: 8px;
+      }
+      .fr-col .fr-colbody {
+        background: repeating-linear-gradient(
+          to bottom,
+          var(--raised) 0,
+          var(--raised) 1px,
+          transparent 1px,
+          transparent var(--h)
+        );
+        border: 1px solid var(--border);
+      }
+      .fr-hour {
+        position: absolute;
+        inset-inline: 0;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.6rem;
+        color: var(--muted);
+        transform: translateY(-1px);
+      }
+      .fr-block {
+        position: absolute;
+        inset-inline: 3px;
+        border-radius: 7px;
+        padding: 4px 6px;
+        background: color-mix(in srgb, var(--brand) 22%, transparent);
+        border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        font-size: 0.66rem;
+        line-height: 1.25;
+      }
+      .fr-block b {
+        font-size: 0.7rem;
+      }
+      .fr-block span {
+        color: var(--dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fr-block.shared {
+        background: color-mix(in srgb, var(--green) 22%, transparent);
+        border-color: var(--green);
+      }
+
+      .fr-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translate(-50%, 20px);
+        background: var(--raised);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 11px 18px;
+        font-size: 0.84rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.2s;
+        z-index: 9999;
+        max-width: 90vw;
+      }
+      .fr-toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .fr-toast.bad {
+        border-color: var(--red);
+      }
+      @media (max-width: 640px) {
+        .page-title {
+          font-size: 1.7rem;
+        }
+        .fr-grid {
+          grid-template-columns: 44px repeat(5, minmax(56px, 1fr));
+        }
+        .fr-block span {
+          display: none;
+        }
+        .fr-input.sm {
+          max-width: 140px;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="/styles/a11y.css" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#050508" />
+    <script src="/javascripts/translation-launch-guard.js"></script>
+    <link rel="stylesheet" href="/styles/site-shell.css" />
+    <script defer src="/javascripts/site-palette.js"></script>
+  </head>
+
+  <body data-clarity-mask="True">
+    <a class="shoug-skip-link" href="#main-content">Skip to content</a>
+    <script>
+      if (localStorage.getItem("shoug-theme") === "light")
+        document.body.classList.add("shoug-light-mode");
+    </script>
+    <script src="/javascripts/mobile-navigation.js?v=63" defer></script>
+    <script src="/javascripts/arabic-localization.js" defer></script>
+    <button
+      class="shoug-lang-btn"
+      type="button"
+      data-lang-toggle
+      aria-label="Switch to Arabic"
+    >
+      AR
+    </button>
+
+    <main class="page" id="main-content" tabindex="-1">
+      <div class="breadcrumb">
+        <a href="/" data-ar-text="الرئيسية">Home</a
+        ><span class="breadcrumb-sep">/</span>
+        <a href="/community/" data-ar-text="المجتمع">Community</a
+        ><span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-cur" data-ar-text="الأصدقاء">Friends</span>
+      </div>
+      <div class="page-eyebrow" data-ar-text="// ابحث عن أصدقائك">
+        // FIND MY FRIENDS
+      </div>
+      <h1 class="page-title" data-ar-text="الأصدقاء">Friends</h1>
+      <p
+        class="page-sub"
+        data-ar-text="أضف أصدقاءك ووافق على طلباتهم. فقط من توافق عليهم يرون محاضراتك المسجلة ويحجزون من وقت فراغك."
+      >
+        Add your friends and approve their requests. Only people you approve
+        can see the classes you're registered in and book your free time.
+      </p>
+
+      <div id="fr-loading" class="state-box">
+        <span data-ar-text="جار التحميل…">Loading…</span>
+      </div>
+
+      <div id="fr-signedout" class="state-box" style="display: none">
+        <b data-ar-text="سجّل الدخول لرؤية أصدقائك">Sign in to see your friends</b>
+        <button class="fr-btn primary" type="button" id="fr-signin" data-ar-text="تسجيل الدخول">
+          Sign in
+        </button>
+      </div>
+
+      <div id="fr-noprofile" class="state-box" style="display: none">
+        <b data-ar-text="أنشئ ملفك في المجتمع أولًا">Create your community profile first</b>
+        <span
+          data-ar-text="يبحث أصدقاؤك عنك باسم المستخدم، لذا تحتاج إلى ملف في المجتمع."
+          >Friends find you by your username, so you need a community
+          profile.</span
+        >
+        <a class="fr-btn primary" href="/community/" data-ar-text="إنشاء الملف"
+          >Set up profile</a
+        >
+      </div>
+
+      <div id="fr-app" style="display: none">
+        <div class="fr-top">
+          <div class="fr-searchbox">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              class="fr-input"
+              id="fr-search"
+              type="search"
+              autocomplete="off"
+              placeholder="Find a friend by username or name…"
+              data-ar-placeholder="ابحث عن صديق باسم المستخدم أو الاسم…"
+              aria-label="Find a friend"
+            />
+          </div>
+          <div id="fr-me"></div>
+        </div>
+        <div id="fr-results"></div>
+        <nav class="fr-tabs" id="fr-tabs" aria-label="Friends sections"></nav>
+        <div id="fr-body"></div>
+      </div>
+    </main>
+
+    <div class="fr-toast" id="fr-toast" role="status" aria-live="polite"></div>
+
+    <script src="/javascripts/friends.js?v=1" defer></script>
+    <script src="/javascripts/register-sw.js" defer></script>
+    <script src="/javascripts/account-nav.js?v=2" defer></script>
+  </body>
+</html>
