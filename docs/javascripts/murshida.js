@@ -476,6 +476,7 @@
           slug: slug,
           updatedAt: saved.updatedAt || 0,
           statusMap: saved.statusMap,
+          togetherPairs: saved.togetherPairs || [],
         };
     });
     return best;
@@ -510,7 +511,8 @@
     while (stack.length) {
       var e = cat[stack.pop()];
       ((e && e.pre) || []).forEach(function (p) {
-        if (!done[p]) {
+        // Taken alongside its prerequisite by exception: that one isn't passed yet.
+        if (!done[p] && !current[p]) {
           done[p] = true;
           stack.push(p);
         }
@@ -539,6 +541,8 @@
       fromGrid: !!(detected && detected.slug === plan),
       done: done,
       current: current,
+      exceptions:
+        detected && detected.slug === plan ? detected.togetherPairs : [],
       known: known,
       hoursDone: hours(done),
       hoursWithCurrent: hours(done) + hours(current),
@@ -758,6 +762,10 @@
       var e = cat[code];
       if (!e) return;
       (e.pre || []).forEach(function (p) {
+        var excepted = rec.exceptions.some(function (x) {
+          return x.pre === p && x.dep === code;
+        });
+        if (excepted && picked.indexOf(p) > -1) return;
         var bucket =
           picked.indexOf(p) > -1
             ? together

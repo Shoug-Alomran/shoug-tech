@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { handle, SLIDES } from "./index.js";
+import { LESSONS } from "./lessons.js";
+import { handle as course } from "../../course-access/src/index.js";
+
+const item = (slug, active = "") => `<li class="tree-item tree-viewer${active && " file-active"}"><a class="tree-file" href="${SLIDES}${slug}/">${active && '<span class="status-dot"></span>'}${slug}</a></li>`;
+const shell = (main, active) => `<html><head><title>SHOUG.TECH | ETHCS303 Phishing</title><link rel="canonical" href="https://shoug-tech.com${SLIDES}phishing/"></head><body><ul>${item("professional-ethics-part-3")}${item("social-engineering")}${item("phishing", active)}</ul><main>${main}<footer class="shoug-site-footer"></footer></main></body></html>`;
+const PAID = {
+  [SLIDES]: shell(`<section id="section-video-explanations"><div class="video-group">OLD-THEORIES</div><div class="video-group"><a class="video-card" href="${SLIDES}social-engineering/">OLD-SE</a></div></section>`),
+  [SLIDES + "phishing/"]: shell(`<span class="current">Phishing</span><section id="section-video-explanations"><video src="OLD-PHISHING.mp4"></video><section>x</section></section>`, "y"),
+};
+const gate = readFileSync(new URL("../../course-access/src/gate.html", import.meta.url), "utf8");
+// The real course Worker, with its Firebase calls answered locally.
+const env = {
+  COURSE: {
+    fetch: (request) =>
+      course(request, { ASSETS: { fetch: async (r) => { const p = new URL(r.url).pathname; return new Response(p.startsWith("/course-access") ? gate : PAID[p] || "nope", { status: p.startsWith("/course-access") || PAID[p] ? 200 : 404, headers: { "Content-Type": "text/html" } }); } } },
+        async (url, options) => {
+          if (String(url).includes("accounts:lookup")) { const t = JSON.parse(options.body).idToken; return t === "bad" ? new Response("{}", { status: 400 }) : Response.json({ users: [{ localId: t, emailVerified: true }] }); }
+          if (String(url).includes("courseCommerce")) return Response.json({ fields: { adminUid: { stringValue: "admin" } } });
+          return Response.json({ fields: { status: { stringValue: String(url).includes("/buyer?") ? "approved" : "pending" }, course: { stringValue: "ethics" }, amount: { integerValue: "32500" }, currency: { stringValue: "SAR" } } });
+        }),
+  },
+};
+const get = (path, who, init = {}) => handle(new Request("https://shoug-tech.com" + path, { ...init, headers: { Accept: "text/html", ...(who && { Cookie: "__Host-ethics_session=" + who }) } }), env);
+
+test("24 lessons with unique slugs covered by the routes", () => {
+  assert.equal(LESSONS.length, 24);
+  assert.equal(new Set(LESSONS.map((l) => l.slug)).size, 24);
+  for (const l of LESSONS) assert.match(l.slug, /^(network|cloud|social-media)-/);
+});
+test("no sign-in, a bad token and an unapproved order only ever see the gate", async () => {
+  for (const who of [null, "bad", "pending"])
+    for (const path of [SLIDES, SLIDES + LESSONS[0].slug + "/"]) {
+      const body = await (await get(path, who)).text();
+      assert.match(body, /data-course-locked="true"/);
+      assert.doesNotMatch(body, /course-media|OLD-/);
+    }
+});
+test("buyers and the admin get every lesson, privately", async () => {
+  for (const who of ["buyer", "admin"])
+    for (const l of LESSONS) {
+      const r = await get(SLIDES + l.slug + "/", who), body = await r.text();
+      assert.equal(r.status, 200);
+      assert.match(r.headers.get("Cache-Control"), /no-store/);
+      assert.ok(body.includes(`src="${l.video}"`));
+      assert.doesNotMatch(body, /OLD-PHISHING|ETHCS303 Phishing|slides\/phishing\/"><span class="status-dot"/);
+      assert.equal(body.match(/file-active/g).length, 1);
+    }
+});
+test("the list keeps old lessons and puts new ones before Social Engineering, in order", async () => {
+  const body = await (await get(SLIDES, "buyer")).text();
+  const main = body.slice(body.indexOf("<main>"));
+  const at = LESSONS.map((l) => main.indexOf(`href="${SLIDES}${l.slug}/"`));
+  assert.ok(at.every((v, i) => v > (at[i - 1] ?? main.indexOf("OLD-THEORIES"))));
+  assert.ok(main.indexOf("OLD-SE") > at.at(-1));
+});
+test("other pages pass straight through, and a missing slash redirects", async () => {
+  assert.equal(await (await get(SLIDES + "phishing/", "buyer")).text(), PAID[SLIDES + "phishing/"]);
+  assert.equal((await get(SLIDES + "network-unknown/", "buyer")).status, 404);
+  assert.equal((await get(SLIDES + LESSONS[0].slug, "buyer")).status, 301);
+});

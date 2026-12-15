@@ -1319,6 +1319,26 @@
         font-family: "Tajawal", sans-serif;
       }
 
+      .together-remove {
+        border: none;
+        background: none;
+        color: inherit;
+        font: inherit;
+        padding: 2px 6px;
+        cursor: pointer;
+      }
+
+      /* Delay and Exception together can need a second row on narrow cards. */
+      .course:has(.delay-tick:not(.exception-tick)):has(.exception-tick) {
+        padding-bottom: 51px;
+      }
+
+      .grade-actions:has(.exception-tick) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: calc(100% - 8px);
+      }
+
       .retake-opens-list {
         list-style: none;
         margin: 0 0 8px;
@@ -1439,6 +1459,10 @@
       @media (pointer: coarse) {
         .course:has(.grade-actions) {
           padding-bottom: 38px;
+        }
+
+        .course:has(.delay-tick:not(.exception-tick)):has(.exception-tick) {
+          padding-bottom: 71px;
         }
 
         .drop-tick {
@@ -2355,6 +2379,15 @@
           delayCurrentNote: (code) =>
             `أنت تدرس ${code} الآن. استخدم W أو F إن تركته.`,
           togetherTag: (codes) => `مع ${codes} (استثناء)`,
+          exceptionBtn: "استثناء",
+          exceptionBtnTitle: (codes) =>
+            `لديك استثناء؟ خذ هذا المقرر مع متطلبه السابق ${codes}`,
+          exceptionTitle: (code, codes) => `أخذ ${code} مع ${codes}`,
+          exceptionSub: (code, codes, term) =>
+            `سيكون ${code} مع ${codes} في ${term}. الأصل إنهاء ${codes} أولاً، فأكّد فقط إذا وافقت الجامعة على الاستثناء.`,
+          exceptionDone: (code, codes) => `أُضيف الاستثناء: ${code} مع ${codes}`,
+          exceptionRemove: "إلغاء الاستثناء",
+          exceptionRemoved: (code) => `أُلغي استثناء ${code}`,
           tuitionBtn: "الرسوم",
           tuitionTitle: "الرسوم الدراسية",
           tuitionSub:
@@ -2647,7 +2680,7 @@
             ],
             [
               "المسار الحرج",
-              "الإطار الذهبي يعني أن مقرراً لاحقاً يحتاج إتمام هذا المقرر أولاً. يمكنك أخذه قبل موعده، وإن احتجت تأخيره فاستخدم زر تأجيل لترى ما يتأثر قبل التأكيد.",
+              "الإطار الذهبي يعني أن مقرراً لاحقاً يحتاج إتمام هذا المقرر أولاً. يمكنك أخذه قبل موعده، وإن احتجت تأخيره فاستخدم زر تأجيل لترى ما يتأثر قبل التأكيد. وإن وافقت الجامعة على أخذ مقرر مع متطلبه السابق، فاستخدم زر استثناء.",
             ],
             [
               "السنة التحضيرية",
@@ -2667,7 +2700,7 @@
             ],
             [
               "المسار الحرج",
-              "الإطار الذهبي يعني أن مقرراً لاحقاً يحتاج إتمام هذا المقرر أولاً. يمكنك أخذه قبل موعده، وإن احتجت تأخيره فاستخدم زر تأجيل لترى ما يتأثر قبل التأكيد.",
+              "الإطار الذهبي يعني أن مقرراً لاحقاً يحتاج إتمام هذا المقرر أولاً. يمكنك أخذه قبل موعده، وإن احتجت تأخيره فاستخدم زر تأجيل لترى ما يتأثر قبل التأكيد. وإن وافقت الجامعة على أخذ مقرر مع متطلبه السابق، فاستخدم زر استثناء.",
             ],
             [
               "السنة التحضيرية",
@@ -2690,7 +2723,7 @@
             ["قارن مع الأصل", "👁 يعرض نفس تقدمك لكن على ترتيب الجامعة الأصلي."],
             [
               "المسار الحرج",
-              "الإطار الذهبي يعني أن مقرراً لاحقاً يحتاج إتمام هذا المقرر أولاً. يمكنك أخذه قبل موعده، وإن احتجت تأخيره فاستخدم زر تأجيل لترى ما يتأثر قبل التأكيد.",
+              "الإطار الذهبي يعني أن مقرراً لاحقاً يحتاج إتمام هذا المقرر أولاً. يمكنك أخذه قبل موعده، وإن احتجت تأخيره فاستخدم زر تأجيل لترى ما يتأثر قبل التأكيد. وإن وافقت الجامعة على أخذ مقرر مع متطلبه السابق، فاستخدم زر استثناء.",
             ],
             [
               "السنة التحضيرية",
@@ -2781,6 +2814,16 @@
           delayCurrentNote: (code) =>
             `You're taking ${code} now. Use W or F if you left it.`,
           togetherTag: (codes) => `With ${codes} (exception)`,
+          exceptionBtn: "Exception",
+          exceptionBtnTitle: (codes) =>
+            `Have an exception? Take this with its prerequisite ${codes}`,
+          exceptionTitle: (code, codes) => `Take ${code} with ${codes}`,
+          exceptionSub: (code, codes, term) =>
+            `${code} and ${codes} will both be in ${term}. Normally you finish ${codes} first, so confirm only if the university approved an exception.`,
+          exceptionDone: (code, codes) =>
+            `Exception added: ${code} with ${codes}`,
+          exceptionRemove: "Remove this exception",
+          exceptionRemoved: (code) => `Exception removed for ${code}`,
           tuitionBtn: "Tuition",
           tuitionTitle: "Tuition",
           tuitionSub:
@@ -3087,7 +3130,7 @@
             ],
             [
               "Critical path",
-              "A gold ring means a later course needs this one done first. You can take it earlier than shown. If you need to take it later, use Delay to see what it affects before you confirm.",
+              "A gold ring means a later course needs this one done first. You can take it earlier than shown. If you need to take it later, use Delay to see what it affects before you confirm. If the university lets you take a course alongside its prerequisite, use Exception.",
             ],
             [
               "Prep year",
@@ -3113,7 +3156,7 @@
             ],
             [
               "Critical path",
-              "A gold ring means a later course needs this one done first. You can take it earlier than shown. If you need to take it later, use Delay to see what it affects before you confirm.",
+              "A gold ring means a later course needs this one done first. You can take it earlier than shown. If you need to take it later, use Delay to see what it affects before you confirm. If the university lets you take a course alongside its prerequisite, use Exception.",
             ],
             [
               "Prep year",
@@ -3139,7 +3182,7 @@
             ],
             [
               "Critical path",
-              "A gold ring means a later course needs this one done first. You can take it earlier than shown. If you need to take it later, use Delay to see what it affects before you confirm.",
+              "A gold ring means a later course needs this one done first. You can take it earlier than shown. If you need to take it later, use Delay to see what it affects before you confirm. If the university lets you take a course alongside its prerequisite, use Exception.",
             ],
             [
               "Prep year",
@@ -4747,7 +4790,11 @@
             preTerm.order >= targetOrder &&
             !(preTerm.order === targetOrder && isTogether(preCode, code))
           ) {
-            return { ok: false, reason: t().moveBlockedPrereq(code, preCode) };
+            return {
+              ok: false,
+              prereq: true,
+              reason: t().moveBlockedPrereq(code, preCode),
+            };
           }
         }
 
@@ -4914,6 +4961,92 @@
       // A prerequisite and its dependent the university lets a student take in the same semester.
       function isTogether(pre, dep) {
         return togetherPairs.some((x) => x.pre === pre && x.dep === dep);
+      }
+
+      // Exceptions in effect for a course: both in one term, or both being taken now.
+      function activeTogether(code) {
+        return togetherPairs.filter(
+          (p) =>
+            p.dep === code &&
+            (assignments[p.pre] === assignments[code] ||
+              (statusMap[p.pre] === "current" &&
+                statusMap[code] === "current")),
+        );
+      }
+
+      // The term an exception would put this course in: where its last unfinished prerequisite sits.
+      function exceptionTerm(course, map) {
+        const waiting = (course.prereqs || [])
+          .filter((p) => map[p] && !isCourseDone(map[p]))
+          .map((p) => ({ code: p, term: termById(assignments[p]) }))
+          .filter((x) => x.term && !prepTermSkipped(x.term));
+        if (!waiting.length) return null;
+        const term = waiting.reduce((a, b) =>
+          b.term.order > a.term.order ? b : a,
+        ).term;
+        const active = activeTogether(course.code).map((p) => p.pre);
+        const codes = waiting
+          .filter((x) => x.term.id === term.id)
+          .map((x) => x.code);
+        return codes.every((p) => active.includes(p)) ? null : { term, codes };
+      }
+
+      // Prerequisites sitting in that term, and whether the move works once they are excepted.
+      function checkException(code, targetId) {
+        const course = courseIndex()[code];
+        const codes = ((course && course.prereqs) || []).filter(
+          (p) => assignments[p] === targetId,
+        );
+        const before = togetherPairs;
+        togetherPairs = before.concat(
+          codes
+            .filter((p) => !isTogether(p, code))
+            .map((p) => ({ pre: p, dep: code })),
+        );
+        const pairs = togetherPairs;
+        const verdict = validateMove(code, targetId);
+        togetherPairs = before;
+        return { codes, pairs, verdict };
+      }
+
+      function openException(code, targetId) {
+        const { codes, verdict } = checkException(code, targetId);
+        if (!codes.length || !verdict.ok) {
+          toast(verdict.reason);
+          return;
+        }
+        retakeState = { code, targetId, exception: codes };
+        toggleRetake(true);
+      }
+
+      function addException(code, targetId) {
+        const { codes, pairs, verdict } = checkException(code, targetId);
+        if (!verdict.ok) {
+          toast(verdict.reason);
+          return;
+        }
+        togetherPairs = pairs;
+        assignments[code] = targetId;
+        if (selectedMoveCode === code) selectedMoveCode = null;
+        saveState();
+        render();
+        toast(t().exceptionDone(code, codes.join(", ")));
+      }
+
+      // Without the exception the course goes back after its prerequisite, unless it is already under way.
+      function removeException(code) {
+        const map = courseIndex();
+        togetherPairs = togetherPairs.filter((p) => p.dep !== code);
+        if (
+          (statusMap[code] || "not-taken") === "not-taken" &&
+          placementBroken(map[code], map, allTerms())
+        )
+          moveRetake(code, null, false);
+        else {
+          saveState();
+          render();
+        }
+        toast(t().exceptionRemoved(code));
       }
 
       function usableAfter(course, term, order, regularOnly) {
@@ -5220,7 +5353,8 @@
         retakeState = null;
         toggleRetake(false);
         if (!state) return;
-        if (state.grade)
+        if (state.exception) addException(state.code, state.targetId);
+        else if (state.grade)
           dropCourse(state.code, {
             grade: state.grade,
             targetId: state.targetId || null,
@@ -5238,6 +5372,26 @@
       function renderRetake() {
         if (!retakeState) return;
         const s = t();
+        if (retakeState.exception) {
+          const { code, targetId, exception } = retakeState;
+          const codes = exception.join(", ");
+          document.getElementById("retakeTitle").textContent = s.exceptionTitle(
+            code,
+            codes,
+          );
+          document.getElementById("retakeSub").textContent = s.exceptionSub(
+            code,
+            codes,
+            nameOfTerm(termById(targetId)),
+          );
+          document.getElementById("retakeCancelBtn").textContent = s.addCancel;
+          document.getElementById("retakeConfirmBtn").textContent =
+            s.retakeConfirm;
+          ["retakeOpens", "retakeWhere", "retakeDeps"].forEach((id) => {
+            document.getElementById(id).innerHTML = "";
+          });
+          return;
+        }
         const { code, grade, delay, options, targetId, keep } = retakeState;
         const termName = (id) => {
           const term = id && termById(id);
@@ -5392,6 +5546,10 @@
 
       function refuseMove(code, targetId, verdict) {
         const map = courseIndex();
+        if (verdict.prereq && checkException(code, targetId).verdict.ok) {
+          openException(code, targetId);
+          return;
+        }
         if (verdict.dependents && delayedByDrop(code, map)) {
           openRetake({ code, targetId });
           return;
@@ -5975,17 +6133,24 @@
         }
 
         const inTerm = termById(assignments[course.code]);
-        const together = togetherPairs.filter(
-          (p) =>
-            p.dep === course.code &&
-            assignments[p.pre] === assignments[course.code],
-        );
+        const together = activeTogether(course.code);
         if (together.length) {
           const tag = document.createElement("small");
           tag.className = "together-tag";
           tag.textContent = t().togetherTag(
             together.map((p) => p.pre).join(", "),
           );
+          const undo = document.createElement("button");
+          undo.type = "button";
+          undo.className = "together-remove";
+          undo.textContent = "×";
+          undo.title = t().exceptionRemove;
+          undo.setAttribute("aria-label", t().exceptionRemove);
+          undo.addEventListener("click", (e) => {
+            e.stopPropagation();
+            removeException(course.code);
+          });
+          tag.appendChild(undo);
           div.appendChild(tag);
         }
         if (!expanded && !isCourseDone(course) && inTerm) {
@@ -6048,6 +6213,26 @@
             delayBtn.addEventListener("pointerup", restoreDrag);
             delayBtn.addEventListener("pointerleave", restoreDrag);
             gradeRow.appendChild(delayBtn);
+          }
+          const exception = exceptionTerm(course, courseIndex());
+          if (exception) {
+            const excBtn = document.createElement("button");
+            const title = t().exceptionBtnTitle(exception.codes.join(", "));
+            excBtn.type = "button";
+            excBtn.className = "drop-tick delay-tick exception-tick";
+            excBtn.textContent = t().exceptionBtn;
+            excBtn.title = title;
+            excBtn.setAttribute("aria-label", title);
+            excBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              openException(course.code, exception.term.id);
+            });
+            excBtn.addEventListener("pointerdown", () => {
+              div.draggable = false;
+            });
+            excBtn.addEventListener("pointerup", restoreDrag);
+            excBtn.addEventListener("pointerleave", restoreDrag);
+            gradeRow.appendChild(excBtn);
           }
           div.appendChild(gradeRow);
         }
@@ -7831,9 +8016,9 @@
                 ),
               ),
             );
-          togetherPairs
-            .filter((p) => p.dep === c.code)
-            .forEach((p) => notes.push(R.noteTogether(p.pre)));
+          activeTogether(c.code).forEach((p) =>
+            notes.push(R.noteTogether(p.pre)),
+          );
           if (gateways.has(c.code)) notes.push(R.noteCritical);
           return {
             code: c.code,
@@ -7935,8 +8120,7 @@
               !prepExempt(map[p]) &&
               orderOf(assignments[p]) >= orderOf(loc) &&
               !(
-                orderOf(assignments[p]) === orderOf(loc) &&
-                isTogether(p, c.code)
+                activeTogether(c.code).some((x) => x.pre === p)
               ),
           );
           if (missing.length)
@@ -8666,6 +8850,12 @@ ${fonts}
       loadState();
       render();
       initCloudSync();
+      // The schedule planner (or this plan in another tab) changed the saved plan.
+      window.addEventListener("storage", (e) => {
+        if (e.key !== STORAGE_KEY || !e.newValue) return;
+        loadState();
+        render();
+      });
       fetch("../course-syllabi.json")
         .then((r) => (r.ok ? r.json() : {}))
         .then((data) => {

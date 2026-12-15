@@ -180,6 +180,9 @@
       freeText: s.freeText || "",
       pinned: s.pinned || {}, // code -> section group the student chose
       showPassed: !!s.showPassed,
+      // Registrations still to be written to My Plan, and what each one changed there.
+      planQueue: s.planQueue || [],
+      planMarks: s.planMarks || {},
       textRules: s.textRules || {
         rules: [],
         maxDays: null,
@@ -292,6 +295,9 @@
         buildMajors(index.departments || []);
         renderMajor();
         return loadTerm();
+      })
+      .then(function () {
+        syncPlan(); // a registration still waiting from the last visit
       })
       .catch(function (err) {
         console.error(err);
@@ -724,11 +730,197 @@
       " ",
     );
 
+  // ── My Plan link ───────────────────────────────────────────────────────
+  // Registering a schedule marks its courses "current" (taking now) in the
+  // student's plan grid; undoing it, or registering another schedule for the
+  // same term, puts back what the first one changed. Jobs wait in
+  // state.planQueue until the plan can be read, so a newer plan on the
+  // account is never overwritten by an old copy on this device.
+
+  var planUser; // undefined until Firebase has answered, null when signed out
+  var planBusy = false;
+  var planAgain = false; // asked to sync while a sync was running
+
+  function queuePlan(codes) {
+    var id = state.term + "|" + state.campus;
+    if (!codes.length && !state.planMarks[id]) {
+      // Nothing written yet: just forget a job that is still waiting.
+      state.planQueue = state.planQueue.filter(function (j) {
+        return j.id !== id;
+      });
+      if (!planBusy) return persist();
+    }
+    state.planQueue = state.planQueue
+      .filter(function (j) {
+        return j.id !== id;
+      })
+      .concat({ id: id, codes: codes });
+    persist();
+    syncPlan();
+    // Firebase blocked or offline: use the plan on this device, if there is one.
+    if (planUser === undefined)
+      setTimeout(function () {
+        if (planUser === undefined) syncPlan(true);
+      }, 6000);
+  }
+
+  function readPlan(slug) {
+    try {
+      return JSON.parse(localStorage.getItem(PLAN_GRID_KEYS[slug]) || "null");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** Undoes what this term's last registration changed, then marks `job.codes`. */
+  function applyPlanJob(job, slug, planOf) {
+    var old = state.planMarks[job.id];
+    delete state.planMarks[job.id];
+    if (old) {
+      var was = planOf(old.slug);
+      Object.keys(old.marked).forEach(function (c) {
+        if (was.statusMap[c] === "current") was.statusMap[c] = old.marked[c];
+      });
+      was.togetherPairs = was.togetherPairs.filter(function (p) {
+        return !old.pairs.some(function (x) {
+          return x.pre === p.pre && x.dep === p.dep;
+        });
+      });
+    }
+    if (!job.codes.length) return;
+    var plan = planOf(slug);
+    var made = { slug: slug, marked: {}, pairs: [] };
+    job.codes.forEach(function (c) {
+      var now = plan.statusMap[c] || "not-taken";
+      if (now === "not-taken") {
+        made.marked[c] = now;
+        plan.statusMap[c] = "current";
+      }
+    });
+    // Registered together with its prerequisite: the university allowed it.
+    job.codes.forEach(function (c) {
+      ((catalog[c] && catalog[c].pre) || []).forEach(function (p) {
+        if (job.codes.indexOf(p) < 0 || plan.statusMap[p] === "completed")
+          return;
+        var known = plan.togetherPairs.some(function (x) {
+          return x.pre === p && x.dep === c;
+        });
+        if (known) return;
+        made.pairs.push({ pre: p, dep: c });
+        plan.togetherPairs.push({ pre: p, dep: c });
+      });
+    });
+    state.planMarks[job.id] = made;
+  }
+
+  function syncPlan(deviceOnly) {
+    if (planBusy) {
+      planAgain = true;
+      return;
+    }
+    // The catalog says which registered courses are prerequisites of others.
+    if (!state.planQueue.length || !Object.keys(catalog).length) return;
+    if (planUser === undefined && !deviceOnly) return;
+    var user = planUser;
+    var ref = null;
+    planBusy = true;
+    (user && window.ShougPrivate
+      ? window.ShougPrivate.ready(user.uid).then(function (r) {
+          ref = r;
+          return r.get();
+        })
+      : Promise.resolve(null)
+    )
+      .then(function (snap) {
+        var remote =
+          (snap && snap.exists && snap.data().academicPlanGrids) || {};
+        var touched = {};
+        var newest = function (slug) {
+          var here = readPlan(slug),
+            there = remote[PLAN_GRID_KEYS[slug]];
+          return there && (!here || (there.updatedAt || 0) > (here.updatedAt || 0))
+            ? there
+            : here;
+        };
+        var planOf = function (slug) {
+          if (!touched[slug]) {
+            var p = JSON.parse(JSON.stringify(newest(slug) || {}));
+            p.statusMap = p.statusMap || {};
+            p.togetherPairs = p.togetherPairs || [];
+            touched[slug] = p;
+          }
+          return touched[slug];
+        };
+        var slug = accountPlan(newest);
+        var marking = state.planQueue.some(function (j) {
+          return j.codes.length;
+        });
+        if (marking && (!slug || (deviceOnly && !newest(slug)))) {
+          if (!slug)
+            toast(
+              L(
+                "Registered. Open My Plan once to choose your major, then come back here to mark these courses as taking now.",
+                "تم التسجيل. افتح خطتي مرة لاختيار تخصصك، ثم عد إلى هنا لتعليم هذه المواد كقيد الدراسة.",
+              ),
+            );
+          return;
+        }
+        var jobs = state.planQueue;
+        state.planQueue = [];
+        jobs.forEach(function (j) {
+          applyPlanJob(j, slug, planOf);
+        });
+        var upload = {};
+        Object.keys(touched).forEach(function (s) {
+          touched[s].updatedAt = Date.now();
+          upload[PLAN_GRID_KEYS[s]] = touched[s];
+          localStorage.setItem(PLAN_GRID_KEYS[s], JSON.stringify(touched[s]));
+        });
+        persist();
+        // If this fails, the plan page uploads the newer copy on its next visit.
+        if (ref && Object.keys(upload).length)
+          ref
+            .set({ academicPlanGrids: upload }, { merge: true })
+            .catch(function (e) {
+              console.warn("Plan sync failed", e);
+            });
+        toast(
+          marking
+            ? L(
+                "Registered. These courses now show as taking now in My Plan.",
+                "تم التسجيل. هذه المواد الآن قيد الدراسة في خطتي.",
+              )
+            : L(
+                "No longer registered. My Plan is updated too.",
+                "أُلغي التسجيل، وحُدّثت خطتي أيضًا.",
+              ),
+        );
+        render();
+      })
+      .catch(function (e) {
+        console.warn("Plan sync failed", e);
+        toast(
+          L(
+            "Couldn't update My Plan. It will try again next time you open this page.",
+            "تعذر تحديث خطتي. ستُعاد المحاولة عند فتح هذه الصفحة مجددًا.",
+          ),
+        );
+      })
+      .then(function () {
+        planBusy = false;
+        if (!planAgain) return;
+        planAgain = false;
+        syncPlan(deviceOnly);
+      });
+  }
+
   function loadGrades() {
     withFirebase(function (fb) {
       if (!fb || !fb.auth) return;
       fb.auth().onAuthStateChanged(function (user) {
         grades = {};
+        planUser = user || null;
+        syncPlan();
         if (!user || !window.ShougPrivate) return render();
         window.ShougPrivate.ready(user.uid)
           .then(function (ref) {
@@ -2209,6 +2401,13 @@
       }
     });
     persist();
+    queuePlan(
+      on
+        ? key.split(",").map(function (p) {
+            return p.split(":")[0];
+          })
+        : [],
+    );
   }
 
   /** Gives saves made before snapshots existed a baseline to compare to. */
@@ -3093,6 +3292,8 @@
       }
       var del = e.target.closest("[data-unsave]");
       if (del) {
+        var reg = registeredSave();
+        if (reg && reg.key === del.dataset.unsave) setRegistered(reg.key, false);
         state.saved = state.saved.filter(function (s) {
           return !(
             s.key === del.dataset.unsave &&
@@ -3611,6 +3812,19 @@
               { merge: true },
             )
             .then(function () {
+              // Friends read a copy of the classes, not the calendar itself.
+              // The calendar is already saved, so a failure here only logs.
+              if (!window.ShougFriendShare) return;
+              return window.ShougFriendShare.sync(
+                fb,
+                user.uid,
+                kept,
+                calTerm,
+              ).catch(function (err) {
+                console.warn("[friend-share]", err);
+              });
+            })
+            .then(function () {
               return { added: added, finals: finals };
             });
         });
@@ -3748,24 +3962,25 @@
     se: "shoug_academic_plan_grid_se_v1",
   };
   /** Same choice as the account header: the account's plan, else the grid they've filled in. */
-  function setupTabs() {
+  function accountPlan(read) {
     var plan = null;
     try {
       plan = localStorage.getItem("shoug-account-plan");
-      if (!PLAN_GRID_KEYS[plan]) {
-        plan = null;
-        var best = 0;
-        Object.keys(PLAN_GRID_KEYS).forEach(function (k) {
-          var saved = JSON.parse(
-            localStorage.getItem(PLAN_GRID_KEYS[k]) || "null",
-          );
-          if (saved && (saved.updatedAt || 1) > best) {
-            best = saved.updatedAt || 1;
-            plan = k;
-          }
-        });
-      }
     } catch (e) {}
+    if (PLAN_GRID_KEYS[plan]) return plan;
+    plan = null;
+    var best = 0;
+    Object.keys(PLAN_GRID_KEYS).forEach(function (k) {
+      var saved = read(k);
+      if (saved && (saved.updatedAt || 1) > best) {
+        best = saved.updatedAt || 1;
+        plan = k;
+      }
+    });
+    return plan;
+  }
+  function setupTabs() {
+    var plan = accountPlan(readPlan);
     if (plan)
       $("tab-plan").href = "/academic-plan-themes/" + plan + "/grid.html";
     withFirebase(function (fb) {

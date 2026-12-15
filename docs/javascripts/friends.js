@@ -130,16 +130,7 @@
     if (typeof d === "number") return d >= 0 && d <= 4 ? d : -1;
     return DAY_KEYS.indexOf(String(d || "").toLowerCase().slice(0, 3));
   }
-  function termLabel(id) {
-    var m = /^(\d{2})(\d)$/.exec(id || "");
-    if (!m) return id ? L("Term ", "الفصل ") + id : "";
-    var names = {
-      1: L("First semester", "الفصل الأول"),
-      2: L("Second semester", "الفصل الثاني"),
-      3: L("Summer", "الصيفي"),
-    };
-    return (names[m[2]] || L("Term ", "الفصل ") + m[2]) + " 20" + m[1];
-  }
+  var termLabel = window.ShougFriendShare.termLabel;
   function avatar(p, size) {
     p = p || {};
     var c = safeColor(p.avatarColor);
@@ -355,51 +346,22 @@
   }
 
   // ── What I share ──────────────────────────────────────────────────────────
+  // The copy friends read is built in friend-share.js, which the planner and
+  // the calendar also use to keep it current.
   function terms() {
-    var seen = {};
-    state.myClasses.forEach(function (c) {
-      if (c.termId) seen[c.termId] = true;
-    });
-    return Object.keys(seen).sort().reverse();
+    return window.ShougFriendShare.terms(state.myClasses);
   }
 
   function pickTerm() {
-    var list = terms();
-    var saved = "";
-    try {
-      saved = localStorage.getItem(TERM_KEY) || "";
-    } catch (e) {}
-    state.termId = list.indexOf(saved) > -1 ? saved : list[0] || "";
+    state.termId = window.ShougFriendShare.pickTerm(state.myClasses);
   }
 
   function classesFor(termId, withRooms) {
-    var seen = {};
-    return state.myClasses
-      .filter(function (c) {
-        return !termId || !c.termId || c.termId === termId;
-      })
-      .map(function (c) {
-        var days = (Array.isArray(c.days) ? c.days : [c.days])
-          .map(dayIndex)
-          .filter(function (d) {
-            return d > -1;
-          });
-        return {
-          title: String(c.title || "").slice(0, 60),
-          days: days,
-          start: mins(c.start) != null ? hhmm(mins(c.start)) : "",
-          end: mins(c.end) != null ? hhmm(mins(c.end)) : "",
-          room: withRooms ? String(c.location || "").slice(0, 40) : "",
-        };
-      })
-      .filter(function (c) {
-        var k = c.title + c.days.join() + c.start + c.end;
-        if (!c.title || !c.days.length || !c.start || !c.end || seen[k])
-          return false;
-        seen[k] = true;
-        return true;
-      })
-      .slice(0, 80);
+    return window.ShougFriendShare.classesFor(
+      state.myClasses,
+      termId,
+      withRooms,
+    );
   }
 
   function currentSettings() {
@@ -809,13 +771,17 @@
     return out;
   }
 
-  function gridHtml(classes, common) {
+  /** The friend's week. `free` is freeTogether()'s list, drawn in the gaps. */
+  function gridHtml(classes, common, free) {
     if (!classes || !classes.length) return "";
     var lo = 24 * 60,
       hi = 0;
     classes.forEach(function (c) {
       lo = Math.min(lo, mins(c.start));
       hi = Math.max(hi, mins(c.end));
+    });
+    free.forEach(function (g) {
+      hi = Math.max(hi, g.to);
     });
     lo = Math.min(Math.floor(lo / 60) * 60, 8 * 60);
     hi = Math.max(Math.ceil(hi / 60) * 60, 15 * 60);
@@ -831,6 +797,23 @@
     var cols = "";
     for (var d = 0; d < 5; d++) {
       var blocks = "";
+      free.forEach(function (g) {
+        if (g.day !== d) return;
+        var range = clock(g.from) + "–" + clock(g.to);
+        var label = L("Both free", "متفرغان معًا");
+        blocks +=
+          '<div class="fr-free" style="top:' +
+          ((g.from - lo) / span) * 100 +
+          "%;height:" +
+          ((g.to - g.from) / span) * 100 +
+          '%" title="' +
+          esc(label + " · " + range) +
+          '"><b>' +
+          label +
+          "</b><span>" +
+          range +
+          "</span></div>";
+      });
       classes.forEach(function (c) {
         if ((c.days || []).map(dayIndex).indexOf(d) < 0) return;
         var s = mins(c.start),
@@ -1067,15 +1050,12 @@
       if (common.length)
         out += '<p class="fr-note"><span class="fr-key"></span>' +
           L("You're both taking ", "تدرسان معًا ") + "<b>" + esc(common.join(", ")) + "</b></p>";
-      out += gridHtml(classes, common);
       var both = myCls.length ? freeTogether(myCls, classes) : [];
-      if (both.length) {
-        out += '<h4>' + L("You're both free", "أنتما متفرغان معًا") + ' <small>' +
-          L("between classes, 8 AM–6 PM", "بين المحاضرات، ٨ ص–٦ م") + "</small></h4><div class=\"fr-chips\">" +
-          both.map(function (g) {
-            return '<span class="fr-chip">' + dayName(g.day) + " " + clock(g.from) + "–" + clock(g.to) + "</span>";
-          }).join("") + "</div>";
-      } else if (!myCls.length) {
+      if (both.length)
+        out += '<p class="fr-note"><span class="fr-key free"></span>' +
+          L("You're both free", "أنتما متفرغان معًا") + "</p>";
+      out += gridHtml(classes, common, both);
+      if (!myCls.length) {
         out += '<p class="fr-note dim">' + L("Add your own classes to your calendar to see when you're both free.", "أضف محاضراتك إلى تقويمك لترى متى تكونان متفرغين معًا.") +
           ' <a href="/academics/schedule-planner/">' + L("Schedule planner →", "مخطط الجدول ←") + "</a></p>";
       }
