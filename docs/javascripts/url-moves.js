@@ -13,6 +13,20 @@ var SHOUG_URL_MOVES = {
     "/academics/computer-science/cs331/slide-breakdowns/02-protocol-layering-and-network-models/",
   "/academics/computer-science/cs331/slide-breakdowns/10-transport-layer/":
     "/academics/computer-science/cs331/slide-breakdowns/09-transport-layer/",
+  "/academics/cybersecurity/cys402/slides/chapter-1-introduction-to-software-security-and-the-secure-sdlc/":
+    "/academics/cybersecurity/cys402/slides/alis-slides/chapter-1-introduction-to-software-security-and-the-secure-sdlc/",
+  "/academics/cybersecurity/cys402/slides/chapter-2-security-requirements-engineering/":
+    "/academics/cybersecurity/cys402/slides/alis-slides/chapter-2-security-requirements-engineering/",
+  "/academics/cybersecurity/cys402/slides/chapter-3-secure-architecture-and-design/":
+    "/academics/cybersecurity/cys402/slides/alis-slides/chapter-3-secure-architecture-and-design/",
+  "/academics/cybersecurity/cys402/slides/chapter-4-secure-implementation/":
+    "/academics/cybersecurity/cys402/slides/alis-slides/chapter-4-secure-implementation/",
+  "/academics/cybersecurity/cys402/slides/chapter-5-security-testing/":
+    "/academics/cybersecurity/cys402/slides/alis-slides/chapter-5-security-testing/",
+  "/academics/cybersecurity/cys402/slides/chapter-6-secure-deployment-and-maturity-models/":
+    "/academics/cybersecurity/cys402/slides/alis-slides/chapter-6-secure-deployment-and-maturity-models/",
+  "/academics/cybersecurity/cys402/slides/chapter-7-ai-assisted-secure-development/":
+    "/academics/cybersecurity/cys402/slides/alis-slides/chapter-7-ai-assisted-secure-development/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/01-business-ethics/":
     "/academics/other-courses/ethcs303/extra-resources/mindmap/12-business-ethics/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/02-cloud-computing-privacy-and-security/":

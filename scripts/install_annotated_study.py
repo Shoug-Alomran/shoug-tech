@@ -99,6 +99,9 @@ def deck_name(folder):
     raw = re.sub(r"\s*\(Annotated Slides\)\s*$", "", raw)
     number = re.match(r"(\d+)", folder.name)
     chapter = "#" + str(int(number.group(1))) if number else folder.name
+    who = re.match(r"(\w+)['\u2019]s Chapter\s*(\d+):\s*(.+)", raw)
+    if who:  # a second instructor's version of a chapter (CYS402)
+        return f"{who.group(1)} Ch {who.group(2)}", who.group(3)
     m = re.search(r"\bChapter\s*0*(\d+(?:\.\d+)?)\b", raw, re.I)
     if m:
         chapter = "Ch " + m.group(1)

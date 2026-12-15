@@ -61,6 +61,7 @@ STATES = ('solved', 'unsolved')
 # neither an exercise nor its solution. Their folders are listed directly.
 # Keyed by the section's path under docs/academics/.
 FLAT_SECTIONS = {
+    'cybersecurity/cys402/extra-resources/handouts',
     'cybersecurity/cys403/extra-resources/handouts',
     'cybersecurity/cys403/extra-resources/project',
 }

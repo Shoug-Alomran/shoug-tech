@@ -47,6 +47,12 @@ def build():
         'exams/11-tailoring-models-methods-and-artifacts-quiz/': 'exams/04-introduction-quiz/',
     }.items():
         redirects[sec + old] = sec + new
+    # CYS402 slides were split by instructor (2026-12-15); the original decks are Dr. Ali's.
+    cys402 = '/academics/cybersecurity/cys402/slides/'
+    for deck in sorted((DOCS / cys402.lstrip('/') / 'alis-slides').glob('chapter-*/')):
+        name = deck.name
+        redirects[f'{cys402}{name}/'] = f'{cys402}alis-slides/{name}/'
+        redirects[f'{cys402}{name}/{name}.pdf'] = f'{cys402}alis-slides/{name}/{name}.pdf'
     canonicals = {}
     candidates = {}
     for pdf in sorted(DOCS.rglob('*.pdf')):

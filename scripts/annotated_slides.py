@@ -1091,7 +1091,7 @@ def replace_meta(page, title, desc, url_from, url_to):
         page = re.sub(r'(<meta\s+%s\s+content=")[^"]*(")' % re.escape(attr), lambda m: m.group(1) + value + m.group(2), page)
     page = re.sub(r'("name":\s*")[^"]*(")', lambda m: m.group(1) + title + m.group(2), page, count=1)
     page = re.sub(r'("description":\s*")[^"]*(")', lambda m: m.group(1) + desc + m.group(2), page, count=1)
-    head_end = page.index('</head>')
+    head_end = page.index('</head>' if '</head>' in page else '<body')  # some wrappers leave the optional </head> out
     return page[:head_end].replace(url_from, url_to) + page[head_end:]
 
 

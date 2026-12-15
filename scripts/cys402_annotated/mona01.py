@@ -1,0 +1,278 @@
+"""CYS402 Chapter 1 (Dr. Mona): Introduction to Software Security and the Secure SDLC.
+
+The same chapter as ch01.py in another deck. Notes follow this deck's wording and point to Dr. Ali's slide where his has
+more detail; the questions are different from ch01's, so doing both decks is extra practice and not a repeat."""
+from .common import E, Q, S, X, deck, see, short, tf, tip, trap, trick
+
+CONTENT = {
+1: S("Introduction to Software Security and the Secure SDLC", ["This is Mona's version of Chapter 1. It covers the same ideas as Ali's deck, with more everyday examples and more detail on the web-app perimeter and on each phase of the lifecycle."]),
+2: S("Agenda", ["The four questions are: what do the words mean, why is software insecure, what are we protecting, and how do we build securely?"]),
+3: S("Learning objectives", ["**Differentiate** lists five terms, not three: threat, vulnerability, exploit, risk and control. Be ready to find all five in one story."]),
+4: S("Part 1: Security fundamentals", ["Slides 5–10."]),
+5: S("What is security?", [
+    "**Policy** is the rule; **Mechanism** is what makes the rule happen. One without the other is useless: a rule nobody checks, or a lock with no reason.",
+    "The yellow sentence is a complete definition. Its three parts are enforcing policies, using mechanisms, over **data and resources**."],
+    [E("Policy: only a student can see their own grades. The login proves who you are; the **access check** makes sure the grades on the page are yours. You need both."),
+     trick("The rule survives a change of technology. Replace the password with a fingerprint and the policy is still the same.")],
+    [Q("A university changes from passwords to fingerprint login, but the rule “only the student sees their grades” stays. What changed?", "The mechanism", "The policy is the same; the way of enforcing it is new.", "The policy", "The main asset", "The threat"),
+     Q("Which of these is a mechanism?", "An access check on each page", "It enforces a rule.", "Grades must remain private", "Only staff may enter the lab", "Exams must not leak early")]),
+6: S("The CIA triad: three goals of security", [
+    "The three examples use one portal, so compare them: who **sees** the grade, who **changes** it, and whether the site **works on results day**.",
+    "**Availability** depends on time. The portal can be down in August and nobody minds; on results day it is a failure."],
+    [trick("**C** = private. **I** = correct. **A** = there when needed."),
+     trap("“Nobody can **quietly** edit a grade”: integrity also means that a change is noticed, not only prevented.")],
+    [Q("The portal crashes on results day because of heavy traffic. Which goal failed?", "Availability", "Authorized users could not get their information.", "Confidentiality", "Integrity", "Accountability"),
+     Q("A leaked file shows every student's marks, unchanged. Which goal failed?", "Confidentiality", "The data was seen, not altered.", "Availability", "Integrity goal", "Non-repudiation"),
+     short("For an online bank, give one failure of each CIA goal.", "Confidentiality: a stranger sees your balance. Integrity: an attacker changes the amount of a transfer. Availability: the app is offline and you cannot pay.")]),
+7: S("Core vocabulary: five key terms", [
+    "The left column is the attack: who (**Threat**), through what (**Vulnerability**), how (**Exploit**). The right column is your side: how bad (**Risk**) and what helps (**Control**).",
+    "Learn the sentence at the bottom by heart. It places all five words in the correct relation."],
+    [E("Malware (threat) arrives in an email and uses a special file (exploit) against an old PDF reader (vulnerability). The chance and damage are the risk. Updating the reader is the control."),
+     trap("“Threat” is not only people. The slide includes **malware** and **even a flood**.")],
+    [Q("In “a burglar opens a weak window with a crowbar technique”, what is the weak window?", "The vulnerability", "It is the weakness being used.", "The threat actor", "The exploit itself", "The risk control"),
+     Q("Which term combines probability and damage?", "Risk", "Chance × harm.", "Threat", "Exploit", "Control")],
+    [see('d01', 7, 'the same five terms with the thief story')]),
+8: S("Four common misconceptions", [
+    "All four myths lead to the same behavior: doing security once, or not at all. Each reality says that it is continuous work and mostly good habits.",
+    "**Security is static** is wrong because of the attackers: you may change nothing and still become less safe."],
+    [trick("Not perfect, not finished, not frozen, not (only) bought.")],
+    [Q("Attackers change, so our defences must change too. This answers which myth?", "Security is static", "Threats evolve.", "Security is absolute", "Security is expensive", "Security is optional")]),
+9: S("Security is about managing risk", [
+    "This slide adds something new: three kinds of **impact**. **Financial harm**, **Physical harm** and **Damage to reputation**.",
+    "Physical harm is easy to forget. When software controls **cars or medical devices**, a security bug can injure someone.",
+    "**We cannot make it zero, only lower it**: accept that some risk always remains."],
+    [E("One attack can cause all three: a hospital's systems are locked. It pays for recovery, treatment is delayed, and patients lose trust.")],
+    [Q("A hacked insulin pump gives a wrong dose. What kind of harm is this?", "Physical harm", "Software controls a medical device.", "Financial harm", "Reputation harm", "Regulatory harm"),
+     tf("Good security can bring risk down to zero.", False, "We can only lower risk, not remove it.")]),
+10: S("Types of security controls", [
+    "**By function** answers **when**: before (**Preventive**), during or after (**Detective**), afterwards (**Corrective**). Put the incident in the middle of a timeline and place each control around it.",
+    "**By nature** answers **what it is**: rules (**Administrative**), technology (**Technical**), objects and guards (**Physical**).",
+    "Give two labels for each control, one from each side."],
+    [E("A guard at the door = preventive + physical. A camera = detective + physical. An acceptable-use policy = preventive + administrative.")],
+    [Q("A security camera is best labelled as:", "Detective and physical", "It notices; it does not stop.", "Corrective and technical", "Preventive and technical", "Detective and administrative"),
+     Q("Input validation is:", "Preventive and technical", "It stops an attack, and it is software.", "Detective and technical", "Corrective and physical", "Administrative and physical")]),
+11: S("Part 2: Software security", ["Slides 12–20. The subtitle is already a definition: software that **keeps working when someone attacks it**."]),
+12: S("What is software security?", [
+    "**Functional** = what the software does. **Non-functional** = how well and how safely it does it. Security is mainly in the second group.",
+    "The last sentence separates **HOW we build** from **WHAT we build**. A login page is a feature (what). Checking each input is a way of building (how)."],
+    [X("Why “mainly”? Chapter 2 shows that some security requirements are functional, such as “authenticate each request”.")],
+    [Q("On this slide, security is given as an example of which kind of requirement?", "Non-functional", "How well and how safely the software works.", "Functional", "Purely optional", "Contractual")],
+    [see('d02', 11, 'functional and non-functional security requirements')]),
+13: S("Software security ≠ security software", [
+    "**Software security** is a property of any product. **Security software** is a product whose job is protection, such as antivirus. Swapping the two words changes the meaning completely, so read the question twice.",
+    "**bolting on** a product does not repair weak code. **Build it in; don’t bolt it on.**"],
+    [E("An antivirus program with a bug in its own code is security software without software security.")],
+    [Q("An antivirus product contains a serious coding flaw. This shows that:", "Security software can itself be insecure", "The two ideas are different.", "Antivirus is the same as software security", "Security products never contain any bugs", "Firewalls should replace all antivirus tools")]),
+14: S("The “trinity of trouble”", [
+    "**Complexity**: more code, so more places for mistakes. Nobody can keep millions of lines in their head, so errors hide between the parts.",
+    "**Connectivity**: a flaw can be reached from anywhere in the world. The burglar no longer needs to travel to your street.",
+    "**Extensibility**: each plug-in or update adds new code, and maybe new weaknesses. The product you tested is not the product the customer runs next year."],
+    [trick("Big, online, always growing."),
+     E("A phone: millions of lines of system code, always connected, and you install a new app each week.")],
+    [Q("A smart camera can be attacked from another country. Which part of the trinity explains this?", "Connectivity", "It is reachable from anywhere.", "Complexity", "Extensibility", "Confidentiality"),
+     Q("Why do plug-ins raise the risk?", "Each one adds new code and flaws", "That is extensibility.", "They make the program run offline", "They reduce the size of the program", "They remove the need for updates")]),
+15: S("Why we need secure software engineering", [
+    "Five things to prevent. Connect them to CIA: **loss or corruption of data** = integrity (and availability); **unauthorized access to data** = confidentiality; **downtime** = availability.",
+    "The other two are about control of the system: **unauthorized computation** and **escalation of privileges**."],
+    [E("Unauthorized computation: an attacker uses your server to mine cryptocurrency. No data is stolen, but strangers run code on your machine.")],
+    [Q("Attackers secretly use a company's server to mine cryptocurrency. Which problem is this?", "Unauthorized computation", "Strangers run code on our system.", "Escalation of privileges", "Corruption of the data", "Planned system downtime"),
+     Q("A normal user becomes an admin. This is:", "Escalation of privileges", "Gaining rights you should not have.", "Unauthorized computation", "Loss of stored data", "A denial of service")]),
+16: S("Making secure software", [
+    "The flawed approach is natural, because features are visible and security is not. That is why it needs a process to prevent it.",
+    "**designed in, not bolted on** is the sentence to quote."],
+    [],
+    [tf("It is best to finish all the features first and then add security.", False, "That is the flawed approach. Security should be designed in from the start.")],
+    [see('d01', 25, 'the same comparison with “penetrate and patch”')]),
+17: S("Why a course on software security?", [
+    "The first point looks like a contradiction: software **provides** much of our security and is also the **biggest source** of problems. Both are true, because the locks are software too.",
+    "**the human factor** is the only link that may be weaker than software. A perfect program still fails if somebody tells a caller the password.",
+    "The last point is the reason for this course: other courses rarely teach it."],
+    [],
+    [Q("According to the slide, what might be weaker than software in the security chain?", "The human factor", "Software is the weakest link, perhaps except for people.", "The power supply", "Network cables", "Physical door locks")]),
+18: S("Why do we keep seeing insecure software?", [
+    "**1. Security is a secondary concern**: the goal is a working function, and security loses against deadlines. Nobody praises an attack that did not happen, so it is easy to postpone.",
+    "**2. Weakness in depth**: each layer under your code can have its own hole.",
+    "**3. Lack of awareness & knowledge**: people repeat mistakes they were never taught to avoid."],
+    [trick("Won't (no priority), Can't see (too many layers), Don't know (no training)."),
+     trap("These are the three **root causes**. The trinity of trouble (slide 14) is a different list of three.")],
+    [Q("A developer writes perfect code, but an old browser library under it is flawed. Which root cause is this?", "Weakness in depth", "Any layer can hold a hole.", "Lack of awareness", "A secondary concern", "The human factor"),
+     Q("Which root cause does this course directly fix?", "Lack of awareness and knowledge", "Education is the direct remedy.", "Weakness in depth of the stack", "Security as a secondary concern", "The extensibility of the software")]),
+19: S("Developing secure software requires", [
+    "**Security-aware developers** bring the thinking; **Adequate engineering processes** make sure it happens each time.",
+    "The right side names the rest of the course: requirements, design, coding, **Assurance methods and tools**, and a lifecycle."],
+    [X("**Think like a hacker**: for each feature, ask “how would I misuse this?” before asking “does it work?”")],
+    [Q("“Think like a hacker” belongs to which of the two needs?", "Security-aware developers", "It is a way of thinking.", "Adequate processes", "Assurance methods only", "Compliance with all the laws")]),
+20: S("Who are the attackers? Threat actors", [
+    "**Human attackers** differ in skill: **Script kiddies** use ready tools, **Organized crime** is professional, **Malicious insiders** already have access. The last group is dangerous for that reason: the wall is already behind them.",
+    "**Powerful and automatic**: **Nation-states** have the most resources, and **Bots and malware** have the most scale. One plans patiently against a chosen target; the other knocks on every door without choosing.",
+    "The bottom line gives three questions about each attacker: **motive, skill and resources**."],
+    [E("A small shop should worry about bots and criminals, not about spies from another country. Knowing the attacker saves money.")],
+    [Q("Why should you identify your likely attackers?", "It decides which defences matter", "Motive, skill and resources differ.", "It lets you skip all the testing", "It proves that the attack is legal", "It removes every vulnerability"),
+     Q("Which actor uses ready-made tools with little skill, often for fun?", "Script kiddies", "Low skill, thrill or damage.", "Nation-states", "Organized crime", "Malicious insiders")]),
+21: S("Part 3: What are we securing?", ["Slides 22–30. This part has more detail than Ali's deck, so read it even if you studied his."]),
+22: S("The security perimeter", [
+    "The **border** between your assets and the outside. The examples are physical on purpose, because the idea came from buildings.",
+    "The **airport** shows that a perimeter is a place where you **check** people before they enter, not only a wall."],
+    [trick("Perimeter = the place where you ask “who are you, and what are you bringing in?”")],
+    [Q("What is the purpose of a security perimeter?", "To be the first line of defence", "It is the border between assets and outside.", "To replace all the other controls", "To store the company's passwords", "To make the network run faster")]),
+23: S("The perimeter is getting blurry", [
+    "The left side gives four causes: **Extranets and virtual private networks**, staff **working from anywhere**, **Mobile devices**, and **Web applications open to the public**.",
+    "The right side gives the result: one strong wall is **not enough**, and trust decisions become more complicated."],
+    [X("An **extranet** is a private network that also lets in chosen outsiders, such as suppliers."),
+     E("Is an employee's own phone, in a café, connected by VPN, inside or outside? The question has no simple answer. That is what “blurry” means.")],
+    [Q("Why are traditional defences no longer enough?", "The border is no longer clear", "Users, devices and apps are everywhere.", "Firewalls are no longer sold today", "Attackers have stopped using networks", "Companies now have fewer employees")]),
+24: S("The perimeter of a web application", [
+    "Inside: **Web server**, **Application server**, **Database server**. Outside: **Web browsers**, **Other applications**, **External databases**. Draw the line around what your own team can patch.",
+    "The test is **we control it** or **we do not control it**. The browser runs your page, but it belongs to the user."],
+    [trap("“Database” appears on both sides. Your own database is inside; somebody else's is outside.")],
+    [Q("Which component is inside a web application's perimeter?", "The application server", "You control it.", "The visitor's web browser", "A partner's database", "Other applications"),
+     Q("What decides whether something is inside the perimeter?", "Whether we control it", "Control, not location.", "Whether it is expensive", "Whether it is online", "Whether it is encrypted")]),
+25: S("The bottom line: trust nothing from outside", [
+    "**never trust what comes from outside the perimeter** is the rule. It applies even to friendly partners, because their system may have been hacked yesterday.",
+    "The second bullet goes further: **Even data from our own trusted database should be verified and encoded**. The database may hold text that an attacker typed last month.",
+    "So the question is not only where the data is now, but where it **came from**."],
+    [E("A user saves a comment containing a script. It sits safely in your database. When you show it to visitors without encoding, it runs in their browsers. This is stored XSS, in Chapter 4.")],
+    [Q("Why should data from our own database still be encoded before display?", "It may contain text an attacker entered", "The data originally came from outside.", "Databases change the text at random times", "Encoding makes the page load much faster", "The database is outside the perimeter")],
+    [see('d04', 17, 'stored XSS')]),
+26: S("The attack surface", [
+    "**All the possible entry points**. The perimeter is the border; the attack surface is the set of openings in it.",
+    "**a person who can be tricked by social engineering** is an entry point too. No patch exists for that one, so the answer is training and clear procedures.",
+    "**Web applications are the largest contributors**, because they are meant to be reached by everybody."],
+    [trick("Wall = perimeter. Doors, windows and the friendly receptionist = attack surface.")],
+    [Q("Which of these is an attack-surface item that is not technical?", "An employee who can be tricked", "Social engineering targets people.", "An open network port on a server", "A login form on a public site", "A public API endpoint"),
+     short("Explain the difference between the security perimeter and the attack surface with an example.", "The perimeter is the border between protected assets and the outside, such as the wall of a building. The attack surface is all the entry points an attacker could use, such as its doors and windows. For a web app: the boundary around the servers vs. the login form, search box, API and uploads.")]),
+27: S("The attack surface depends on the attacker", [
+    "**Insiders** start from a logged-in account, so they see more functions. **External attackers** usually see only the **public, unauthenticated parts**.",
+    "The definition at the bottom, **all the code an unauthenticated user can reach**, describes the outside attacker's view. It is the part to shrink first."],
+    [E("Moving a feature behind the login makes the external surface smaller, but does not change it for an insider.")],
+    [Q("A public feature is moved behind the login page. What happens?", "The surface for outsiders shrinks", "They can no longer reach that code.", "The surface for insiders vanishes", "The whole system becomes secure", "Nothing changes for any attacker")]),
+28: S("What is in the attack surface?", [
+    "Four parts in two pairs. **Paths in and out** with the **Code that guards the paths**; **Valuable data** with the **Code that guards the data**.",
+    "The guards are part of the surface too, because a mistake in the login code or the encryption code is itself a way in."],
+    [trick("**Path + guard, data + guard.**"),
+     E("Guards the path: authentication, validation, encoding. Guards the data: encryption, checksums, access auditing.")],
+    [Q("Encryption and checksums belong to which part of the attack surface?", "Code that guards the data", "They protect valuable data.", "Code that guards the paths", "The valuable data itself", "The paths in and out"),
+     Q("Why is the authentication code part of the attack surface?", "A flaw in it opens a way in", "Guards can be attacked too.", "It stores the company's logo file", "It runs only on the client", "It is written in public")]),
+29: S("Worked example: the attack surface of a web app", [
+    "Step 1 is a list with no judgment: write each place where data enters. Step 2 decides what to do with each one.",
+    "The reductions are of different strength: **Remove** is the strongest, then restrict, then **Validate**."],
+    [tip("In an exam, include the hidden ones: cookies, URL parameters and hidden fields. They show that you understand that the client is not trusted.")],
+    [short("List four entry points of a university portal and one reduction for two of them.", "Entry points: login form, course search, file upload for assignments, URL parameters, cookies, the admin page. Reductions: limit uploads by type and size; keep the admin page on the internal network; validate each parameter on the server; mark cookies HttpOnly and Secure."),
+     Q("Which reduction is the strongest for a feature nobody needs?", "Removing it completely", "What does not exist cannot be attacked.", "Validating all its input", "Writing a log entry", "Renaming its web page")]),
+30: S("Defence in depth", [
+    "Four layers with different tools: **Network**, **Host / OS**, **Application**, **Data**.",
+    "Build from the **most valuable asset** outward. You first decide what must survive, then surround it.",
+    "The goal is not an unbreakable layer. The goal is that breaking one is **not the end**."],
+    [E("A castle: moat, wall, guards, locked treasure room. Crossing the moat does not give you the gold."),
+     trap("“Defence” is British spelling and “defense” is American. Both decks mean the same thing.")],
+    [Q("Patching and hardening belong to which layer?", "Host / OS", "With least privilege.", "Network", "Data layer", "Physical"),
+     Q("Input validation belongs to which layer?", "Application", "With authentication and authorization.", "Network layer", "Host / OS", "Data layer")]),
+31: S("Part 4: The Secure SDLC", ["Slides 32–47. Security is **not a phase**; it runs through every phase. These sixteen slides follow one order, so keep asking “what is the normal work here, and what is the extra security work?”"]),
+32: S("The cost of fixing a flaw rises over time", [
+    "Three reasons, one in each card: the fix is **bigger**, it **ripples** into other work, and a **breach** adds damage no one can measure.",
+    "Keep the number: **30 to 60 times less** in design than in production. Changing a drawing takes an eraser; changing a live system takes a team and a night."],
+    [],
+    [Q("Why does a late design flaw cost so much to fix?", "The system may need re-architecting", "Everything built on it must change.", "Designers charge more in the winter", "The compiler must be bought again", "The users have to rewrite the code")],
+    [see('d01', 26, 'the chart with a number for each phase')]),
+33: S("“Shift left”: move security earlier", [
+    "The third bullet prevents a common misunderstanding: you cannot pen-test before there is code, **but** you can write security requirements and threat-model the design.",
+    "**Automate what you can**: manual checks cannot keep up with **fast delivery**. A team that releases ten times a day has no room for a two-week manual check each time."],
+    [trick("Left = early on the timeline = cheap.")],
+    [Q("Which security activity is possible before any code exists?", "Threat modeling the design", "You only need a diagram.", "Penetration testing a site", "Fuzzing the login program", "Scanning code with SAST")]),
+34: S("What is the Secure SDL?", [
+    "**SDL** = Security Development Lifecycle: the normal lifecycle **with security practices added to every stage**. Nothing is thrown away, so a team keeps its usual way of working.",
+    "**ready-made** is the advantage: other companies have already learned which practices work, so you do not start from nothing."],
+    [X("SDLC, Secure SDLC, SDL: the slides use the last two for the same idea.")],
+    [Q("The Secure SDL is best described as:", "Security practices in every stage", "A structured, ready-made approach.", "A single test before the release", "A programming language for security", "A department that approves software")]),
+35: S("Why adopt the Secure SDL?", [
+    "**Higher security**, **Lower cost**, **Regulatory compliance**. Together they are the argument for a manager.",
+    "The third card has a detail worth remembering: fines can come **even if no data is lost**. Breaking the rule is enough."],
+    [],
+    [tf("A company can be fined for ignoring security regulations even if no data was lost.", True, "Not complying is itself a violation.")]),
+36: S("Side benefits of the Secure SDL", [
+    "These are extra, not the main reason: **Ongoing training**, **More consistency**, **More trust**, **Better internal tools**.",
+    "Keep the two slides separate: main benefits are security, cost and compliance; side benefits are these four."],
+    [trick("Side benefits: **T-C-T-T**, Training, Consistency, Trust, Tools.")],
+    [Q("Which of these is listed as a side benefit of the Secure SDL?", "More consistency across teams", "The main ones are security, cost, compliance.", "Regulatory compliance with laws", "Lower cost of fixing the flaws", "Higher security of the product")]),
+37: S("The SDLC at a glance", [
+    "Read each phase as one verb. **Requirements**: list. **Architecture and design**: model. **Implementation**: code and scan. **Testing and bug fixing**: attack. **Release and maintenance**: watch.",
+    "**Security training supports every phase** sits under all five because it is not a phase itself."],
+    [],
+    [Q("Scan, fuzz and run penetration tests belong to which phase?", "Testing and bug fixing", "Phase 4.", "Architecture and design", "Release and maintenance", "Requirements listing")]),
+38: S("Phase 1: Requirements", [
+    "Each phase slide has the same shape: left is the normal work, right is the security work added to it.",
+    "**both technical and legal**: a law can be a requirement just as much as a feature.",
+    "**asset identification** comes early, because you cannot protect what you have not listed."],
+    [],
+    [Q("Which practice belongs to the requirements phase?", "Abuse cases", "With use cases and asset identification.", "Unit testing", "Fuzz testing", "Red teaming")],
+    [see('d02', 22, 'misuse and abuse cases in detail')]),
+39: S("Phase 2: Architecture and design", [
+    "**Threat modeling** finds likely attacks early. **Design review** compares the design with the requirements. The first asks “how could this be attacked?”, the second “did we forget something we promised?”.",
+    "**third-party components** appear twice: you choose them here, and you must **watch** and **patch** them afterwards."],
+    [E("You choose an open-source login library. From that day its flaws are your flaws.")],
+    [Q("What does the design review check?", "The design against the requirements", "Before coding starts.", "The source code against the compiler", "The users against the password rules", "The budget against the final price")]),
+40: S("Phase 3: Implementation", [
+    "**never store plain passwords** is the example of a secure coding rule. If the table leaks, plain ones can be used at once, on other sites too.",
+    "**SAST tools scan the code without running it**, and **Manual code reviews are still a must**, because tools do not understand the purpose of the code."],
+    [X("Passwords are stored as a salted **hash**: a one-way result that cannot be turned back into the password.")],
+    [Q("Why are manual code reviews still needed when SAST is used?", "Tools miss logic and context errors", "People understand the purpose of the code.", "SAST can only run after the release", "SAST changes the code without asking", "Reviews are much faster than the tools")]),
+41: S("Phase 4: Testing and bug fixing", [
+    "Three tests on a running application. **DAST tools** are automatic attacks, **Fuzzing** is strange input, **Penetration testing** is human experts.",
+    "**symbolic execution** explores the paths of a program with symbols in place of real values. **red-team testing** copies a real attacker's whole campaign."],
+    [trick("DAST = robot attacker. Fuzzer = monkey on the keyboard. Pen tester = professional burglar you hired.")],
+    [Q("Security experts simulating real attacks is:", "Penetration testing", "Skilled humans, not only tools.", "Regression testing", "Static code scanning", "Continuous integration"),
+     Q("Jenkins and GitHub Actions are examples of:", "Continuous integration", "They run tests automatically on each change.", "Penetration testing", "Symbolic execution", "Threat modeling diagrams")]),
+42: S("Phase 5: Release and maintenance", [
+    "The difficulty is on the left: the software now lives in **many different environments**, and some customers **stay on older versions**.",
+    "**attackers use configuration mistakes**, so **watch the whole system** and not only your code. An open storage folder needs no bug at all.",
+    "**secure update deployment**: the update itself must be protected, or attackers will use it to enter."],
+    [E("A server is installed with the default administrator password. The code has no bug, and the system is open.")],
+    [Q("Why does maintenance include repeated security checks?", "New vulnerabilities appear all the time", "Old code can become unsafe.", "The code becomes slower every month", "The licence expires after the first check", "Users forget how to open the program")]),
+43: S("Security training", [
+    "It is **not one phase**, yet it improves all of them, so the diagram on slide 37 draws it underneath.",
+    "It must tell people their **responsibilities**. General awareness is not enough: a tester and a designer need different things."],
+    [],
+    [tf("Security training is needed only for the security team.", False, "Everyone technical on the design, development and test teams should be trained.")]),
+44: S("Established secure-development methods", [
+    "Three tell you what to do (**Microsoft SDL**, **Touchpoints**, **SAFECode**) and two measure you (**SAMM and BSIMM**).",
+    "**prescriptive** means it prescribes: follow these practices."],
+    [trick("MM at the end = **M**aturity **M**odel.")],
+    [Q("Which pair are maturity models?", "SAMM and BSIMM", "They measure; the others instruct.", "SDL and SAFECode", "SAST and DAST", "SQUARE and CORAS")],
+    [see('d06', 14, 'prescriptive vs descriptive models')]),
+45: S("Getting started with secure development", [
+    "Seven steps. Steps 1–3 plan: **choose** a method, **Mind the gap**, **List practices** and prioritize.",
+    "Steps 4–7 act: **Train your team**, **Shift left**, **Automate**, and ask **outside experts** when needed.",
+    "Compare with Ali's four steps: the content is the same, divided into smaller pieces."],
+    [trick("**C-G-L-T-S-A-E**: Choose, Gap, List, Train, Shift, Automate, Experts.")],
+    [Q("What should a team do directly after choosing an SDL method?", "Compare its practice with it", "That is “mind the gap”.", "Automate every possible check", "Hire several outside experts", "Release the next version now")],
+    [see('d01', 27, 'the four-step version')]),
+46: S("Software security practices: examples", [
+    "**Building it in** is about how you make the product. **Protecting it** is about the controls inside it.",
+    "**Validating input and encoding output** is one line here and most of Chapter 4.",
+    "**Function-level access control** means checking the right for each action, not only at login."],
+    [X("**data at rest** is stored; data **in transit** is travelling over a network. Each needs its own encryption.")],
+    [Q("Encrypting data while it travels over the network protects:", "Data in transit", "Data at rest is stored data.", "Data at rest", "Data in memory", "Data in backups")]),
+47: S("Case study: Equifax, 2017", [
+    "Tell it in four steps: known flaw → patch available → not applied everywhere → weeks inside without being noticed.",
+    "The three lessons match three failures: **Know your ingredients** (they needed a full list), **Patch as maintenance** (too slow), **Monitor** (not seen)."],
+    [E("A recall: the factory warns that a certain brake part is faulty. If you have no list of the cars that contain it, you cannot repair them in time."),
+     tip("Use Equifax whenever a question asks for an example about maintenance, SBOM, patching or monitoring.")],
+    [Q("Which lesson does an SBOM address in the Equifax case?", "Know your ingredients", "It lists the components in each app.", "Monitor for intruders", "Train all employees", "Encrypt the backups"),
+     Q("About how many people were affected by the Equifax breach?", "147 million", "With a cost well over $1 billion.", "14.7 million", "47 thousand", "500 million")]),
+48: S("Common mistakes students make", [
+    "Two boxes are only in this deck: **Perimeter vs attack surface** (border vs entry points) and **Trusting data from our own database** (verify and encode it anyway).",
+    "**Risk is chance times harm**: do not write “risk” when you mean “threat”."]),
+49: S("Six things to remember", [
+    "The six lines follow the chapter: define, goals, words, edges, trust, lifecycle.",
+    "Line 5, **Trust nothing from outside**, is the one that Chapters 3 and 4 use most."]),
+50: S("Chapter glossary", [
+    "The columns divide the words by topic: **Security terms** describe any system, **Software and SDL terms** are specific to building software.",
+    "**SAST / DAST** in six words: **scan code / attack running app**. The S can remind you of “still” and the D of “doing something”."],
+    [],
+    [Q("Which description matches DAST?", "Attack the running app", "SAST scans the code.", "Scan all the source code", "List all components", "Review the diagrams")]),
+51: S("Up next: Chapter 2", ["Chapter 2 continues with writing security requirements that can be tested. So far Chapter 2 onward is in Ali's decks."]),
+}
+
+DECK, ANN = deck('m01', 'Introduction to Software Security and the Secure SDLC', "Mona's Chapter 1",
+    "Mona's version of Chapter 1: policy and mechanism, the CIA triad, risk and controls, why software is insecure, the web-app perimeter, "
+    'the four parts of the attack surface, defence in depth, and the normal and security work in each SDLC phase.', CONTENT)
