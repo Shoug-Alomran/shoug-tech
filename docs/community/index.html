@@ -402,6 +402,36 @@
       }
 
       /* Browse tab */
+      .hide-me {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        max-width: 640px;
+        margin-bottom: 24px;
+        cursor: pointer;
+      }
+      .hide-me input {
+        width: 18px;
+        height: 18px;
+        margin: 1px 0 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        accent-color: #8423a8;
+      }
+      .hide-me-title {
+        display: block;
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .hide-me-hint {
+        display: block;
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 0.72rem;
+        line-height: 1.6;
+      }
+
       .browse-search-wrap {
         margin-bottom: 24px;
       }
@@ -1695,6 +1725,12 @@
         var STR = {
           en: {
             loadingUsers: "Loading users…",
+            hideMe: "Hide me from the community",
+            hideMeOff:
+              "Other students can see your name here and open your profile.",
+            hideMeOn:
+              "You're hidden: other students can't find you here, on the leaderboard or in friend search, or open your profile. Comments you post still show your name.",
+            hideMeFailed: "Couldn't save that. Please try again.",
             searchPlaceholder: "Search by username or name…",
             noUsersMatch: "No users match that search.",
             noOtherUsers: "No other users yet.",
@@ -1757,6 +1793,11 @@
           },
           ar: {
             loadingUsers: "جار تحميل المستخدمين…",
+            hideMe: "إخفائي من المجتمع",
+            hideMeOff: "يمكن للطلاب الآخرين رؤية اسمك هنا وفتح ملفك الشخصي.",
+            hideMeOn:
+              "أنت مخفي: لا يمكن للطلاب الآخرين العثور عليك هنا أو في لوحة الصدارة أو في البحث عن الأصدقاء، ولا فتح ملفك الشخصي. التعليقات التي تنشرها ستظل تعرض اسمك.",
+            hideMeFailed: "تعذر الحفظ. حاول مرة أخرى.",
             searchPlaceholder: "البحث بالاسم أو اسم المستخدم…",
             noUsersMatch: "لا يوجد مستخدمون يطابقون هذا البحث.",
             noOtherUsers: "لا يوجد مستخدمون آخرون حتى الآن.",
@@ -2021,6 +2062,46 @@
           );
         }
 
+        // Same setting as "Private account" in Edit Profile.
+        function hideMeHtml() {
+          var on = !!currentProfile && currentProfile.privateAccount === true;
+          return (
+            '<label class="hide-me"><input type="checkbox" id="hide-me"' +
+            (on ? " checked" : "") +
+            '><span><span class="hide-me-title">' +
+            escHtml(L().hideMe) +
+            '</span><span class="hide-me-hint" id="hide-me-hint" role="status">' +
+            escHtml(on ? L().hideMeOn : L().hideMeOff) +
+            "</span></span></label>"
+          );
+        }
+
+        function saveHideMe(box) {
+          var on = box.checked;
+          var hint = document.getElementById("hide-me-hint");
+          box.disabled = true;
+          currentProfile.privateAccount = on; // so a re-render while saving agrees
+          firebase
+            .firestore()
+            .collection("users")
+            .doc(currentUser.uid)
+            .update({
+              privateAccount: on,
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            })
+            .then(function () {
+              hint.textContent = on ? L().hideMeOn : L().hideMeOff;
+            })
+            .catch(function () {
+              currentProfile.privateAccount = !on;
+              box.checked = !on;
+              hint.textContent = L().hideMeFailed;
+            })
+            .then(function () {
+              box.disabled = false;
+            });
+        }
+
         function loadBrowse() {
           if (loaded.browse) return;
           var panel = document.getElementById("tab-browse");
@@ -2064,6 +2145,7 @@
           });
 
           var html =
+            hideMeHtml() +
             '<div class="browse-search-wrap"><input class="browse-search" id="browse-q" placeholder="' +
             escHtml(L().searchPlaceholder) +
             '" value="' +
@@ -2109,6 +2191,11 @@
               "</div>";
           }
           panel.innerHTML = html;
+          document
+            .getElementById("hide-me")
+            .addEventListener("change", function () {
+              saveHideMe(this);
+            });
           var inp = document.getElementById("browse-q");
           if (inp) {
             inp.addEventListener("input", function () {
