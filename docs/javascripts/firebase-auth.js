@@ -376,6 +376,7 @@
       // site header's button rules, which otherwise restyle Sign Out.
       ".shoug-user-dropdown :is(.shoug-notif-hdr,.shoug-notif-empty,.shoug-notif-text,.shoug-notif-text strong,.shoug-notif-preview,.shoug-notif-time,.shoug-drop-email,.shoug-drop-link){font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:800;line-height:1.4;letter-spacing:.06em;text-transform:none}",
       ".shoug-user-dropdown .shoug-drop-link{padding:10px 14px}",
+      ".shoug-user-dropdown .shoug-drop-group{border-top:1px solid rgba(128,128,128,.28)}",
       ".shoug-drop-link:hover{background:rgba(184,41,234,.1);color:#b829ea}",
       ".shoug-drop-link.red:hover{background:rgba(255,42,75,.1);color:#ff2a4b}",
       /* notification badge */
@@ -1807,17 +1808,21 @@
         '  <div class="shoug-drop-email" id="shoug-drop-email">' +
           escHtml(user.email || "") +
           "</div>",
+        // Same pages and order as the tabs in account-nav.js: keep in sync.
         '  <a class="shoug-drop-link" href="/community/profile/?u=' +
           encodeURIComponent(user.uid) +
           '">My Profile</a>',
-        '  <a class="shoug-drop-link" href="/account/calendar/">Calendar</a>',
-        '  <a class="shoug-drop-link" href="/account/transcript/">Transcript</a>',
-        '  <a class="shoug-drop-link" href="' +
+        '  <a class="shoug-drop-link shoug-drop-group" href="' +
           planGridHref() +
-          '">Academic Plan</a>',
-        '  <a class="shoug-drop-link" href="/bookmarks/">Bookmarks</a>',
-        '  <a class="shoug-drop-link" href="/account/">My Progress</a>',
-        '  <a class="shoug-drop-link" href="/community/">Community</a>',
+          '">My Plan</a>',
+        '  <a class="shoug-drop-link" href="/academics/schedule-planner/">Schedule Planner</a>',
+        '  <a class="shoug-drop-link" href="/account/calendar/">Calendar</a>',
+        '  <a class="shoug-drop-link shoug-drop-group" href="/account/">My Progress</a>',
+        '  <a class="shoug-drop-link" href="/account/transcript/">My Transcript</a>',
+        '  <a class="shoug-drop-link" href="/account/analytics/">Study Analytics</a>',
+        '  <a class="shoug-drop-link shoug-drop-group" href="/community/">Community</a>',
+        '  <a class="shoug-drop-link" href="/community/friends/">Friends</a>',
+        '  <a class="shoug-drop-link shoug-drop-group" href="/bookmarks/">Bookmarks</a>',
         '  <button class="shoug-drop-link red" id="shoug-signout">Sign Out</button>',
         "</div>",
       ].join("");
@@ -4517,7 +4522,7 @@
       // (account menu, mobile nav/directory toggles) must never be hijacked
       // by the tour — a click here should just do its normal job.
       var tourExcludedSelector =
-        "#shoug-fb-user, .shoug-user-dropdown, .shoug-auth-btn, .shoug-header-menu-btn, .shoug-directory-btn";
+        "#shoug-fb-user, .sn, .shoug-user-dropdown, .shoug-auth-btn, .shoug-header-menu-btn, .shoug-directory-btn";
 
       function onPointerOver(event) {
         if (

@@ -9,7 +9,7 @@ const group = (folder, label, labelAr, breakdown, rows) => ({
   })),
 });
 export const GROUPS = [
-  group("network-security-and-privacy", "Network security and privacy", "أمن الشبكات والخصوصية", "07-network-security-and-privacy", [
+  group("network-security-and-privacy", "Chapter 6 · Network security and privacy", "الفصل 6 · أمن الشبكات والخصوصية", "07-network-security-and-privacy", [
     ["network-security-and-privacy-part-1", "01-network-security-and-privacy-part-1", 352, "Network Security and Privacy — Part 1", "أمن الشبكات والخصوصية — الجزء 1", "Why security breaches happen and how to secure network systems.", "أسباب الاختراقات الأمنية وكيفية تأمين أنظمة الشبكات."],
     ["network-attack-types", "02-types-of-network-attacks", 1563, "Types of Network Attacks", "أنواع هجمات الشبكات", "Unstructured and structured attacks, password and exploit attacks, spoofing, denial of service and backdoors.", "الهجمات المنظمة وغير المنظمة، وهجمات كلمات المرور والاستغلال، والانتحال، وحجب الخدمة، والأبواب الخلفية."],
     ["network-countermeasures", "03-countermeasures", 264, "Countermeasures", "الإجراءات المضادة", "Countermeasures against backdoors and unauthorized remote connections.", "الإجراءات المضادة للأبواب الخلفية والاتصالات البعيدة غير المصرح بها."],
@@ -19,7 +19,7 @@ export const GROUPS = [
     ["network-cyber-piracy", "07-cyber-piracy", 175, "Cyber-piracy", "القرصنة السيبرانية", "Software piracy and the unauthorized copying of proprietary work.", "قرصنة البرمجيات والنسخ غير المصرح به للأعمال المملوكة."],
     ["network-security-culture", "08-recommendations-for-a-security-culture", 782, "Recommendations for a Security Culture", "توصيات لبناء ثقافة أمنية", "Passwords, security software, smart cards, biometrics, ethical behaviour and resources.", "كلمات المرور وبرامج الحماية والبطاقات الذكية والقياسات الحيوية والسلوك الأخلاقي والموارد."],
   ]),
-  group("network-security-and-privacy-in-the-cloud", "Cloud computing", "الحوسبة السحابية", "08-network-security-and-privacy-in-the-cloud", [
+  group("network-security-and-privacy-in-the-cloud", "Chapter 7-2 · Cloud computing", "الفصل 7-2 · الحوسبة السحابية", "08-network-security-and-privacy-in-the-cloud", [
     ["cloud-computing-part-1", "01-cloud-computing-part-1", 258, "Cloud Computing — Part 1", "الحوسبة السحابية — الجزء 1", "What cloud computing is and its service models.", "مفهوم الحوسبة السحابية ونماذج خدماتها."],
     ["cloud-six-facts", "02-six-facts-about-cloud-computing", 277, "Six Facts About Cloud Computing", "ست حقائق عن الحوسبة السحابية", "Six facts about the cloud computing industry.", "ست حقائق عن قطاع الحوسبة السحابية."],
     ["cloud-advantages", "03-advantages-of-the-cloud", 558, "Advantages of the Cloud", "مزايا السحابة", "The advantages of cloud computing, from lower cost to automatic updates.", "مزايا الحوسبة السحابية من خفض التكلفة إلى التحديثات التلقائية."],
@@ -33,7 +33,7 @@ export const GROUPS = [
     ["cloud-legal-issues", "11-legal-issues-in-the-cloud", 449, "Legal Issues in the Cloud", "القضايا القانونية في السحابة", "Where data is stored and who is responsible for it.", "مكان تخزين البيانات ومن المسؤول عنها."],
     ["cloud-social-issues", "12-social-issues-in-the-cloud", 151, "Social Issues in the Cloud", "القضايا الاجتماعية في السحابة", "The social costs that come with the benefits of cloud computing.", "التكاليف الاجتماعية المصاحبة لفوائد الحوسبة السحابية."],
   ]),
-  group("social-media", "Social media", "وسائل التواصل الاجتماعي", "10-social-media-ethical-legal-and-security-issues", [
+  group("social-media", "Chapter 8 · Social media", "الفصل 8 · وسائل التواصل الاجتماعي", "10-social-media-ethical-legal-and-security-issues", [
     ["social-media-facebook-marketing", "01-facebook-for-digital-marketing", 353, "Facebook for Digital Marketing", "فيسبوك للتسويق الرقمي", "How Facebook is used for digital marketing: business pages, promoted posts and Facebook Exchange.", "استخدام فيسبوك في التسويق الرقمي: صفحات الأعمال والمنشورات المروّجة وFacebook Exchange."],
     ["social-media-benefits", "02-benefits-of-social-media", 399, "Benefits of Social Media", "فوائد وسائل التواصل الاجتماعي", "The benefits of promoting a brand on social media.", "فوائد الترويج للعلامة التجارية عبر وسائل التواصل الاجتماعي."],
     ["social-media-drawbacks", "03-drawbacks-of-social-media", 208, "Drawbacks of Social Media", "عيوب وسائل التواصل الاجتماعي", "The drawbacks of promoting a brand on social media.", "عيوب الترويج للعلامة التجارية عبر وسائل التواصل الاجتماعي."],
@@ -41,3 +41,13 @@ export const GROUPS = [
   ]),
 ];
 export const LESSONS = GROUPS.flatMap((g) => g.lessons);
+
+// Chapter numbers (from the course's Slides page) for the sections that already
+// existed. Their page source is elsewhere, so the headings are renamed on the way out.
+export const CHAPTERS = {
+  "Ethical theories": ["Chapters 1–2", "الفصلان 1–2"],
+  "Professional practice": ["Chapter 3", "الفصل 3"],
+  "Social engineering": ["Chapter 9", "الفصل 9"],
+  "Intellectual property": ["Chapter 10", "الفصل 10"],
+  "Cyber law": ["Chapter 11", "الفصل 11"],
+};

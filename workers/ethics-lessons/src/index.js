@@ -5,7 +5,7 @@
 // paid page using the visitor's own request; only if that Worker returns the real
 // page (not the access gate) is it adapted into a new lesson. The videos are
 // served by shoug-course-access from the private bucket.
-import { GROUPS, LESSONS } from "./lessons.js";
+import { CHAPTERS, GROUPS, LESSONS } from "./lessons.js";
 
 export const COURSE = "/academics/other-courses/ethcs303/";
 export const SLIDES = COURSE + "video-explanations/slides/";
@@ -37,6 +37,17 @@ function addSidebar(html, active) {
     (m) => items + m,
   );
 }
+function numberHeadings(html) {
+  return html.replace(/<h3\b[^>]*class="video-group-label"[^>]*>[^<]*/g, (heading) => {
+    const name = /data-en-text="([^"]*)"/.exec(heading)?.[1];
+    const chapter = Object.hasOwn(CHAPTERS, name) ? CHAPTERS[name] : null;
+    if (!chapter) return heading;
+    return heading
+      .replace(/data-en-text="/, `$&${chapter[0]} · `)
+      .replace(/data-ar-text="/, `$&${chapter[1]} · `)
+      .replace(/>\s*/, `>${chapter[0]} · `);
+  });
+}
 export function indexPage(html) {
   const start = html.indexOf('id="section-video-explanations"');
   const end = html.indexOf("</section>", start);
@@ -44,7 +55,7 @@ export function indexPage(html) {
   const next = html.indexOf(`href="${NEXT}"`, start);
   const at = next > 0 && next < end ? html.lastIndexOf('<div class="video-group">', next) : -1;
   const where = at > start ? at : end;
-  return addSidebar(html.slice(0, where) + groupsHtml() + html.slice(where));
+  return addSidebar(numberHeadings(html.slice(0, where)) + groupsHtml() + numberHeadings(html.slice(where)));
 }
 
 const thumb = (dir, label) =>

@@ -8,7 +8,7 @@ import { handle as course } from "../../course-access/src/index.js";
 const item = (slug, active = "") => `<li class="tree-item tree-viewer${active && " file-active"}"><a class="tree-file" href="${SLIDES}${slug}/">${active && '<span class="status-dot"></span>'}${slug}</a></li>`;
 const shell = (main, active) => `<html><head><title>SHOUG.TECH | ETHCS303 Phishing</title><link rel="canonical" href="https://shoug-tech.com${SLIDES}phishing/"></head><body><ul>${item("professional-ethics-part-3")}${item("social-engineering")}${item("phishing", active)}</ul><main>${main}<footer class="shoug-site-footer"></footer></main></body></html>`;
 const PAID = {
-  [SLIDES]: shell(`<section id="section-video-explanations"><div class="video-group">OLD-THEORIES</div><div class="video-group"><a class="video-card" href="${SLIDES}social-engineering/">OLD-SE</a></div></section>`),
+  [SLIDES]: shell(`<section id="section-video-explanations"><div class="video-group"><h3 class="video-group-label" data-en-text="Ethical theories" data-ar-text="النظريات">\n Ethical theories<span>11 videos</span></h3>OLD-THEORIES</div><div class="video-group"><a class="video-card" href="${SLIDES}social-engineering/">OLD-SE</a></div></section>`),
   [SLIDES + "phishing/"]: shell(`<span class="current">Phishing</span><section id="section-video-explanations"><video src="OLD-PHISHING.mp4"></video><section>x</section></section>`, "y"),
 };
 const gate = readFileSync(new URL("../../course-access/src/gate.html", import.meta.url), "utf8");
@@ -61,4 +61,9 @@ test("other pages pass straight through, and a missing slash redirects", async (
   assert.equal(await (await get(SLIDES + "phishing/", "buyer")).text(), PAID[SLIDES + "phishing/"]);
   assert.equal((await get(SLIDES + "network-unknown/", "buyer")).status, 404);
   assert.equal((await get(SLIDES + LESSONS[0].slug, "buyer")).status, 301);
+});
+test("every section heading carries its chapter number once", async () => {
+  const body = await (await get(SLIDES, "buyer")).text();
+  assert.ok(body.includes('data-en-text="Chapters 1–2 · Ethical theories" data-ar-text="الفصلان 1–2 · النظريات">Chapters 1–2 · Ethical theories<span>'));
+  for (const label of ["Chapter 6 · Network", "Chapter 7-2 · Cloud", "Chapter 8 · Social"]) assert.equal(body.split(">" + label).length, 2);
 });

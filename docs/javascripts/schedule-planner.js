@@ -3979,21 +3979,6 @@
     });
     return plan;
   }
-  function setupTabs() {
-    var plan = accountPlan(readPlan);
-    if (plan)
-      $("tab-plan").href = "/academic-plan-themes/" + plan + "/grid.html";
-    withFirebase(function (fb) {
-      if (!fb || !fb.auth) return;
-      fb.auth().onAuthStateChanged(function (user) {
-        var tab = $("tab-profile");
-        tab.hidden = !user;
-        if (user)
-          tab.href = "/community/profile/?u=" + encodeURIComponent(user.uid);
-      });
-    });
-  }
-
   /** Static text: data-ar (text), data-ar-placeholder, data-ar-aria. English is kept in data-en*. */
   function translateStatic() {
     var ar = isAr();
@@ -4174,7 +4159,6 @@
         setLanguage(e.newValue);
     });
     bind();
-    setupTabs();
     $("free-text").value = state.freeText;
     syncControls();
     boot();
