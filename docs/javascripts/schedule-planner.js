@@ -373,6 +373,26 @@
         state.picked = state.picked.filter(function (c) {
           return byCourse[c];
         });
+        // Pins are kept per course, not per term or campus. A pin to a
+        // section this timetable doesn't have would hide every real section
+        // ("no sections"), so drop it.
+        var stale = Object.keys(state.pinned).filter(function (c) {
+          return byCourse[c] && !byCourse[c][state.pinned[c]];
+        });
+        stale.forEach(function (c) {
+          delete state.pinned[c];
+        });
+        if (stale.length)
+          toast(
+            L(
+              "Pinned section of " +
+                stale.join(", ") +
+                " isn't offered here, so any section can be used",
+              "الشعبة المثبتة لـ " +
+                stale.join("، ") +
+                " غير مطروحة هنا، لذا يمكن اختيار أي شعبة",
+            ),
+          );
         persist();
         syncControls();
         renderList();
@@ -478,7 +498,7 @@
         }),
       };
       all.push(opt);
-      if (state.pinned[code]) {
+      if (state.pinned[code] && groups[state.pinned[code]]) {
         if (state.pinned[code] === g) opt.ok = true;
         return;
       }
