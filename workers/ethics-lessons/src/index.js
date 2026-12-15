@@ -48,6 +48,30 @@ function numberHeadings(html) {
       .replace(/>\s*/, `>${chapter[0]} · `);
   });
 }
+export function duration(seconds) {
+  const minutes = Math.ceil(seconds / 60), h = Math.floor(minutes / 60), m = minutes % 60;
+  return {
+    en: [h && `${h} hr`, m && `${m} min`].filter(Boolean).join(" "),
+    ar: [h && `${h} س`, m && `${m} د`].filter(Boolean).join(" "),
+  };
+}
+// Chapter totals come from the runtimes on the cards, so they can't go stale.
+// Arabic mode replaces the whole heading with data-ar-text, so it goes there too.
+function addTotals(html) {
+  return html
+    .split(/(?=<div\b[^>]*class="video-group")/)
+    .map((part) => {
+      const times = [...part.matchAll(/class="video-card-duration"[^>]*>\s*([\d:]+)\s*</g)].map((m) =>
+        m[1].split(":").reduce((sum, n) => sum * 60 + Number(n), 0),
+      );
+      if (!times.length || !part.includes("video-group-count")) return part;
+      const total = duration(times.reduce((a, b) => a + b, 0));
+      return part
+        .replace(/(class="video-group-label"[^>]*data-ar-text="[^"]*)"/, `$1 · الفيديوهات: ${times.length} · المدة: ${total.ar}"`)
+        .replace(/(class="video-group-count"[^>]*>[^<]*?)\s*</, `$1 · <strong style="color:var(--text-secondary, inherit)">${total.en} total</strong><`);
+    })
+    .join("");
+}
 export function indexPage(html) {
   const start = html.indexOf('id="section-video-explanations"');
   const end = html.indexOf("</section>", start);
@@ -55,7 +79,7 @@ export function indexPage(html) {
   const next = html.indexOf(`href="${NEXT}"`, start);
   const at = next > 0 && next < end ? html.lastIndexOf('<div class="video-group">', next) : -1;
   const where = at > start ? at : end;
-  return addSidebar(numberHeadings(html.slice(0, where)) + groupsHtml() + numberHeadings(html.slice(where)));
+  return addSidebar(addTotals(numberHeadings(html.slice(0, where)) + groupsHtml() + numberHeadings(html.slice(where))));
 }
 
 const thumb = (dir, label) =>
