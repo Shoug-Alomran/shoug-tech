@@ -132,7 +132,10 @@
   // ------------------------------------------------------------ courses --
   function coursesTab(host) {
     host.appendChild(panel(t("الكورسات", "Courses"), t("كل كورس له مدرّسين وفصول ودروس. «ethics» يربط الكورس بطلاب الأخلاقيات اللي اعتمدت تحويلاتهم.", "Each course has instructors, chapters and lessons. The id “ethics” ties a course to approved Ethics buyers."), el("div", { class: "ip-list" }, [
-      el("div", {}, el("button", { type: "button", class: "ip-btn ip-btn-primary", onclick: function () { editCourse(null); } }, [icon("plus"), t("كورس جديد", "New course")])),
+      el("div", { class: "ip-ch-actions" }, [
+        el("button", { type: "button", class: "ip-btn ip-btn-primary", onclick: function () { editCourse(null); } }, [icon("plus"), t("كورس جديد", "New course")]),
+        el("button", { type: "button", class: "ip-btn", onclick: importEthics }, [icon("upload"), t("استيراد دروس الأخلاقيات", "Import Ethics lessons")]),
+      ]),
       table([t("المعرّف", "Id"), t("الكورس", "Course"), t("المدرّسين", "Instructors"), t("الحالة", "Status"), ""], S.courses.map(function (c) {
         var teachers = S.instructors.filter(function (i) { return (i.courses || []).indexOf(c.id) >= 0; }).map(function (i) { return instructorName(i.id); });
         return el("tr", {}, [
@@ -147,6 +150,48 @@
         ]);
       })),
     ])));
+  }
+  // Writes every ETHCS303 recording into teachCourses/ethics in slide order
+  // (laid out by scripts/build_ethics_learn_course.py; the videos were put at
+  // their teach/ keys by scripts/copy_ethics_learn_videos.py). Importing again
+  // overwrites the same chapters and lessons and touches nothing else.
+  function importEthics() {
+    fetch("/admin/instructors/ethics-course.json", { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("ethics-course.json: " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var ready = data.lessons.filter(function (l) { return l.video; });
+        return T.confirm(
+          t("استيراد دروس الأخلاقيات؟", "Import the Ethics lessons?"),
+          t(data.chapters.length + " فصل وفاصل، و" + ready.length + " درس فيديو بترتيب الشرائح. إذا استوردتها قبل تنكتب فوقها، وما يتغيّر شي ثاني.", data.chapters.length + " chapters and dividers and " + ready.length + " video lessons, in slide order. Importing again overwrites the same ones; nothing else changes."),
+          t("استيراد", "Import")
+        ).then(function (ok) {
+          if (!ok) return;
+          var base = db.collection("teachCourses").doc(data.course);
+          var writes = data.chapters.map(function (c) {
+            return [base.collection("chapters").doc(c.id), { title: c.title, order: c.order, kind: c.kind, hidden: false, description: "", updatedAt: ST() }];
+          }).concat(ready.map(function (l) {
+            return [base.collection("lessons").doc(l.id), { chapterId: l.chapterId, title: l.title, order: l.order, hidden: false, description: l.description || "", video: l.video, thumb: l.thumb || "", updatedAt: ST() }];
+          }));
+          var chain = Promise.resolve();
+          for (var i = 0; i < writes.length; i += 20) {
+            (function (part) {
+              chain = chain.then(function () {
+                var batch = db.batch();
+                part.forEach(function (w) { batch.set(w[0], w[1]); });
+                return batch.commit();
+              });
+            })(writes.slice(i, i + 20));
+          }
+          return chain.then(function () {
+            T.toast(t("تم استيراد " + ready.length + " درس. افتح /learn/?c=ethics", "Imported " + ready.length + " lessons. Open /learn/?c=ethics"));
+            return refresh();
+          });
+        });
+      })
+      .catch(T.fail);
   }
   function editCourse(c) {
     var id = el("input", { class: "ip-input ip-num", value: c ? c.id : "", disabled: !!c, placeholder: "psy101", dir: "ltr", maxlength: 40 });

@@ -94,6 +94,7 @@
         var visible = {};
         D.chapters.forEach(function (c) { visible[c.id] = true; });
         D.lessons = r[1].filter(function (l) { return visible[l.chapterId]; }).sort(byOrder);
+        current = D.lessons.filter(function (l) { return l.id === params.get("l"); })[0] || null;
         if (access.watch) return loadMemberData();
       })
       .then(render)
@@ -198,66 +199,125 @@
   }
 
   // -------------------------------------------------------------- render --
+  // Two screens: the course home (continue banner, mock exam card, chapter
+  // timeline, and the side tabs: journey, quizzes, favourites, weak points,
+  // dates) and the lesson screen (outline beside the player).
+  var tab = params.get("tab") || "journey";
+  var query = "";
+  var expandAll = false;
+  var openChapters = {};
+  function cramKey() {
+    return "lp-cram-" + courseId;
+  }
+  function cramIds() {
+    return (course && course.cramLessons) || [];
+  }
+  function cramOn() {
+    try {
+      return localStorage.getItem(cramKey()) === "1" && cramIds().length > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+  function isCram(l) {
+    return cramIds().indexOf(l.id) >= 0;
+  }
+  function info(id) {
+    return (P && P.lessons && P.lessons[id]) || {};
+  }
+  function seen(id) {
+    return !!info(id).done;
+  }
+  function isFav(id) {
+    return !!info(id).fav;
+  }
+  function chapterList() {
+    return D.chapters.filter(function (c) { return c.kind !== "divider"; });
+  }
+  function lessonsOf(chId) {
+    return D.lessons.filter(function (l) { return l.chapterId === chId && (!cramOn() || isCram(l)); });
+  }
+  function secondsOf(list) {
+    return list.reduce(function (s, l) { return s + ((l.video && l.video.duration) || 0); }, 0);
+  }
+  function mins(sec) {
+    var m = Math.ceil(sec / 60);
+    if (m < 60) return t(m + " دقيقة", m + " min");
+    var h = Math.floor(m / 60), r = m % 60;
+    return t(h + " س" + (r ? " " + r + " د" : ""), h + " hr" + (r ? " " + r + " min" : ""));
+  }
+  function shortMin(sec) {
+    var m = Math.ceil(sec / 60);
+    return t(m + "د", m + "m");
+  }
+  function quizzesOf(chId) {
+    return D.quizzes.filter(function (q) { return q.kind === "quiz" && q.lessonId === chId; });
+  }
+  function chapterNumber(ch) {
+    return chapterList().indexOf(ch) + 1;
+  }
+  function pctDone(list) {
+    return list.length ? Math.round((list.filter(function (l) { return seen(l.id); }).length / list.length) * 100) : 0;
+  }
+  function go(lesson) {
+    flush();
+    current = lesson;
+    var q = "?c=" + encodeURIComponent(courseId) + (lesson ? "&l=" + encodeURIComponent(lesson.id) : tab !== "journey" ? "&tab=" + tab : "");
+    history.pushState(null, "", q);
+    render();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("popstate", function () {
+    if (!course) return;
+    var p = new URLSearchParams(location.search);
+    flush();
+    current = D.lessons.filter(function (l) { return l.id === p.get("l"); })[0] || null;
+    tab = p.get("tab") || "journey";
+    render();
+  });
+  function ring(pct, size) {
+    var r = 15.5,
+      c = 2 * Math.PI * r;
+    var svg =
+      '<svg viewBox="0 0 36 36" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="18" cy="18" r="' + r +
+      '" fill="none" stroke="var(--ip-line-2)" stroke-width="3"/><circle cx="18" cy="18" r="' + r +
+      '" fill="none" stroke="var(--ip-accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (c * pct) / 100 + " " + c +
+      '" transform="rotate(-90 18 18)"/></svg>';
+    return el("span", { class: "lp-ring", style: "width:" + size + "px;height:" + size + "px" }, [el("span", { html: svg }), el("b", { class: "ip-num", text: pct + "%" })]);
+  }
+  // The lesson opened most recently; once it is finished, the next unfinished one.
+  function resumeLesson() {
+    var best = null,
+      at = 0;
+    D.lessons.forEach(function (l) {
+      var x = info(l.id);
+      if (x.lastAt && x.lastAt > at) {
+        at = x.lastAt;
+        best = l;
+      }
+    });
+    if (best && seen(best.id)) {
+      var i = D.lessons.indexOf(best);
+      best = D.lessons.slice(i + 1).filter(function (l) { return !seen(l.id); })[0] || best;
+    }
+    return best || D.lessons.filter(function (l) { return !seen(l.id); })[0] || D.lessons[0] || null;
+  }
+
   function render() {
     flush();
-    var outline = el("aside", { class: "lp-outline", id: "lp-outline" });
+    var side = el("aside", { class: "lp-side", id: "lp-outline" });
     var main = el("main", { class: "lp-main" });
-    T.clear(root).appendChild(el("div", { class: "lp-app" }, [outline, el("div", { style: "min-width:0" }, [topBar(true), main])]));
-    drawOutline(outline);
-    if (!current) {
-      var firstVideo = D.lessons.filter(function (l) { return l.video; })[0];
-      current = (params.get("l") && D.lessons.filter(function (l) { return l.id === params.get("l"); })[0]) || firstVideo || D.lessons[0] || null;
-    }
-    drawMain(main);
-  }
-
-  function seen(id) {
-    return P && P.lessons && P.lessons[id] && P.lessons[id].done;
-  }
-
-  function drawOutline(host) {
-    host.appendChild(el("div", { class: "lp-course-title" }, [
-      el("span", { class: "ip-chip ip-chip-accent", text: course.code || courseId }),
-      el("h1", { style: "margin-top:8px", text: course.title }),
-      course.instructorNames ? el("p", { text: course.instructorNames }) : null,
-    ]));
-    var total = D.lessons.length,
-      done = D.lessons.filter(function (l) { return seen(l.id); }).length;
-    if (access.enrolled && total)
-      host.appendChild(el("div", { style: "padding:0 8px 8px" }, [el("small", { class: "ip-muted", text: t("أنهيت " + done + " من " + total, "Finished " + done + " of " + total) }), el("div", { class: "ip-progress" }, el("i", { style: "width:" + Math.round((done / total) * 100) + "%" }))]));
-    D.chapters.forEach(function (ch) {
-      var sec = el("section", { class: "lp-ch" + (ch.kind === "divider" ? " lp-divider" : "") }, el("h2", { text: ch.title }));
-      D.lessons.filter(function (l) { return l.chapterId === ch.id; }).forEach(function (l) {
-        sec.appendChild(el("button", {
-          type: "button",
-          class: "lp-lesson",
-          "aria-current": current && current.id === l.id ? "true" : "false",
-          onclick: function () {
-            if (current && current.id === l.id) return;
-            flush();
-            current = l;
-            history.replaceState(null, "", "?c=" + encodeURIComponent(courseId) + "&l=" + encodeURIComponent(l.id));
-            render();
-            window.scrollTo(0, 0);
-          },
-        }, [
-          el("span", { class: "ip-thumb" }, [l.thumb ? el("img", { src: l.thumb, alt: "" }) : icon("video"), l.video && l.video.duration ? el("span", { class: "ip-dur", text: T.duration(l.video.duration) }) : null]),
-          el("span", {}, [l.title, el("small", {}, seen(l.id) ? el("span", { class: "lp-seen" }, [icon("check"), t(" تمت المشاهدة", " Watched")]) : l.video ? "" : t("قريباً", "Coming soon"))]),
-        ]));
-      });
-      host.appendChild(sec);
-    });
-    var majors = D.quizzes.filter(function (q) { return q.kind === "major"; });
-    if (majors.length) {
-      var sec = el("section", { class: "lp-ch lp-divider" }, el("h2", { text: t("محاكي الاختبار", "Mock exams") }));
-      majors.forEach(function (m) {
-        sec.appendChild(el("button", { type: "button", class: "lp-lesson", style: "grid-template-columns:auto 1fr", onclick: function () { takeQuiz(m); } }, [icon("book"), el("span", {}, [m.title, el("small", { text: t(m.drawCount + " سؤال · " + (m.timeLimitMin || 0) + " دقيقة", m.drawCount + " questions · " + (m.timeLimitMin || 0) + " min") })])]));
-      });
-      host.appendChild(sec);
+    T.clear(root).appendChild(el("div", { class: "lp-app" + (current ? " lp-watching" : "") }, [side, el("div", { style: "min-width:0" }, [topBar(true), main])]));
+    if (current) {
+      drawLessonSide(side);
+      drawMain(main);
+    } else {
+      drawHomeSide(side);
+      drawHome(main);
     }
   }
 
-  function drawMain(host) {
+  function notices(host) {
     if (!user) {
       host.appendChild(el("div", { class: "lp-banner" }, [el("h3", { text: t("سجّل دخولك لمشاهدة الدروس", "Sign in to watch the lessons") }), el("p", { text: t("الدروس متاحة للطلاب المسجلين في الكورس.", "Lessons are available to students enrolled in this course.") }), el("div", { style: "margin-top:10px" }, el("button", { type: "button", class: "ip-btn ip-btn-primary", text: t("تسجيل الدخول", "Sign in"), onclick: T.signIn }))]));
     } else if (!user.emailVerified) {
@@ -268,27 +328,310 @@
         el("p", { text: courseId === "ethics" ? t("بعد ما يتأكد تحويلك، تنفتح لك كل الدروس.", "Once your transfer is approved, every lesson opens.") : t("إذا اشتركت، تأكد إنك داخل بنفس الإيميل اللي سجلت فيه (" + user.email + ").", "If you enrolled, make sure you're signed in with the email you enrolled with (" + user.email + ").") }),
         courseId === "ethics" ? el("div", { style: "margin-top:10px" }, el("a", { class: "ip-btn ip-btn-primary", href: "/checkout/ethics/", text: t("الاشتراك", "Enroll") })) : null,
       ]));
+    } else if (access.edit && !access.enrolled) {
+      host.appendChild(el("div", { class: "lp-banner", style: "border-inline-start-color:var(--ip-warn)" }, el("p", { style: "margin:0", text: t("وضع المعاينة: تشوف الكورس مثل الطالب، وما ينحسب لك تقدّم.", "Preview mode: you see the course as a student does; no progress is recorded.") })));
     }
-    if (access.watch) {
-      if (access.edit && !access.enrolled)
-        host.appendChild(el("div", { class: "lp-banner", style: "border-inline-start-color:var(--ip-warn)" }, el("p", { style: "margin:0", text: t("وضع المعاينة: تشوف الكورس مثل الطالب، وما ينحسب لك تقدّم.", "Preview mode: you see the course as a student does; no progress is recorded.") })));
+    if (access.watch)
       D.announcements.slice(0, 2).forEach(function (a) {
         host.appendChild(el("div", { class: "lp-banner" }, [el("h3", {}, [icon("megaphone"), " ", a.title]), el("p", { text: a.body }), el("small", { class: "ip-muted", text: (a.byName || "") + " · " + T.ago(a.createdAt) })]));
       });
-      var next = D.events.filter(function (e) { return T.toDate(e.end || e.start) >= new Date(); }).sort(function (a, b) { return T.toDate(a.start) - T.toDate(b.start); }).slice(0, 3);
-      if (next.length)
-        host.appendChild(el("div", { class: "lp-banner" }, [
-          el("h3", { text: t("المواعيد القادمة", "Coming up") }),
-          el("div", { class: "ip-list", style: "margin-top:8px" }, next.map(function (ev) {
-            return el("div", {}, [el("strong", { text: ev.title }), el("span", { class: "ip-muted", text: " · " + T.dateTime(ev.start) }), ev.link ? el("span", {}, [" · ", el("a", { href: ev.link, target: "_blank", rel: "noopener", text: t("الرابط", "Link") })]) : null, ev.note ? el("div", { class: "ip-muted", text: ev.note }) : null]);
-          })),
+  }
+
+  // ------------------------------------------------------------ home side --
+  function cramButton() {
+    if (!cramIds().length) return null;
+    var on = cramOn();
+    return el("button", { type: "button", class: "lp-cram" + (on ? " lp-on" : ""), "aria-pressed": on ? "true" : "false", onclick: function () {
+      try {
+        localStorage.setItem(cramKey(), on ? "0" : "1");
+      } catch (e) {}
+      tab = "journey"; // cram mode filters the journey, so show it
+      render();
+    } }, [icon("bolt"), on ? t("وضع الزنقة شغّال", "Cram mode on") : t("وضع الزنقة", "Cram mode")]);
+  }
+  function overall() {
+    var total = D.lessons.length,
+      done = D.lessons.filter(function (l) { return seen(l.id); }).length;
+    return { total: total, done: done, pct: total ? Math.round((done / total) * 100) : 0 };
+  }
+  function drawHomeSide(host) {
+    var o = overall();
+    var r = resumeLesson();
+    var ch = r && D.chapters.filter(function (c) { return c.id === r.chapterId; })[0];
+    host.appendChild(el("div", { class: "lp-side-head" }, [
+      el("span", { class: "ip-chip ip-chip-accent lp-status" }, [icon("book"), o.total && o.done === o.total ? t("مكتمل", "Completed") : t("قيد الدراسة", "In progress")]),
+      el("h1", { text: (course.code ? course.code + ": " : "") + course.title }),
+      course.instructorNames ? el("p", { class: "ip-muted", style: "margin:0", text: course.instructorNames }) : null,
+      el("div", { class: "lp-bar-row" }, [el("b", { class: "ip-num", text: o.pct + "%" }), el("div", { class: "ip-progress" }, el("i", { style: "width:" + o.pct + "%" }))]),
+      el("small", { class: "ip-muted", text: (ch ? t("الفصل " + chapterNumber(ch) + " من " + chapterList().length, "Chapter " + chapterNumber(ch) + " of " + chapterList().length) + " · " : "") + t(o.total - o.done + " درس باقي", o.total - o.done + " lessons left") }),
+      cramButton(),
+    ]));
+    var search = el("input", { class: "ip-input", type: "search", value: query, placeholder: t("ابحث في المقرر…", "Search the course…"), "aria-label": t("ابحث في المقرر", "Search the course") });
+    search.addEventListener("input", function () {
+      query = search.value;
+      tab = "journey";
+      var main = document.querySelector(".lp-main");
+      T.clear(main);
+      drawHome(main);
+      document.querySelectorAll(".lp-tabs button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-tab") === "journey" ? "true" : "false"); });
+    });
+    var tabs = [["journey", t("رحلتي", "My journey")], ["quizzes", t("الكويزات", "Quizzes")], ["favorites", t("المفضلة", "Favourites")], ["weak", t("نقاط ضعفي", "Weak points")], ["dates", t("مواعيد المقرر", "Course dates")]];
+    host.appendChild(el("div", { class: "lp-side-tools" }, [
+      el("label", { class: "lp-search" }, [icon("search"), search]),
+      el("div", { class: "lp-tabs" }, tabs.map(function (x) {
+        return el("button", { type: "button", "data-tab": x[0], "aria-pressed": tab === x[0] ? "true" : "false", text: x[1], onclick: function () {
+          tab = x[0];
+          query = "";
+          history.replaceState(null, "", "?c=" + encodeURIComponent(courseId) + (tab !== "journey" ? "&tab=" + tab : ""));
+          render();
+        } });
+      })),
+    ]));
+    var list = el("nav", { class: "lp-mini", "aria-label": t("فصول المقرر", "Course chapters") }, [el("h2", { text: t("فصول المقرر", "Course chapters") })]);
+    chapterList().forEach(function (c) {
+      var ls = D.lessons.filter(function (l) { return l.chapterId === c.id; });
+      if (!ls.length) return;
+      var done = ls.filter(function (l) { return seen(l.id); }).length;
+      list.appendChild(el("a", { href: "#ch-" + c.id, onclick: function (e) {
+        e.preventDefault();
+        if (tab !== "journey" || query) {
+          tab = "journey";
+          query = "";
+        }
+        openChapters[c.id] = true;
+        render();
+        var node = document.getElementById("ch-" + c.id);
+        if (node) node.scrollIntoView({ behavior: "smooth", block: "start" });
+      } }, [el("span", { class: "lp-num" + (done === ls.length ? " lp-full" : ""), text: chapterNumber(c) }), el("span", {}, [el("strong", { text: c.title }), el("small", { class: "ip-muted", text: t(done + " / " + ls.length + " دروس", done + " / " + ls.length + " lessons") })])]));
+    });
+    host.appendChild(list);
+  }
+
+  // ------------------------------------------------------------ home main --
+  function drawHome(host) {
+    notices(host);
+    if (!D.lessons.length) return host.appendChild(el("div", { class: "ip-panel ip-empty", text: t("ما فيه دروس منشورة بعد.", "No lessons published yet.") }));
+    if (tab === "journey") {
+      if (!query) {
+        var r = resumeLesson();
+        var ch = r && D.chapters.filter(function (c) { return c.id === r.chapterId; })[0];
+        var started = D.lessons.some(function (l) { return info(l.id).lastAt; });
+        host.appendChild(el("section", { class: "lp-hero" }, [
+          r && r.thumb ? el("img", { src: r.thumb, alt: "" }) : null,
+          el("div", { class: "lp-hero-body" }, [
+            el("small", { text: ch ? ch.title : "" }),
+            el("h2", { text: r ? r.title : "" }),
+            r ? el("button", { type: "button", class: "lp-hero-btn", onclick: function () { go(r); } }, [icon("play"), started ? t("كمّل من حيث وقفت", "Continue where you left off") : t("ابدأ الكورس", "Start the course")]) : null,
+          ]),
         ]));
+        if (courseId === "ethics")
+          host.appendChild(el("section", { class: "lp-exam-card" }, [
+            el("div", {}, [
+              el("small", { text: t("اختبار تجريبي", "Practice exam") }),
+              el("h2", { text: t("محاكي الاختبارات · " + (course.code || ""), "Exam simulator · " + (course.code || "")) }),
+              el("p", { text: t("حل اختبار كامل بجو الاختبار الحقيقي، ولما تسلّم نصحّح لك ونقول لك وين تحتاج تراجع.", "Sit a full exam under real conditions. When you submit, it's marked and shows you what to review.") }),
+              el("div", { class: "lp-chips" }, [el("span", { text: t("بنك أسئلة كامل", "Full question bank") }), el("span", { text: t("اختبار بالوقت", "Timed exam") }), el("span", { text: t("حسب الفصل", "By chapter") })]),
+            ]),
+            el("a", { class: "lp-exam-btn", href: "/academics/mock-exam/?course=ethcs303" }, [t("ادخل المحاكي", "Open the simulator"), icon("chevron", "lp-fwd")]),
+          ]));
+      }
+      host.appendChild(curriculum());
+    } else if (tab === "quizzes") host.appendChild(quizzesTab());
+    else if (tab === "favorites") host.appendChild(favoritesTab());
+    else if (tab === "weak") host.appendChild(weakTab());
+    else host.appendChild(datesTab());
+  }
+
+  function lessonRow(l) {
+    return el("button", { type: "button", class: "lp-row" + (seen(l.id) ? " lp-done" : ""), onclick: function () { go(l); } }, [
+      el("span", { class: "lp-dot" + (seen(l.id) ? " lp-full" : "") }, seen(l.id) ? icon("check") : null),
+      el("span", { class: "lp-row-title", text: l.title }),
+      isFav(l.id) ? el("span", { class: "lp-fav-mark", title: t("في المفضلة", "In favourites") }, icon("bookmark")) : null,
+      isCram(l) ? el("span", { class: "lp-tag lp-tag-cram" }, [t("زنقة", "Cram"), " ★"]) : null,
+      l.video && l.video.duration ? el("span", { class: "lp-tag ip-num", text: shortMin(l.video.duration) }) : el("span", { class: "lp-tag", text: t("قريباً", "Soon") }),
+    ]);
+  }
+
+  function curriculum() {
+    var q = query.trim().toLowerCase();
+    var box = el("section", { class: "lp-curriculum" });
+    var chs = chapterList().filter(function (c) { return lessonsOf(c.id).length; });
+    var toggle = el("button", { type: "button", class: "ip-btn ip-btn-sm" });
+    function drawToggle() {
+      T.clear(toggle).append(icon(expandAll ? "close" : "lines"), expandAll ? t("طيّ الكل", "Collapse all") : t("توسيع الكل", "Expand all"));
     }
-    if (!current) {
-      host.appendChild(el("div", { class: "ip-panel ip-empty", text: t("ما فيه دروس منشورة بعد.", "No lessons published yet.") }));
-      return;
+    drawToggle();
+    toggle.addEventListener("click", function () {
+      expandAll = !expandAll;
+      box.querySelectorAll("details").forEach(function (d) { d.open = expandAll; });
+      drawToggle();
+    });
+    box.appendChild(el("div", { class: "lp-cur-head" }, [
+      el("h2", {}, [q ? t("نتائج البحث", "Search results") : t("المنهج الدراسي", "Curriculum"), el("span", { class: "ip-chip ip-chip-accent", text: t(chs.length + " فصول", chs.length + " chapters") })]),
+      q ? null : toggle,
+    ]));
+    if (cramOn())
+      box.appendChild(el("div", { class: "lp-banner", style: "border-inline-start-color:var(--ip-warn);margin-bottom:14px" }, el("p", { style: "margin:0", text: t("وضع الزنقة: تشوف بس الدروس الأهم للاختبار.", "Cram mode: showing only the lessons that matter most for the exam.") })));
+    var line = el("div", { class: "lp-timeline" });
+    var shown = 0;
+    var divider = null; // drawn only when a chapter under it is shown
+    D.chapters.forEach(function (c) {
+      if (c.kind === "divider") {
+        divider = q ? null : c;
+        return;
+      }
+      var all = lessonsOf(c.id);
+      var ls = all.filter(function (l) { return !q || l.title.toLowerCase().indexOf(q) >= 0 || (l.description || "").toLowerCase().indexOf(q) >= 0; });
+      if (!ls.length) return;
+      if (divider) line.appendChild(el("h3", { class: "lp-cur-divider", text: divider.title }));
+      divider = null;
+      shown += ls.length;
+      var quizzes = quizzesOf(c.id);
+      var done = all.filter(function (l) { return seen(l.id); }).length;
+      var det = el("details", { class: "lp-acc" }, [
+        el("summary", {}, [
+          el("span", {}, [
+            el("strong", { text: c.title }),
+            el("small", { class: "ip-muted", text: [t(done + " / " + all.length + " دروس", done + " / " + all.length + " lessons"), mins(secondsOf(all)), quizzes.length ? t(quizzes.length + " كويز", quizzes.length + (quizzes.length > 1 ? " quizzes" : " quiz")) : null].filter(Boolean).join(" · ") }),
+          ]),
+          icon("chevron", "lp-acc-icon"),
+        ]),
+        el("div", { class: "lp-acc-body" }, ls.map(lessonRow).concat(q ? [] : quizzes.map(function (qz) {
+          var mine = P && P.quizzes && P.quizzes[qz.id];
+          return el("button", { type: "button", class: "lp-row", onclick: function () { takeQuiz(qz); } }, [el("span", { class: "lp-dot" }, icon("checkBox")), el("span", { class: "lp-row-title", text: qz.title }), mine && mine.total ? el("span", { class: "lp-tag ip-num", text: mine.score + "/" + mine.total }) : el("span", { class: "lp-tag", text: t("كويز", "Quiz") })]);
+        }))),
+      ]);
+      det.open = !!(q || expandAll || openChapters[c.id]);
+      det.addEventListener("toggle", function () { openChapters[c.id] = det.open; });
+      line.appendChild(el("div", { class: "lp-step", id: "ch-" + c.id }, [ring(pctDone(all), 54), det]));
+    });
+    if (!shown) line.appendChild(el("div", { class: "ip-panel ip-empty", text: t("ما لقينا دروس تطابق بحثك.", "No lessons match your search.") }));
+    box.appendChild(line);
+    return box;
+  }
+
+  function panelList(title, desc, items, empty) {
+    return el("section", { class: "lp-curriculum" }, [
+      el("div", { class: "lp-cur-head" }, el("div", {}, [el("h2", { text: title }), desc ? el("p", { class: "ip-muted", style: "margin:4px 0 0", text: desc }) : null])),
+      items.length ? el("div", { class: "lp-acc-body lp-flat" }, items) : el("div", { class: "ip-panel ip-empty", text: empty }),
+    ]);
+  }
+  function quizzesTab() {
+    var items = D.quizzes.map(function (q) {
+      var mine = P && P.quizzes && P.quizzes[q.id];
+      var ch = D.chapters.filter(function (c) { return c.id === q.lessonId; })[0];
+      return el("button", { type: "button", class: "lp-row", onclick: function () { takeQuiz(q); } }, [
+        el("span", { class: "lp-dot" }, icon(q.kind === "major" ? "book" : "checkBox")),
+        el("span", { class: "lp-row-title" }, [q.title, el("small", { class: "ip-muted", text: q.kind === "major" ? t(q.drawCount + " سؤال · " + (q.timeLimitMin || 0) + " دقيقة", q.drawCount + " questions · " + (q.timeLimitMin || 0) + " min") : ch ? ch.title : "" })]),
+        mine && mine.total ? el("span", { class: "lp-tag ip-num", text: Math.round((mine.score / mine.total) * 100) + "%" }) : el("span", { class: "lp-tag", text: t("ابدأ", "Start") }),
+      ]);
+    });
+    if (courseId === "ethics")
+      items.push(el("a", { class: "lp-row", href: "/academics/mock-exam/?course=ethcs303" }, [el("span", { class: "lp-dot" }, icon("book")), el("span", { class: "lp-row-title", text: t("محاكي الاختبارات (بنك الأسئلة)", "Exam simulator (question bank)") }), el("span", { class: "lp-tag", text: t("افتح", "Open") })]));
+    return panelList(t("الكويزات", "Quizzes"), null, items, t("ما فيه كويزات بعد.", "No quizzes yet."));
+  }
+  function favoritesTab() {
+    var favs = D.lessons.filter(function (l) { return isFav(l.id); });
+    return panelList(t("المفضلة", "Favourites"), t("احفظ أي درس بزر الحفظ وأنت تشاهده.", "Save any lesson with the bookmark button while you watch."), favs.map(lessonRow), access.enrolled ? t("ما حفظت دروس بعد.", "You haven't saved any lessons yet.") : t("المفضلة للطلاب المسجّلين.", "Favourites are for enrolled students."));
+  }
+  // Wrong answers from quizzes and in-video questions, grouped by chapter.
+  function weakPoints() {
+    var byChapter = {};
+    function add(chId, item) {
+      (byChapter[chId] = byChapter[chId] || []).push(item);
     }
+    var quizById = {};
+    D.quizzes.forEach(function (q) { quizById[q.id] = q; });
+    Object.keys((P && P.quizzes) || {}).forEach(function (qid) {
+      var rec = P.quizzes[qid];
+      if (!quizById[qid] || !rec.answers) return;
+      Object.keys(rec.answers).forEach(function (ref) {
+        var parts = ref.split(":"),
+          source = quizById[parts[0]],
+          question = source && source.questions && source.questions[+parts[1]];
+        if (question && rec.answers[ref] !== question.answer) add(source.lessonId, { text: question.q, answer: question.choices[question.answer], lesson: null });
+      });
+    });
+    Object.keys((P && P.checkpoints) || {}).forEach(function (cid) {
+      if (P.checkpoints[cid].correct) return;
+      var cp = D.checkpoints.filter(function (c) { return c.id === cid; })[0];
+      var lesson = cp && D.lessons.filter(function (l) { return l.id === cp.lessonId; })[0];
+      if (lesson) add(lesson.chapterId, { text: cp.question, answer: cp.choices[cp.answer], lesson: lesson });
+    });
+    return byChapter;
+  }
+  function weakTab() {
+    var w = weakPoints();
+    var items = [];
+    chapterList().forEach(function (c) {
+      (w[c.id] || []).forEach(function (x) {
+        var body = el("span", { class: "lp-row-title" }, [x.text, el("small", { class: "ip-muted", text: t("الإجابة الصحيحة: ", "Correct answer: ") + x.answer + " · " + c.title })]);
+        items.push(x.lesson
+          ? el("button", { type: "button", class: "lp-row", onclick: function () { go(x.lesson); } }, [el("span", { class: "lp-dot lp-bad" }, icon("flag")), body, el("span", { class: "lp-tag", text: t("راجع الدرس", "Review") })])
+          : el("div", { class: "lp-row" }, [el("span", { class: "lp-dot lp-bad" }, icon("flag")), body]));
+      });
+    });
+    return panelList(t("نقاط ضعفي", "Weak points"), t("كل سؤال غلطت فيه في الكويزات أو أسئلة الفيديو، مرتبة حسب الفصل.", "Every question you got wrong in quizzes or in-video questions, by chapter."), items, access.enrolled ? t("ما عندك أخطاء مسجّلة. حل الكويزات وأسئلة الفيديو وتطلع هنا الأسئلة اللي تحتاج مراجعة.", "No mistakes recorded. Take the quizzes and in-video questions, and anything to review shows up here.") : t("نقاط الضعف للطلاب المسجّلين.", "Weak points are for enrolled students."));
+  }
+  function datesTab() {
+    var evs = D.events.slice().sort(function (a, b) { return T.toDate(a.start) - T.toDate(b.start); });
+    var now = new Date();
+    return panelList(t("مواعيد المقرر", "Course dates"), null, evs.map(function (ev) {
+      var past = T.toDate(ev.end || ev.start) < now;
+      return el("div", { class: "lp-row" + (past ? " lp-done" : "") }, [el("span", { class: "lp-dot" }, icon("calendar")), el("span", { class: "lp-row-title" }, [ev.title, el("small", { class: "ip-muted", text: T.dateTime(ev.start) + (ev.note ? " · " + ev.note : "") })]), ev.link ? el("a", { class: "lp-tag", href: ev.link, target: "_blank", rel: "noopener", text: t("الرابط", "Link") }) : null]);
+    }), access.watch ? t("ما فيه مواعيد مضافة بعد.", "No dates added yet.") : t("المواعيد للطلاب المسجّلين.", "Dates are for enrolled students."));
+  }
+
+  // ---------------------------------------------------------- lesson side --
+  function drawLessonSide(host) {
+    var o = overall();
+    host.appendChild(el("div", { class: "lp-side-head lp-side-compact" }, [
+      el("button", { type: "button", class: "lp-back", onclick: function () { go(null); } }, [icon("chevron", "lp-flip"), t("الصفحة الرئيسية للمقرر", "Course home")]),
+      el("div", { class: "lp-course-line" }, [ring(o.pct, 46), el("div", {}, [el("strong", { text: (course.code ? course.code + ": " : "") + course.title }), el("small", { class: "ip-muted", text: t(o.done + " من " + o.total + " درس", o.done + " of " + o.total + " lessons") })])]),
+    ]));
+    var nav = el("nav", { class: "lp-outline-list", "aria-label": t("دروس المقرر", "Course lessons") });
+    chapterList().forEach(function (c) {
+      var ls = lessonsOf(c.id);
+      if (!ls.length) return;
+      var full = ls.every(function (l) { return seen(l.id); });
+      var det = el("details", { class: "lp-o-ch" }, [
+        el("summary", {}, [el("span", { class: "lp-num" + (full ? " lp-full" : ""), text: chapterNumber(c) }), el("strong", { text: c.title })]),
+        el("div", {}, ls.map(function (l) {
+          return el("button", { type: "button", class: "lp-o-lesson", "aria-current": l.id === current.id ? "true" : "false", onclick: function () { if (l.id !== current.id) go(l); } }, [
+            el("span", { class: "lp-dot lp-small" + (seen(l.id) ? " lp-full" : "") }),
+            el("span", { text: l.title }),
+            l.video && l.video.duration ? el("span", { class: "lp-o-time ip-num" }, [icon("clock"), T.duration(l.video.duration)]) : null,
+          ]);
+        })),
+      ]);
+      det.open = current.chapterId === c.id;
+      nav.appendChild(det);
+    });
+    host.appendChild(nav);
+    var cram = cramButton();
+    if (cram) host.appendChild(el("div", { class: "lp-side-foot" }, cram));
+    setTimeout(function () {
+      var on = nav.querySelector('[aria-current="true"]');
+      if (on) on.scrollIntoView({ block: "center" });
+    });
+  }
+
+  function drawMain(host) {
+    notices(host);
+    var next = D.events.filter(function (e) { return T.toDate(e.end || e.start) >= new Date(); }).sort(function (a, b) { return T.toDate(a.start) - T.toDate(b.start); }).slice(0, 1);
+    if (access.watch && next.length) host.appendChild(el("div", { class: "lp-banner" }, [el("h3", { text: t("الموعد القادم", "Coming up") }), el("p", { text: next[0].title + " · " + T.dateTime(next[0].start) })]));
     host.appendChild(lessonView(current));
+  }
+
+  function setLesson(l, fields, after) {
+    var f = {};
+    Object.keys(fields).forEach(function (k) { f["lessons." + l.id + "." + k] = fields[k]; });
+    update(f).then(function () {
+      P = P || {};
+      P.lessons = P.lessons || {};
+      P.lessons[l.id] = Object.assign({}, P.lessons[l.id], fields);
+      after();
+    });
   }
 
   // -------------------------------------------------------------- lesson --
@@ -300,10 +643,18 @@
       video = el("video", { controls: true, playsinline: true, preload: "metadata", controlsList: "nodownload", src: "/course-media/" + l.video.key });
       video.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       furthest = (P && P.lessons && P.lessons[l.id] && P.lessons[l.id].furthest) || 0;
+      // Pick up where they stopped, unless they finished it.
+      var resumeAt = info(l.id).done ? 0 : furthest;
+      if (resumeAt > 5)
+        video.addEventListener("loadedmetadata", function once() {
+          video.removeEventListener("loadedmetadata", once);
+          if (resumeAt < video.duration - 10) video.currentTime = resumeAt - 3;
+        });
       shownCheckpoints = {};
       video.addEventListener("play", function () {
         lastTick = Date.now();
         recordView(l);
+        if (access.enrolled && !info(l.id).lastAt) setLesson(l, { lastAt: Date.now() }, function () {});
       });
       video.addEventListener("pause", tick);
       video.addEventListener("ended", function () {
@@ -334,7 +685,36 @@
     }
     drawReact();
     var ch = D.chapters.filter(function (c) { return c.id === l.chapterId; })[0];
-    wrap.appendChild(el("div", { class: "lp-lesson-head" }, [el("div", {}, [el("small", { class: "ip-muted", text: ch ? ch.title : "" }), el("h2", { text: l.title })]), react]));
+    var siblings = lessonsOf(l.chapterId);
+    var idx = siblings.indexOf(l);
+    var flat = D.lessons.filter(function (x) { return !cramOn() || isCram(x); });
+    var prev = flat[flat.indexOf(l) - 1],
+      nextLesson = flat[flat.indexOf(l) + 1];
+    var actions = el("div", { class: "lp-actions" });
+    function drawActions() {
+      T.clear(actions);
+      if (access.enrolled)
+        actions.appendChild(el("button", { type: "button", class: "ip-btn " + (seen(l.id) ? "" : "ip-btn-primary"), onclick: function () {
+          var was = seen(l.id);
+          setLesson(l, { done: !was, lastAt: Date.now() }, function () {
+            if (!was && nextLesson) go(nextLesson);
+            else render();
+          });
+        } }, seen(l.id) ? [icon("check"), t("خلصته", "Finished")] : t("خلصت الدرس", "I've finished this lesson")));
+      if (prev) actions.appendChild(el("button", { type: "button", class: "ip-btn", onclick: function () { go(prev); } }, [icon("chevron", "lp-flip"), t("الدرس السابق", "Previous lesson")]));
+      if (nextLesson) actions.appendChild(el("button", { type: "button", class: "ip-btn", onclick: function () { go(nextLesson); } }, [t("الدرس التالي", "Next lesson"), icon("chevron", "lp-fwd")]));
+      if (access.enrolled)
+        actions.appendChild(el("button", { type: "button", class: "ip-icon-btn lp-fav-btn", "aria-pressed": isFav(l.id) ? "true" : "false", "aria-label": isFav(l.id) ? t("شيل من المفضلة", "Remove from favourites") : t("أضف للمفضلة", "Add to favourites"), title: t("المفضلة", "Favourites"), onclick: function () {
+          setLesson(l, { fav: !isFav(l.id) }, drawActions);
+        } }, icon("bookmark")));
+    }
+    drawActions();
+    wrap.insertBefore(el("div", { class: "lp-lesson-top" }, [
+      el("small", { class: "ip-muted", text: (ch ? ch.title + " · " : "") + t("الدرس " + (idx + 1) + " من " + siblings.length, "Lesson " + (idx + 1) + " of " + siblings.length) }),
+      el("div", { class: "lp-lesson-title" }, [el("h2", { text: l.title }), l.video && l.video.duration ? el("span", { class: "ip-muted ip-num", text: T.duration(l.video.duration) }) : null, isCram(l) ? el("span", { class: "lp-tag lp-tag-cram" }, [t("زنقة", "Cram"), " ★"]) : null]),
+      actions,
+    ]), wrap.firstChild);
+    wrap.appendChild(el("div", { class: "lp-lesson-head" }, [el("small", { class: "ip-muted", text: t("هل كان الدرس مفيد؟", "Was this lesson helpful?") }), react]));
     if (l.description) wrap.appendChild(el("p", { style: "margin:0;white-space:pre-wrap", text: l.description }));
     if (access.watch) {
       var quizzes = D.quizzes.filter(function (q) { return q.kind === "quiz" && q.lessonId === l.chapterId; });

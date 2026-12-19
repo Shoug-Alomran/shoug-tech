@@ -117,6 +117,8 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
     flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   };
   function icon(name, cls) {
     var span = document.createElement("span");

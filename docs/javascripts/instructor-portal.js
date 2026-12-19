@@ -304,6 +304,7 @@
       byCourse("teachCheckpoints"),
       byCourse("teachEvents"),
       byCourse("teachAnnouncements"),
+      base.get(),
     ]).then(function (r) {
       if (c !== courseId) return;
       D = {
@@ -315,6 +316,8 @@
         checkpoints: r[5].sort(function (a, b) { return a.at - b.at; }),
         events: r[6],
         announcements: r[7],
+        // Cram-mode lessons live on the course doc, which only the administrator writes.
+        cram: (r[8].exists && r[8].data().cramLessons) || [],
       };
     });
   }
@@ -1141,6 +1144,7 @@
         : el("button", { type: "button", class: "ip-btn ip-btn-sm" + (l.video ? "" : " ip-btn-primary"), onclick: function () { file.click(); } }, [icon("upload"), l.video ? t("استبدال", "Replace") : t("رفع فيديو", "Upload video")]),
       l.video ? iconButton("play", t("تشغيل", "Play"), function () { playVideo(l); }) : null,
       l.video ? iconButton("flag", t("أسئلة داخل الفيديو", "In-video questions"), function () { examsTab = "checkpoints"; location.hash = "#exams"; }) : null,
+      isAdmin ? cramButton(l) : null,
       iconButton("pencil", t("تعديل", "Edit"), function () { editLesson(l); }),
       iconButton(l.hidden ? "eyeOff" : "eye", l.hidden ? t("مخفي، اضغط لإظهاره", "Hidden, click to show") : t("ظاهر، اضغط لإخفائه", "Visible, click to hide"), function () {
         lessonRef(l.id).update({ hidden: !l.hidden, updatedAt: ST() }).then(function () {
@@ -1152,6 +1156,21 @@
     ]);
     row.append(grip, thumb, info, actions);
     return row;
+  }
+
+  // Marks a lesson for students' cram mode (وضع الزنقة).
+  function cramButton(l) {
+    var on = (D.cram || []).indexOf(l.id) >= 0;
+    var b = iconButton("bolt", on ? t("من دروس الزنقة، اضغط لإزالته", "In cram mode, click to remove") : t("أضفه لوضع الزنقة", "Add to cram mode"), function () {
+      var FV = fb.firestore.FieldValue;
+      db.collection("teachCourses").doc(courseId).update({ cramLessons: on ? FV.arrayRemove(l.id) : FV.arrayUnion(l.id), updatedAt: ST() }).then(function () {
+        D.cram = on ? D.cram.filter(function (x) { return x !== l.id; }) : (D.cram || []).concat(l.id);
+        render();
+      }).catch(T.fail);
+    });
+    if (on) b.style.cssText = "background:var(--ip-warn);color:#1d1200;border-color:transparent";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    return b;
   }
 
   function lessonRef(id) {
