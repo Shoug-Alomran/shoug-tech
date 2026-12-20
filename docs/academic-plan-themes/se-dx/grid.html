@@ -2390,7 +2390,7 @@
           tuitionBtn: "الرسوم",
           tuitionTitle: "الرسوم الدراسية",
           tuitionSub:
-            "أدخل سعر الساعة لتعرف تكلفة كل فصل وما دفعته حتى الآن. المكتمل والحالي و W و F محسوبة كمدفوع. المتبقي هو المقررات التي لم تبدأها بعد، أي الحمراء والرمادية (لا يؤخر).",
+            "أدخل سعر الساعة لتعرف تكلفة كل فصل وما دفعته حتى الآن. المكتمل والحالي و F محسوبة كمدفوع. مقررات الانسحاب (W) غير محسوبة، وإن دفعت جزءاً من رسوم أحدها فأدخل نسبته بجانبه. المتبقي هو المقررات التي لم تبدأها بعد، أي الحمراء والرمادية (لا يؤخر).",
           tuitionRegularLabel: "سعر الساعة: الفصل العادي",
           tuitionSummerLabel: "سعر الساعة: الصيفي",
           tuitionPaid: "المدفوع حتى الآن",
@@ -2425,7 +2425,7 @@
           coopChosen: "هذا اختيارك، ويبقى حتى تغيّره.",
           tuitionWLine: (grade, code, h, cost) =>
             `⁨${grade} · ${code}⁩ · ${h} س · ${cost}`,
-          tuitionRefund: "المسترد %",
+          tuitionRefund: "المدفوع %",
           tuitionPool: "اختياريات مكتملة خارج الفصول",
           tuitionUnplaced: "اختياريات مطلوبة لم توزع بعد",
           walkTuitionStep: [
@@ -2826,7 +2826,7 @@
           tuitionBtn: "Tuition",
           tuitionTitle: "Tuition",
           tuitionSub:
-            "Enter the price per credit hour to see what each semester costs and what you have paid. Completed, current, W and F courses count as paid. Still to pay is the courses you have not started: the red ones and the grey Do not delay ones.",
+            "Enter the price per credit hour to see what each semester costs and what you have paid. Completed, current and F courses count as paid. Dropped (W) courses are not counted; if you were charged for one, enter the percentage beside it. Still to pay is the courses you have not started: the red ones and the grey Do not delay ones.",
           tuitionRegularLabel: "Price per hour: regular term",
           tuitionSummerLabel: "Price per hour: summer term",
           tuitionPaid: "Paid so far",
@@ -2863,7 +2863,7 @@
           coopChosen: "This is your choice. It stays until you change it.",
           tuitionWLine: (grade, code, h, cost) =>
             `${grade} · ${code} · ${h} cr · ${cost}`,
-          tuitionRefund: "Refund %",
+          tuitionRefund: "Charged %",
           tuitionPool: "Completed electives not placed in a semester",
           tuitionUnplaced: "Required electives not placed yet",
           walkTuitionStep: [
@@ -5400,8 +5400,15 @@
         return typeof rate === "number" && rate >= 0 ? rate : null;
       }
 
-      // Billed hours for one term. A dropped course stays billed in the term it was dropped from, less
-      // any refund, and is billed again wherever it is retaken. Exam-waived courses cost nothing.
+      // W withdrawals are charged unless a refund is entered; F attempts are always fully charged.
+      function refundOf(w) {
+        if (w.grade === "F") return 0;
+        if (!w.refundSet) return 0;
+        return Math.min(100, Math.max(0, w.refund || 0));
+      }
+
+      // Billed hours for one term. Dropped hours are never counted; failed ones are, and the course is
+      // billed again wherever it is retaken. Exam-waived courses cost nothing.
       function termTuition(term, map) {
         const rate = hourRate(term);
         const row = {
@@ -5421,6 +5428,13 @@
           if (prepTermSkipped(term) && !c.hours) return;
           if (c.examEligible && examMap[c.code]) return;
           if (isFreeCoop(c.code, map)) return;
+          // Preparatory courses a transcript doesn't show, in a year that is over: never taken.
+          if (
+            term.isPrep &&
+            (statusMap[c.code] || "not-taken") === "not-taken" &&
+            (gradState.prepNotTaken || []).includes(c.code)
+          )
+            return;
           if (["completed", "current"].includes(statusMap[c.code]))
             row.paidHours += hours;
           else row.dueHours += hours;
@@ -5428,10 +5442,9 @@
         withdrawals
           .filter((w) => w.termId === term.id && !isFreeCoop(w.code, map))
           .forEach((w) => {
-            const refund =
-              w.grade === "F" ? 0 : Math.min(100, Math.max(0, w.refund || 0));
+            const refund = refundOf(w);
             const charged = (w.hours || 0) * (rate || 0) * (1 - refund / 100);
-            row.dropHours += w.hours || 0;
+            if (w.grade === "F") row.dropHours += w.hours || 0;
             row.dropped += charged;
             row.drops.push({ w, charged, refund });
           });
@@ -5447,7 +5460,7 @@
         const rows = allTerms()
           .filter((term) => !(gradState.dropPYP && term.isPrep) && !term.isGap)
           .map((term) => termTuition(term, map))
-          .filter((row) => row.hours > 0);
+          .filter((row) => row.hours > 0 || row.drops.length);
 
         // Electives finished without being placed in a term, and required ones not placed yet, bill at the
         // regular price so the degree total matches the plan's full credit hours.
@@ -5489,6 +5502,10 @@
           rows.push(extra(t().tuitionUnplaced, 0, unplacedHours));
 
         const sum = (key) => rows.reduce((total, row) => total + row[key], 0);
+        // Repeated and summer preparatory semesters are part of the prep year.
+        const inPrep = (row) =>
+          !!row.term &&
+          (row.term.isPrep || (row.term.order < 1 && !gradState.dropPYP));
         const section = (list) => ({
           rows: list,
           hours: list.reduce((total, row) => total + row.hours, 0),
@@ -5498,8 +5515,8 @@
         });
         return {
           rows,
-          prep: section(rows.filter((row) => row.term && row.term.isPrep)),
-          degree: section(rows.filter((row) => !(row.term && row.term.isPrep))),
+          prep: section(rows.filter(inPrep)),
+          degree: section(rows.filter((row) => !inPrep(row))),
           paid: sum("paid"),
           due: sum("due"),
           total: sum("total"),
@@ -5568,7 +5585,7 @@
                 d,
               ) => `<tr class="tuition-w"><td colspan="6"><div class="tuition-w-line">
                   <span>${e(s.tuitionWLine(d.w.grade === "F" ? "F" : "W", d.w.code, d.w.hours, has ? s.tuitionMoney(formatMoney(d.charged)) : "—"))}</span>
-                  ${d.w.grade === "F" ? "" : `<label>${e(s.tuitionRefund)}<input type="number" min="0" max="100" step="any" inputmode="decimal" data-w="${e(d.w.id)}" value="${d.refund}"${viewMode ? " disabled" : ""} /></label>`}
+                  ${d.w.grade === "F" ? "" : `<label>${e(s.tuitionRefund)}<input type="number" min="0" max="100" step="any" inputmode="decimal" data-w="${e(d.w.id)}" value="${100 - d.refund}"${viewMode ? " disabled" : ""} /></label>`}
                 </div></td></tr>`,
             )
             .join("");
@@ -5594,8 +5611,9 @@
               if (!w) return;
               const value = parseFloat(input.value);
               w.refund = Number.isFinite(value)
-                ? Math.min(100, Math.max(0, value))
-                : 0;
+                ? 100 - Math.min(100, Math.max(0, value))
+                : 100;
+              w.refundSet = true;
               saveState();
               render();
             }),
@@ -6646,15 +6664,15 @@
           withdrawals
             .filter((w) => w.termId === term.id && (w.grade || "W") === grade)
             .reduce((sum, w) => sum + (w.hours || 0), 0);
-        const droppedParts = ["W", "F"]
+        // Failed hours were studied and paid for; dropped ones are not counted.
+        const droppedParts = ["F"]
           .filter((grade) => gradeHours(grade))
           .map((grade) => `${gradeHours(grade)} ${grade}`);
         const droppedHours = droppedParts.length;
         if (termCourses.length || droppedHours) {
-          const termHours = termCourses.reduce(
-            (sum, c) => sum + billedHours(c),
-            0,
-          );
+          const termHours = termCourses
+            .filter((c) => !(c.examEligible && examMap[c.code]))
+            .reduce((sum, c) => sum + billedHours(c), 0);
           const hoursTag = document.createElement("small");
           hoursTag.className = "term-hours";
           hoursTag.textContent =
@@ -6700,15 +6718,19 @@
 
         const courses = document.createElement("div");
         courses.className = "term-courses";
-        Object.values(map)
-          .filter((c) => assignments[c.code] === term.id)
-          .forEach((c) =>
-            courses.appendChild(courseEl(c, gateways.has(c.code), viewMode)),
-          );
-
-        withdrawals
-          .filter((w) => w.termId === term.id)
-          .forEach((w) => courses.appendChild(withdrawnEl(w)));
+        // Dropped courses keep their place in the plan's order.
+        Object.keys(map)
+          .concat(withdrawals.map((w) => w.code).filter((code) => !map[code]))
+          .filter((code, i, all) => all.indexOf(code) === i)
+          .forEach((code) => {
+            withdrawals
+              .filter((w) => w.termId === term.id && w.code === code)
+              .forEach((w) => courses.appendChild(withdrawnEl(w)));
+            if (map[code] && assignments[code] === term.id)
+              courses.appendChild(
+                courseEl(map[code], gateways.has(code), viewMode),
+              );
+          });
 
         if (term.isGap && courses.children.length === 0) {
           const note = document.createElement("div");
@@ -6757,7 +6779,9 @@
         allTerms().forEach((term) => {
           if (gradState.dropPYP && term.isPrep) return;
           const row = buildTermRow(term, map, gateways);
-          (term.isPrep ? planPrep : plan).appendChild(row);
+          // A repeated or summer preparatory semester belongs with the others.
+          const inPrep = term.isPrep || (term.order < 1 && !gradState.dropPYP);
+          (inPrep ? planPrep : plan).appendChild(row);
         });
 
         const planElectives = document.getElementById("plan-electives");
@@ -7766,9 +7790,7 @@
               !isCourseDone(map[p]) &&
               !prepExempt(map[p]) &&
               orderOf(assignments[p]) >= orderOf(loc) &&
-              !(
-                activeTogether(c.code).some((x) => x.pre === p)
-              ),
+              !activeTogether(c.code).some((x) => x.pre === p),
           );
           if (missing.length)
             attention.push(
@@ -8512,10 +8534,10 @@ ${fonts}
         .catch(() => {});
     </script>
 
-    <script src="/javascripts/academic-record.js?v=8" defer></script>
+    <script src="/javascripts/academic-record.js?v=9" defer></script>
     <script src="/javascripts/pdf-reader.js?v=1" defer></script>
     <script src="/javascripts/transcript-reader.js?v=2" defer></script>
-    <script src="/javascripts/plan-transcript.js?v=2" defer></script>
+    <script src="/javascripts/plan-transcript.js?v=4" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>
     <script src="/javascripts/account-nav.js?v=4" defer></script>
   </body>

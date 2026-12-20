@@ -17,6 +17,8 @@ export const POINTS = {
 const GRADES = /^(A\+|A|B\+|B|C\+|C|D\+|D|F|DN|W|NP|NF|E)$/;
 // Grades a transcript prints for courses still running (Arabic ت = not yet recorded).
 // EduGate prints * for courses running this term.
+/** Preparatory-year courses: MATH 001, ENG 010, CMP 012. */
+export const PREP = /\s?0\d\d[A-Z]?$/;
 /** Grades that leave a course to be taken again. */
 export const MISSED = /^(F|DN|W|NF)$/;
 const PENDING = /^(|\*|IP|I|IC|INC|NR|ت|ﺕ|ﺗ|ﺘ|ﺖ|-|—|–)$/;
@@ -275,8 +277,10 @@ function readRow(line, found, reversed) {
     grade = { grade: "", pending: true };
   }
   let amounts = hoursAndPoints(numbers, grade.grade);
-  // A W or F can be printed with 0 hours; normalizeTranscript fills them in.
-  if (!amounts && MISSED.test(grade.grade) && numbers.every((n) => !n.value))
+  // A W, an F or a preparatory course can be printed with 0 hours;
+  // normalizeTranscript fills them in.
+  const noHours = MISSED.test(grade.grade) || PREP.test(found.code);
+  if (!amounts && noHours && numbers.every((n) => !n.value))
     if (table || numbers.length) amounts = { hours: 0, points: null };
   if (!amounts) return null;
   const words = parts.filter((p, i) => i !== gradeAt && !isNumber(p));

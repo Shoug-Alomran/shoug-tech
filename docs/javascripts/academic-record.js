@@ -125,10 +125,10 @@
     if (rtl) m = [rtl[0], rtl[2], rtl[1]];
     return m ? (CODE_ALIASES[m[1]] || m[1]) + " " + m[2] : raw.trim();
   }
-  // Preparatory-year courses (MATH 001, PDS 002, PE 001...) appear on the
+  // Preparatory-year courses (MATH 001, ENG 010, CMP 012...) appear on the
   // transcript but PSU leaves them out of the GPA.
   function isPrep(code) {
-    return /\s00\d[A-Z]?$/.test(String(code || ""));
+    return /\s0\d\d[A-Z]?$/.test(String(code || ""));
   }
   function validTranscript(t) {
     return (

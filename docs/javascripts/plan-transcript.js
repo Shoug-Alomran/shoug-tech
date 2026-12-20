@@ -52,6 +52,7 @@
       undone: "Your plan is back to how it was.",
       summer: (y) => `Summer ${y}`,
       extra: (n) => `Extra Semester ${n}`,
+      prep: (n) => `Prep ${n === 3 ? "3rd" : `${n}th`}`,
       gap: "Semester off",
     },
     ar: {
@@ -88,6 +89,7 @@
       undone: "عادت خطتك كما كانت.",
       summer: (y) => `صيفي ${y}`,
       extra: (n) => `فصل إضافي ${n}`,
+      prep: (n) => `تحضيري ${["ثالث", "رابع", "خامس", "سادس"][n - 3] || n}`,
       gap: "فصل بدون دراسة",
     },
   };
@@ -120,6 +122,7 @@
     if (!prep.length) order = 0;
     let last = null;
     let extras = 0;
+    let prepCount = prepIds.length === 1 ? 1 : 0;
     const add = (fields) => {
       order = Math.round((order + 0.05) * 100) / 100;
       const term = {
@@ -147,10 +150,18 @@
       )
         add({ labelAr: TEXT.ar.gap, labelEn: TEXT.en.gap, isGap: true });
       last = code;
-      const id = (isPrepTerm(code) ? prepIds : majorIds).shift();
+      const inPrep = isPrepTerm(code);
+      if (inPrep) prepCount++;
+      const id = (inPrep ? prepIds : majorIds).shift();
       if (id) {
         at[code] = id;
         order = BASE_TERMS.find((x) => x.id === id).order;
+      } else if (inPrep) {
+        at[code] = add({
+          labelAr: TEXT.ar.prep(prepCount),
+          labelEn: TEXT.en.prep(prepCount),
+          isExtra: true,
+        });
       } else {
         extras++;
         at[code] = add({
@@ -235,6 +246,7 @@
             nameEn: course.nameEn || course.name || code,
             prevStatus: "not-taken",
             refund: (old && old.refund) || 0,
+            refundSet: !!(old && old.refundSet),
             moves: [],
             createdTerms: [],
             together: [],
@@ -265,8 +277,8 @@
     const running = Object.keys(map).filter((c) => status[c] === "current");
     const keep = hoursOf(registered.concat(running)) <= MAX_TERM_HOURS;
 
-    // A preparatory course that was skipped, though a course needing it was
-    // passed, was waived by a placement test.
+    // A preparatory course that was skipped or dropped for good, though a
+    // course needing it was passed, was waived by a placement test.
     const exams = {};
     Object.keys(map).forEach((code) => (exams[code] = !!examMap[code]));
     for (let changed = true; changed;) {
@@ -275,7 +287,8 @@
         if (status[code] !== "completed" && !exams[code]) return;
         (map[code].prereqs || []).forEach((p) => {
           const pre = map[p];
-          if (!pre || !pre.examEligible || attempts[p] || exams[p]) return;
+          if (!pre || !pre.examEligible || status[p] !== "not-taken") return;
+          if (exams[p]) return;
           exams[p] = changed = true;
         });
       });
@@ -320,13 +333,17 @@
         statusMap[code] = "current";
         count.current++;
         assignments[code] = nextTermFor(c, layout.lastOrder, [], false).id;
-      } else if (exams[code]) assignments[code] = defaultLocation(c);
+      } else if (exams[code])
+        // Beside its crossed-out card when it was dropped, not a semester away.
+        assignments[code] = attempts[code]
+          ? layout.at[attempts[code][attempts[code].length - 1].term]
+          : defaultLocation(c);
       else if (!c.term)
         assignments[code] = future(before.assignments[code])
           ? before.assignments[code]
           : defaultLocation(c);
-      else if (basePrep.has(c.term) && majorStarted) {
-        // The preparatory year is over once the major starts. One of its
+      else if (basePrep.has(c.term) && majorStarted && !attempts[code]) {
+        // Dropped ones are still to be taken. The preparatory year is over once the major starts. One of its
         // courses missing from the transcript keeps its place and its mark.
         assignments[code] = c.term;
         if (before.statusMap[code] === "completed")
@@ -338,6 +355,7 @@
         count.left++;
       }
     });
+    gradState.prepNotTaken = unlisted;
     const orderOf = (code) => {
       const term = termById(assignments[code]);
       return term ? term.order : -Infinity;

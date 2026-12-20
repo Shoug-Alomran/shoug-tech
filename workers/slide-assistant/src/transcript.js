@@ -5,6 +5,7 @@
 import {
   MISSED,
   POINTS,
+  PREP,
   foldDigits,
   gradeOf,
   parseTranscriptText,
@@ -19,6 +20,8 @@ export const VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 // Where this site's course slug differs from the registrar's code.
 const CODE_ALIASES = { ETHCS: "ETHC" };
 const MAX_ROWS = 120;
+// Preparatory courses carry no degree hours; these are what they are billed as.
+const PREP_HOURS = { MATH: 3, ENG: 4, CMP: 1, PE: 1, PDS: 1 };
 // Below this much text a PDF is almost certainly a scan with no text layer.
 const MIN_PDF_TEXT = 120;
 
@@ -139,7 +142,8 @@ export function normalizeTranscript(parsed) {
     let points = num(item.points, 0, 60);
     const term = termCode(item.term);
     if (!code || !grade || !term) return void skipped++;
-    if (hours === null && !MISSED.test(grade.grade)) return void skipped++;
+    const noHours = MISSED.test(grade.grade) || PREP.test(code);
+    if (hours === null && !noHours) return void skipped++;
     const title = String(item.title || "")
       .replace(/\s+/g, " ")
       .trim()
@@ -157,20 +161,21 @@ export function normalizeTranscript(parsed) {
         [hours, points] = [points, hours];
       else flag = "check";
     }
-    const unknownHours = !hours && MISSED.test(grade.grade);
+    const unknownHours = !hours && noHours;
     if (!unknownHours && !(hours >= 1 && hours <= 12)) return void skipped++;
     const row = { code, title, hours: hours || 0, grade: grade.grade, term };
-    if (/ 00\d[A-Z]?$/.test(code)) row.prep = true;
+    if (PREP.test(code)) row.prep = true;
     if (flag) row.flag = flag;
     (grade.pending ? inProgress : courses).push(row);
   });
   const all = [...courses, ...inProgress];
-  // A W or F printed with 0 hours: the retake has them.
-  courses.forEach((row) => {
+  // Printed with 0 hours: another attempt, or the preparatory plan, has them.
+  all.forEach((row) => {
     if (row.hours) return;
     const other = all.find((r) => r.code === row.code && r.hours);
-    row.hours = other ? other.hours : 3;
-    if (!other) row.flag = "check";
+    const known = row.prep && PREP_HOURS[row.code.split(" ")[0]];
+    row.hours = other ? other.hours : known || 3;
+    if (!other && !known) row.flag = "check";
   });
   // Nobody passes and fails a course in one semester: a heading was missed.
   courses.forEach((row) => {

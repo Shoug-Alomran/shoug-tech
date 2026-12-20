@@ -491,6 +491,37 @@ test("a W or F and the retake that passed are both kept", async () => {
   assert.deepEqual([courses.length, unresolved], [0, ["CS 101"]]);
 });
 
+test("preparatory courses: every code, 0 hours, and a W kept", async () => {
+  const { courses, skipped } = await extractTranscript(
+    { AI: { run: async () => ({ response: '{"courses":[]}' }) } },
+    new File(
+      [
+        [
+          "x ".repeat(80),
+          "First Semester 2022/2023",
+          "| MATH 001 | Preparatory Math I | 0 | | W |",
+          "| ENG 010 | Preparatory English | 0 | 0 | B+ |",
+          "| CMP 011 | Computer Fundamentals | 1 | 4 | A+ |",
+          "Second Semester 2022/2023",
+          "| MATH 001 | Preparatory Math I | 0 | 0 | C |",
+        ].join("\n"),
+      ],
+      "t.txt",
+      { type: "text/plain" },
+    ),
+  );
+  assert.deepEqual(
+    courses.map((c) => [c.code, c.grade, c.hours, c.term, c.prep]),
+    [
+      ["MATH 001", "W", 3, "221", true],
+      ["ENG 010", "B+", 4, "221", true],
+      ["CMP 011", "A+", 1, "221", true],
+      ["MATH 001", "C", 3, "222", true],
+    ],
+  );
+  assert.equal(skipped, 0);
+});
+
 test("reads exempted and credited courses, and every attempt of a repeated one", () => {
   const { courses, unresolved } = parseTranscriptText(
     [
