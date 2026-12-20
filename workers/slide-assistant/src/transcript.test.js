@@ -209,3 +209,170 @@ test("the schedule endpoint is mounted and requires sign-in", async () => {
   const response = await worker.fetch(request("/v1/schedule-import", {}), {});
   assert.equal(response.status, 401);
 });
+
+import { extractTranscript } from "./transcript.js";
+import { parseTranscriptText } from "./transcript-text.js";
+
+const brief = (rows) =>
+  rows.map((c) => [c.code, c.hours, c.points, c.grade, c.term]);
+
+test("English transcripts are read from the text alone", () => {
+  const result = parseTranscriptText(`
+### First Semester 2023/2024
+| Course Code | Course Title | Credit Hours | Points | Grade |
+| - | - | - | - | - |
+| ENG 101 | English Composition I | 3 | 11.25 | A |
+| PHY 105 | Physics I | 4 | 0 | F |
+| Cumulative | 7 | 7 | 7 | 11.25 | 1.61 |
+### Summer Semester 2023/2024
+| PSY | 101 | Psychology | 3 | W |
+| CS 435 | Cloud Computing | 3 |`);
+  assert.deepEqual(brief(result.courses), [
+    ["ENG 101", 3, 11.25, "A", "231"],
+    ["PHY 105", 4, null, "F", "231"],
+    ["PSY 101", 3, null, "W", "233"],
+    ["CS 435", 3, null, "", "233"],
+  ]);
+  assert.equal(result.courses[0].title, "English Composition I");
+  assert.deepEqual(result.unresolved, []);
+  assert.equal(result.summary.cumulativeGpa, 1.61);
+});
+
+test("Arabic transcripts: backwards text, Arabic digits, plain lines", () => {
+  const result = parseTranscriptText(`
+### (٢٠٢٣/٢٠٢٤) (٢٠٢٣١) ولﻷا ﻲﺳدراﻟل اﺻﻔﻟا
+| ARAB101 | ﺔﯾﺑرﻌﻟا ﺔﺑﺎﺗﻛﻟا | ٢ | ٤ | C |
+| 111MATH | ﺔﯿﺿﺎﯾر | ٤ | ٦ | +D |
+الفصل الدراسي الثاني 2023/2024
++D 6 4 1 - فيزياء PHY105
+MATH113 تفاضل 2 4 8 C
+CS331 خوارزميات 3 *`);
+  assert.deepEqual(brief(result.courses), [
+    ["ARAB 101", 2, 4, "C", "231"],
+    ["MATH 111", 4, 6, "D+", "231"],
+    ["PHY 105", 4, 6, "D+", "232"],
+    ["MATH 113", 4, 8, "C", "232"],
+    ["CS 331", 3, null, "", "232"],
+  ]);
+  assert.equal(result.courses[0].title, "الكتابة العربية");
+  assert.deepEqual(result.unresolved, []);
+});
+
+test("more ways a semester is printed", () => {
+  assert.equal(termCode("Spring 2024"), "232");
+  assert.equal(termCode("Fall 2023"), "231");
+  assert.equal(termCode("٢٠٢٣٣"), "233");
+  assert.equal(termCode("202301"), "231");
+  assert.equal(termCode("202231"), "231");
+  assert.equal(termCode("الفصل الأول 2024/2023"), "231");
+});
+
+function fakeEnv(markdown, answers) {
+  const calls = [];
+  return {
+    calls,
+    AI: {
+      toMarkdown: async () => ({
+        format: "markdown",
+        data: `# d\n## Contents\n${markdown}${" filler".repeat(30)}`,
+      }),
+      run: async (model, input) => {
+        calls.push(input);
+        return { response: answers[calls.length - 1] };
+      },
+    },
+  };
+}
+const pdf = new File(["x"], "t.pdf", { type: "application/pdf" });
+
+test("the model is skipped when the text settles every row", async () => {
+  const env = fakeEnv("Fall 2023\nCS 101 Programming 4 14 B+\n", []);
+  const result = await extractTranscript(env, pdf);
+  assert.equal(result.courses.length, 1);
+  assert.equal(env.calls.length, 0);
+});
+
+test("the model fills in only unsettled rows", async () => {
+  const env = fakeEnv(
+    "Fall 2023\nCS 101 Programming 4 14 B+\nCS 102 Programming 9 1 B+\n",
+    [
+      {
+        courses: [
+          { code: "CS 101", hours: 3, grade: "F", term: "20231" },
+          { code: "CS 102", hours: 4, grade: "B+", term: "20231" },
+        ],
+      },
+    ],
+  );
+  const result = await extractTranscript(env, pdf);
+  assert.deepEqual(
+    result.courses.map((c) => [c.code, c.hours, c.grade]),
+    [
+      ["CS 101", 4, "B+"],
+      ["CS 102", 4, "B+"],
+    ],
+  );
+  assert.equal(result.skipped, 0);
+});
+
+test("an empty schema answer is retried, and a cut-off answer keeps its rows", async () => {
+  const env = fakeEnv("nothing the parser knows", [
+    { courses: [] },
+    '{"courses":[{"code":"CS 101","hours":4,"grade":"A","term":"20231"},{"code":"CS 1',
+  ]);
+  const result = await extractTranscript(env, pdf);
+  assert.equal(env.calls.length, 2);
+  assert.deepEqual(
+    result.courses.map((c) => [c.code, c.grade, c.flag]),
+    [["CS 101", "A", undefined]],
+  );
+});
+
+test("wrapped cells and one-cell-per-line rows are put back together", () => {
+  const result = parseTranscriptText(`
+### Fall 2023
+| MATH
+001 | Preparatory
+Mathematics | 4 | 8 | C |
+### Spring 2024
+CS 101
+ Programming 1
+ 4
+ 14
+ B+
+Cumulative
+ 8
+ 8
+ 8
+ 22
+ 2.75`);
+  assert.deepEqual(brief(result.courses), [
+    ["MATH 001", 4, 8, "C", "231"],
+    ["CS 101", 4, 14, "B+", "232"],
+  ]);
+  assert.equal(result.courses[0].title, "Preparatory Mathematics");
+  assert.equal(result.summary.cumulativeGpa, 2.75);
+});
+
+test("side-by-side semesters keep their rows across a page break", () => {
+  const result = parseTranscriptText(`
+### Page 1
+### Fall 2023
+| CS 101 | Programming | 4 | 14 | B+ |
+### Spring 2024
+| CS 102 | Programming II | 4 | 15 | A |
+### Page 2
+| ENG 101 | Composition | 3 | 9 | B |
+| Cumulative | 7 | 7 | 7 | 23 | 3.29 |
+| ENG 103 | Research | 3 | 9 | B |
+| Cumulative | 14 | 14 | 14 | 47 | 3.36 |`);
+  assert.deepEqual(
+    result.courses.map((c) => [c.code, c.term]),
+    [
+      ["CS 101", "231"],
+      ["CS 102", "232"],
+      ["ENG 101", "231"],
+      ["ENG 103", "232"],
+    ],
+  );
+});

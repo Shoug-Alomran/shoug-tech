@@ -1516,7 +1516,7 @@
     </main>
     <script src="/javascripts/firebase-auth.js?v=67"></script>
     <script src="/javascripts/academic-record.js?v=6"></script>
-    <script src="/javascripts/transcript-insights.js?v=7"></script>
+    <script src="/javascripts/transcript-insights.js?v=8"></script>
     <script>
       (function () {
         var AR = window.ShougAcademicRecord,
@@ -1524,6 +1524,7 @@
           ref = null,
           record = {},
           degreePlan = {},
+          planGrids = {},
           unsub = null,
           authReady = null,
           transcriptDraft = [],
@@ -1799,6 +1800,7 @@
           if (window.ShougTranscriptInsights)
             window.ShougTranscriptInsights.render(record, {
               plan: degreePlan,
+              grids: planGrids,
               save: function (plan) {
                 degreePlan = plan;
                 return ref
@@ -2271,14 +2273,24 @@
                   return user.getIdToken(true).then(function (token) {
                     return Promise.all(
                       files.map(function (file) {
-                        return readOne(file, token);
+                        return readOne(file, token).catch(function (error) {
+                          return { failed: error };
+                        });
                       }),
                     );
                   });
                 },
               );
             })
-            .then(function (bodies) {
+            .then(function (results) {
+              // A page without courses (a cover page) must not lose the rest.
+              var failed = results.filter(function (r) {
+                  return r.failed;
+                }),
+                bodies = results.filter(function (r) {
+                  return !r.failed;
+                });
+              if (!bodies.length) throw failed[0].failed;
               function row(course) {
                 return {
                   code: AR.courseCode(course.code),
@@ -2335,7 +2347,12 @@
                       " left out; add " +
                       (skipped === 1 ? "it" : "them") +
                       " manually if needed."
-                    : "")
+                    : "") +
+                  failed
+                    .map(function (r) {
+                      return " One file was not read: " + r.failed.message;
+                    })
+                    .join("")
                 : "No course rows were found. You can enter them manually below.";
             })
             .catch(function (error) {
@@ -2546,6 +2563,7 @@
               if (!user) {
                 ref = null;
                 record = {};
+                planGrids = {};
                 $("rows").innerHTML =
                   '<tr><td colspan="5" class="empty">Sign in to load your private transcript.</td></tr>';
                 $("file-status").textContent =
@@ -2570,6 +2588,7 @@
                     var d = s.exists ? s.data() : {};
                     record = d.academicRecord || {};
                     degreePlan = d.degreePlan || {};
+                    planGrids = d.academicPlanGrids || {};
                     render();
                   },
                   function () {

@@ -4594,6 +4594,7 @@
         }
       }
 
+      .field #assignment-edit-course,
       .field #grade-course-other {
         margin-top: 8px;
       }
@@ -6222,7 +6223,16 @@
               </div>
               <div class="field">
                 <label>Course <span class="optional-note">optional</span></label
-                ><input id="assignment-edit-course" placeholder="SE 322" />
+                ><select
+                  id="assignment-course-pick"
+                  aria-label="Course"
+                ></select
+                ><input
+                  id="assignment-edit-course"
+                  placeholder="Course code, e.g. SE 322"
+                  aria-label="Course code"
+                  hidden
+                />
               </div>
             </div>
             <label
@@ -11222,8 +11232,8 @@
         }
         // The courses you are registered in: the classes saved for the term
         // being viewed (or today's term when viewing every semester).
-        function registeredCourses() {
-          var term = gradeTerm(),
+        function registeredCourses(termId) {
+          var term = termId || gradeTerm(),
             seen = {};
           classes.forEach(function (c) {
             if (!c || (term && c.termId && c.termId !== term)) return;
@@ -11309,6 +11319,28 @@
               add(itemCourse(it));
           });
           return Object.keys(seen).sort();
+        }
+        // The Course dropdown in the assignment, project and event editor.
+        // The text box under it holds the value that gets saved; it only shows
+        // for "Other course...". Call this after setting the box.
+        function syncCoursePicker() {
+          var box = $("assignment-edit-course"),
+            value = box.value.trim(),
+            // Viewing every semester: offer this term's courses, not all.
+            courses = registeredCourses(selectedSemester || AR.termForDate());
+          if (!courses.length) courses = knownCourses();
+          var listed = courses.indexOf(courseLabel(value)) > -1,
+            select = $("assignment-course-pick");
+          select.innerHTML =
+            '<option value="">No course</option>' +
+            courses
+              .map(function (c) {
+                return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+              })
+              .join("") +
+            '<option value="__other">Other course...</option>';
+          select.value = !value ? "" : listed ? courseLabel(value) : "__other";
+          box.hidden = select.value !== "__other";
         }
         function renderGradeCourseOptions() {
           var select = $("grade-course");
@@ -14676,6 +14708,7 @@
           if (!visible) return;
           item = item || {};
           $("assignment-edit-course").value = item.course || "";
+          syncCoursePicker();
           $("assignment-edit-priority").value = item.priority || "medium";
           $("assignment-edit-difficulty").value = item.difficulty || "medium";
           $("assignment-edit-hours").value = Number(item.estimatedHours) || 2;
@@ -14731,6 +14764,7 @@
           syncAllDay("event-edit");
           $("event-edit-location").value = "";
           $("assignment-edit-course").value = "";
+          syncCoursePicker();
           setAssignmentFields({}, isAssignment);
           $("event-editor-title").textContent = isAssignment
             ? "Add " + noun
@@ -14805,6 +14839,7 @@
           $("event-edit-end").value = item.end || "";
           $("event-edit-location").value = item.location || "";
           $("assignment-edit-course").value = item.course || "";
+          syncCoursePicker();
         }
         function closeEventEditor() {
           $("event-editor").classList.remove("open");
@@ -15235,6 +15270,13 @@
           if (e.target === $("event-editor")) closeEventEditor();
         });
         $("save-event-btn").addEventListener("click", saveEventEditor);
+        $("assignment-course-pick").addEventListener("change", function () {
+          var box = $("assignment-edit-course"),
+            other = this.value === "__other";
+          box.value = other ? "" : this.value;
+          box.hidden = !other;
+          if (other) box.focus();
+        });
         $("event-edit-kind").addEventListener("change", function () {
           var assignment = isWork(this.value),
             presentation = this.value === "presentation",
@@ -15902,7 +15944,7 @@
       defer
     ></script>
     <script src="/javascripts/calendar-views.js?v=20261109d" defer></script>
-    <script src="/javascripts/calendar-arabic.js?v=20261109e" defer></script>
+    <script src="/javascripts/calendar-arabic.js?v=20261220a" defer></script>
     <script src="/javascripts/study-sync.js" defer></script>
     <script src="/javascripts/study-plan.js?v=20261126n" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>

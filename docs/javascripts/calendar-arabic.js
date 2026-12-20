@@ -306,6 +306,7 @@
     "All day": "طوال اليوم",
     "Course code, e.g. SE 322": "رمز المقرر، مثل SE 322",
     "Other course...": "مقرر آخر...",
+    "No course": "بدون مقرر",
     "https://...": "https://...",
     "Quick add: SE322 quiz Tue 10am": "إضافة سريعة: SE322 quiz Tue 10am",
     "Grades & GPA": "الدرجات والمعدل",

@@ -22,9 +22,23 @@
   };
   var NOT_PASSED = ["F", "DN", "W", "NF"];
   var PLAN_KEY = "shoug-transcript-plan";
+  // Where each plan grid (My Plan) keeps its state, on this device and in the
+  // private record's academicPlanGrids. "I registered this" in the schedule
+  // planner marks its courses "current" here too.
+  var GRID_KEYS = {
+    "se-cys": "shoug_academic_plan_grid_v4",
+    "se-ai": "shoug_academic_plan_grid_se_ai_v1",
+    "se-dx": "shoug_academic_plan_grid_se_dx_v1",
+    se: "shoug_academic_plan_grid_se_v1",
+    "cs-ai": "shoug_academic_plan_grid_cs_ai_v1",
+    "cs-cys": "shoug_academic_plan_grid_cs_cys_v1",
+    "cs-dx": "shoug_academic_plan_grid_cs_dx_v1",
+    cs: "shoug_academic_plan_grid_cs_v1",
+    "is-ai": "shoug_academic_plan_grid_is_ai_v1",
+  };
   var lastRecord = null;
-  // { plan: { summer: ["PHY 205"] }, save(plan) } from the page; the plan
-  // lives in the private record as degreePlan.
+  // { plan: { summer: ["PHY 205"] }, save(plan), grids } from the page; the
+  // plan lives in the private record as degreePlan, grids as academicPlanGrids.
   var lastOpts = {};
   // A typical PSU summer load; more summer courses spill into the next summer.
   var SUMMER_HOURS = 9;
@@ -374,7 +388,28 @@
     return n === "1" ? pad(y) + "2" : pad(y + 1) + "1";
   }
 
-  function progress(record, plan, summer) {
+  /** Codes marked "taking now" in this plan's grid; the newer copy wins. */
+  function registeredCourses(value, grids) {
+    var key = GRID_KEYS[String(value || "").split("/")[0]],
+      here = null,
+      there = (key && grids && grids[key]) || null;
+    if (!key) return [];
+    try {
+      here = JSON.parse(localStorage.getItem(key) || "null");
+    } catch (e) {}
+    var grid =
+        there && (!here || (there.updatedAt || 0) > (here.updatedAt || 0))
+          ? there
+          : here,
+      map = (grid && grid.statusMap) || {};
+    return Object.keys(map)
+      .filter(function (code) {
+        return map[code] === "current";
+      })
+      .map(AR.courseCode);
+  }
+
+  function progress(record, plan, summer, registered) {
     var current = AR.termForDate(),
       courses = record.courses || {},
       status = {},
@@ -395,6 +430,13 @@
       ) {
         status[key] = { state: "now", code: code, hours: Number(c.hours) };
       }
+    });
+    (registered || []).forEach(function (code) {
+      var key = EQUIVALENT[code] || code,
+        c = courses[code];
+      // A grade wins: passed already, or failed or withdrawn this semester.
+      if (status[key] || (c && c.letter && String(c.term) === current)) return;
+      status[key] = { state: "now", code: code };
     });
     function st(id) {
       return status[AR.courseCode(id)] || null;
@@ -473,22 +515,16 @@
       ready = [],
       waiting = [];
     left.forEach(function (c) {
-      var pre = c.prereqs || [];
-      if (
-        pre.every(function (p) {
+      var pending = [],
+        after = (c.prereqs || []).filter(function (p) {
           var s = st(p);
-          return s && s.state === "done";
-        })
-      )
-        ready.push(c);
-      else
-        waiting.push({
-          course: c,
-          after: pre.filter(function (p) {
-            var s = st(p);
-            return !(s && s.state === "done");
-          }),
+          if (s && s.state === "now") pending.push(p);
+          return !s;
         });
+      // Registered prerequisites count for next semester, if they're passed.
+      if (after.length)
+        waiting.push({ course: c, after: after.concat(pending) });
+      else ready.push({ course: c, pending: pending });
     });
     // Pace: average hours over the last three regular (non-summer) semesters.
     var perTerm = {};
@@ -559,7 +595,10 @@
     };
   }
 
-  function chip(c, note, summerOn) {
+  function codes(list) {
+    return list.map(AR.courseCode).join(", ");
+  }
+  function chip(c, note, summerOn, fixed) {
     var code = AR.courseCode(c.id);
     return (
       '<li class="ti-chip' +
@@ -574,11 +613,13 @@
       (note ? " · " + esc(note) : "") +
       (summerOn ? " · planned for summer" : "") +
       "</span></div>" +
-      '<button type="button" class="ti-summer" data-summer="' +
-      esc(code) +
-      '" aria-pressed="' +
-      (summerOn ? "true" : "false") +
-      '" title="Plan this course for a summer term">Summer</button></li>'
+      (fixed
+        ? "</li>"
+        : '<button type="button" class="ti-summer" data-summer="' +
+          esc(code) +
+          '" aria-pressed="' +
+          (summerOn ? "true" : "false") +
+          '" title="Plan this course for a summer term">Summer</button></li>')
     );
   }
   // "Math Elective - choose 1" -> "Math elective".
@@ -656,7 +697,9 @@
     if (saved && select.querySelector('option[value="' + saved + '"]'))
       select.value = saved;
     applyAccountPlan();
-    var hasCourses = Object.keys(record.courses || {}).length > 0;
+    var hasCourses =
+      Object.keys(record.courses || {}).length > 0 ||
+      registeredCourses(select.value, lastOpts.grids).length > 0;
     card.hidden = !hasCourses;
     if (!hasCourses) return;
     var gridLink = $("progress-grid-link");
@@ -670,6 +713,7 @@
             record,
             plan,
             (lastOpts.plan && lastOpts.plan.summer) || [],
+            registeredCourses(value, lastOpts.grids),
           ),
           pct = function (h) {
             return p.total ? Math.min(100, (h / p.total) * 100) : 0;
@@ -682,7 +726,7 @@
           " plan hours done</span></div>" +
           "<div><b>" +
           p.nowHours +
-          "</b><span>hours in progress this semester</span></div>" +
+          "</b><span>hours registered or in progress</span></div>" +
           "<div><b>" +
           (p.leftHours ? esc(AR.termName(p.finish)) : "This semester") +
           "</b><span>" +
@@ -706,7 +750,7 @@
                     ? "a summer term"
                     : p.summers + " summer terms")
                 : "")
-            : "everything left is in progress now") +
+            : "everything left is registered or in progress") +
           "</span></div></div>" +
           '<div class="ti-bar" role="img" aria-label="' +
           p.doneHours +
@@ -719,17 +763,32 @@
           '%"></span><span class="ti-now" style="width:' +
           pct(p.nowHours) +
           '%"></span></div>' +
-          '<div class="ti-bar-key"><span><i class="ti-done"></i>Done</span><span><i class="ti-now"></i>This semester</span><span><i class="ti-left"></i>Left</span></div>' +
+          '<div class="ti-bar-key"><span><i class="ti-done"></i>Done</span><span><i class="ti-now"></i>Registered</span><span><i class="ti-left"></i>Left</span></div>' +
+          (p.now.length
+            ? '<h3 class="ti-h">Registered <span>' +
+              p.now.length +
+              '</span></h3><ul class="ti-chips">' +
+              p.now
+                .map(function (c) {
+                  return chip(c, "", false, true);
+                })
+                .join("") +
+              "</ul>"
+            : "") +
           (p.ready.length
             ? '<h3 class="ti-h">Ready to take next <span>' +
               p.ready.length +
               '</span></h3><ul class="ti-chips">' +
               p.ready
                 .sort(function (a, b) {
-                  return (a.level || 0) - (b.level || 0);
+                  return (a.course.level || 0) - (b.course.level || 0);
                 })
-                .map(function (c) {
-                  return chip(c, "", p.summerSet[AR.courseCode(c.id)]);
+                .map(function (r) {
+                  return chip(
+                    r.course,
+                    r.pending.length ? "once you pass " + codes(r.pending) : "",
+                    p.summerSet[AR.courseCode(r.course.id)],
+                  );
                 })
                 .join("") +
               "</ul>"
@@ -742,7 +801,7 @@
                 .map(function (w) {
                   return chip(
                     w.course,
-                    "after " + w.after.map(AR.courseCode).join(", "),
+                    "after " + codes(w.after),
                     p.summerSet[AR.courseCode(w.course.id)],
                   );
                 })
@@ -933,6 +992,14 @@
     }, 150);
   });
 
+  // My Plan or the schedule planner changed in another tab.
+  window.addEventListener("storage", function (e) {
+    var grid = Object.keys(GRID_KEYS).some(function (k) {
+      return GRID_KEYS[k] === e.key;
+    });
+    if (grid && lastRecord) renderProgress(lastRecord);
+  });
+
   // The profile can arrive after the page has drawn.
   applyAccountPlan();
   document.addEventListener("shoug:account-plan", function () {
@@ -944,5 +1011,6 @@
     render: render,
     historyRows: historyRows,
     progress: progress,
+    registeredCourses: registeredCourses,
   };
 })();
