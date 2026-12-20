@@ -2388,12 +2388,13 @@
           tuitionBtn: "الرسوم",
           tuitionTitle: "الرسوم الدراسية",
           tuitionSub:
-            "أدخل سعر الساعة لتعرف تكلفة كل فصل وما دفعته حتى الآن. المكتمل والحالي و F محسوبة كمدفوع. مقررات الانسحاب (W) غير محسوبة، وإن دفعت جزءاً من رسوم أحدها فأدخل نسبته بجانبه. المتبقي هو المقررات التي لم تبدأها بعد، أي الحمراء والرمادية (لا يؤخر).",
+            "أدخل سعر الساعة للفصل العادي والصيفي. المكتمل والحالي و F محسوبة كمدفوع، ومقررات W محسوبة كاملة افتراضياً ويمكنك تعديل النسبة المدفوعة بجانب كل منها. المقررات التحضيرية المعفاة والمشطوبة لا تُحسب ضمن الساعات أو التكلفة، ويظهر التوفير في صندوق مستقل. المتبقي هو المقررات التي لم تبدأها بعد.",
           tuitionRegularLabel: "سعر الساعة: الفصل العادي",
           tuitionSummerLabel: "سعر الساعة: الصيفي",
           tuitionPaid: "المدفوع حتى الآن",
           tuitionDue: "المتبقي للدفع",
           tuitionPrepTotal: "السنة التحضيرية",
+          tuitionPrepSavings: "التوفير من مقررات التحضيري المعفاة",
           tuitionDegreeTotal: "الدراسة بعد التحضيري",
           tuitionTotal: "الإجمالي من البداية للنهاية",
           tuitionLost: "منها على مقررات W و F",
@@ -2405,6 +2406,8 @@
           tuitionColDue: "متبقٍ",
           tuitionMoney: (v) => `${v} ر.س`,
           tuitionEnterRates: "أدخل سعر الساعة لحساب المبالغ.",
+          tuitionSavingsNoRate:
+            "أدخل سعر الساعة للفصل التحضيري المعفى لحساب التوفير.",
           tuitionNoRegular: (h) =>
             `لم تدخل سعر الفصل العادي، لذا ${h} ساعة غير محسوبة.`,
           tuitionNoSummer: (h) =>
@@ -2423,7 +2426,7 @@
           coopChosen: "هذا اختيارك، ويبقى حتى تغيّره.",
           tuitionWLine: (grade, code, h, cost) =>
             `⁨${grade} · ${code}⁩ · ${h} س · ${cost}`,
-          tuitionRefund: "المدفوع %",
+          tuitionRefund: "النسبة المدفوعة %",
           tuitionPool: "اختياريات مكتملة خارج الفصول",
           tuitionUnplaced: "اختياريات مطلوبة لم توزع بعد",
           walkTuitionStep: [
@@ -2823,12 +2826,13 @@
           tuitionBtn: "Tuition",
           tuitionTitle: "Tuition",
           tuitionSub:
-            "Enter the price per credit hour to see what each semester costs and what you have paid. Completed, current and F courses count as paid. Dropped (W) courses are not counted; if you were charged for one, enter the percentage beside it. Still to pay is the courses you have not started: the red ones and the grey Do not delay ones.",
+            "Enter your regular- and summer-term price per credit hour. Completed, current, and F courses count as paid; W courses are charged in full by default, and you can adjust the paid percentage beside each one. Crossed-out PYP courses are excluded from hours and cost; their savings appear separately. Still to pay are courses you have not started.",
           tuitionRegularLabel: "Price per hour: regular term",
           tuitionSummerLabel: "Price per hour: summer term",
           tuitionPaid: "Paid so far",
           tuitionDue: "Still to pay",
           tuitionPrepTotal: "Prep year",
+          tuitionPrepSavings: "Saved by waiving PYP courses",
           tuitionDegreeTotal: "Degree after prep",
           tuitionTotal: "Start to finish",
           tuitionLost: "Of which on W and F courses",
@@ -2841,6 +2845,8 @@
           tuitionMoney: (v) => `SAR ${v}`,
           tuitionEnterRates:
             "Enter the price per hour to calculate the amounts.",
+          tuitionSavingsNoRate:
+            "Enter the hourly rate for the waived prep term(s) to calculate savings.",
           tuitionNoRegular: (h) =>
             `No regular-term price yet, so ${h} hours are not counted.`,
           tuitionNoSummer: (h) =>
@@ -5799,6 +5805,23 @@
           .map((term) => termTuition(term, map))
           .filter((row) => row.hours > 0 || row.drops.length);
 
+        let pypSavings = 0;
+        let pypSavingsRateMissing = false;
+        if (!gradState.dropPYP) {
+          Object.values(map).forEach((course) => {
+            if (!course.examEligible || !examMap[course.code]) return;
+            const term = termById(assignments[course.code]);
+            if (!term || !term.isPrep || prepTermSkipped(term)) return;
+            if ((gradState.prepNotTaken || []).includes(course.code)) return;
+            const hours = billedHours(course);
+            if (!hours) return;
+            const rate = hourRate(term);
+            if (rate === null) pypSavingsRateMissing = true;
+            else pypSavings += hours * rate;
+          });
+        }
+        if (pypSavingsRateMissing) pypSavings = null;
+
         // Electives finished without being placed in a term, and required ones not placed yet, bill at the
         // regular price so the degree total matches the plan's full credit hours.
         const rate = hourRate(null);
@@ -5858,6 +5881,8 @@
           due: sum("due"),
           total: sum("total"),
           dropped: sum("dropped"),
+          pypSavings,
+          pypSavingsRateMissing,
           hours: sum("hours"),
           summerHours: rows
             .filter((row) => row.term && row.term.isSummer)
@@ -5875,7 +5900,10 @@
         renderCoopFee();
         const anyRate =
           hourRate(null) !== null || hourRate({ isSummer: true }) !== null;
-        const money = (v) => (anyRate ? s.tuitionMoney(formatMoney(v)) : "—");
+        const money = (v) =>
+          typeof v === "number" && anyRate
+            ? s.tuitionMoney(formatMoney(v))
+            : "—";
         const cell = (v, hasRate) => (hasRate ? formatMoney(v) : "—");
 
         document.getElementById("tuitionCards").innerHTML = [
@@ -5884,6 +5912,7 @@
           ...(data.prep.rows.length
             ? [[s.tuitionPrepTotal, data.prep.total]]
             : []),
+          [s.tuitionPrepSavings, data.pypSavings],
           [s.tuitionDegreeTotal, data.degree.total],
           [s.tuitionTotal, data.total],
           [s.tuitionLost, data.dropped],
@@ -5910,6 +5939,8 @@
             notes.push(s.tuitionNoSummer(data.summerHours));
         }
         if (noHours.length) notes.push(s.tuitionNoHours(noHours.join(", ")));
+        if (data.pypSavingsRateMissing && anyRate)
+          notes.push(s.tuitionSavingsNoRate);
         if (waived) notes.push(s.tuitionWaivedNote(waived));
         document.getElementById("tuitionNote").textContent = notes.join(" ");
 
@@ -7001,8 +7032,8 @@
           withdrawals
             .filter((w) => w.termId === term.id && (w.grade || "W") === grade)
             .reduce((sum, w) => sum + (w.hours || 0), 0);
-        // Failed hours were studied and paid for; dropped ones are not counted.
-        const droppedParts = ["F"]
+        // Show W/F attempts separately; they may be charged but are not current plan credit hours.
+        const droppedParts = ["W", "F"]
           .filter((grade) => gradeHours(grade))
           .map((grade) => `${gradeHours(grade)} ${grade}`);
         const droppedHours = droppedParts.length;
