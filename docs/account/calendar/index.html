@@ -6814,7 +6814,7 @@
     <script src="/javascripts/firebase-auth.js?v=66"></script>
     <script src="/javascripts/friend-share.js?v=1"></script>
     <script src="/javascripts/psu-academic-calendar.js?v=2"></script>
-    <script src="/javascripts/academic-record.js?v=5"></script>
+    <script src="/javascripts/academic-record.js?v=7"></script>
     <script>
       (function () {
         "use strict";
@@ -9661,7 +9661,7 @@
           F: 0,
           DN: 0,
         };
-        var NO_GPA_LETTERS = ["W", "NP", "NF"];
+        var NO_GPA_LETTERS = ["W", "NP", "NF", "E"];
         var LETTER_BANDS = [
           ["A+", 95, 100.0001],
           ["A", 90, 95],
@@ -9754,7 +9754,8 @@
           var term = gradeTerm();
           if (g.termId && term) return g.termId === term;
           var record = (academicRecord.courses || {})[courseLabel(g.course)];
-          if (record && record.term && term) return record.term === term;
+          if (record && !record.planned && record.term && term)
+            return record.term === term;
           // No record to go by: the course you're registered in this term.
           return current.indexOf(courseLabel(g.course)) > -1;
         }
@@ -10478,9 +10479,11 @@
           // Transcript-recorded final grades are authoritative for their
           // selected term; show each such course even without calendar work.
           Object.keys(academicRecord.courses || {}).forEach(function (course) {
-            var rec = academicRecord.courses[course];
-            if (rec && rec.finished !== false && rec.term === gradeTerm())
-              activeCourses.push(course);
+            var rec = AR.attemptIn(
+              academicRecord.courses[course],
+              gradeTerm(),
+            );
+            if (rec && rec.letter) activeCourses.push(course);
           });
           activeCourses = Array.from(new Set(activeCourses));
           grades.forEach(function (g) {
@@ -10525,11 +10528,13 @@
           Object.keys(semGroups)
             .sort()
             .forEach(function (course) {
-              var record = (academicRecord.courses || {})[course],
+              // This semester's attempt, if the course was repeated.
+              var record = AR.attemptIn(
+                  (academicRecord.courses || {})[course],
+                  gradeTerm(),
+                ),
                 st =
-                  record &&
-                  record.finished !== false &&
-                  record.term === gradeTerm()
+                  record && record.letter
                     ? Object.assign(
                         {},
                         courseStats(course, semGroups[course]),
@@ -10552,9 +10557,7 @@
                 };
               if (
                 st.letter &&
-                ((record &&
-                  record.finished !== false &&
-                  record.term === gradeTerm()) ||
+                ((record && record.letter) ||
                   (courseFinals[course] && courseFinals[course].letter))
               ) {
                 row.letter = st.letter;
@@ -10570,7 +10573,8 @@
               }
               if (
                 row.points !== null &&
-                NO_GPA_LETTERS.indexOf(row.letter) < 0
+                NO_GPA_LETTERS.indexOf(row.letter) < 0 &&
+                !AR.isPrep(course)
               ) {
                 semHours += h;
                 semQP += row.points * h;
@@ -10585,7 +10589,16 @@
                 AR.termForDate(),
               semQP,
               semHours,
-              [],
+              // A recalculated transcript drops attempts retaken this term.
+              academicRecord.repeats === "latest"
+                ? semRows
+                    .filter(function (r) {
+                      return r.points !== null;
+                    })
+                    .map(function (r) {
+                      return r.course;
+                    })
+                : [],
             ),
             hasHistory = Boolean(
               cum.transcript || cum.added.length || semHours,
@@ -10594,7 +10607,7 @@
               return r.source === "projected" && r.points !== null;
             });
           function gpaText(v) {
-            return v === null ? "–" : v.toFixed(2);
+            return v === null ? "–" : AR.fmtGpa(v);
           }
           // Target planner inputs: everything before this term, and this
           // term's GPA hours (every registered course, graded yet or not).
@@ -10709,7 +10722,7 @@
                   LETTER_BANDS.map(function (b) {
                     return b[0];
                   })
-                    .concat(["DN", "W", "NP", "NF"])
+                    .concat(["DN", "W", "NP", "NF", "E"])
                     .map(function (l) {
                       return (
                         '<option value="' +
@@ -11044,11 +11057,13 @@
                 }
                 var course = input.dataset.gradeCredits;
                 courseCredits[course] = h;
-                if (recordLetter(course))
+                if (recordLetter(course) && h > 0)
                   setRecordCourse(
                     course,
-                    Object.assign({}, academicRecord.courses[course], {
+                    AR.withAttempt(academicRecord.courses[course], {
+                      letter: recordLetter(course),
                       hours: h,
+                      term: recordTerm(),
                     }),
                   );
                 persist().then(renderGradebook);
@@ -11081,15 +11096,14 @@
               }
               // The record entry also ties the course (and its untagged
               // grades) to its term, so "Not yet" only clears the letter.
-              var prev = (academicRecord.courses || {})[c] || {};
+              // A grade in another semester is a repeat: both are kept.
               if (sel.value)
                 setRecordCourse(
                   c,
-                  Object.assign({}, prev, {
+                  AR.withAttempt((academicRecord.courses || {})[c], {
                     letter: sel.value,
-                    hours: creditHours(c),
-                    term: prev.term || recordTerm(),
-                    finished: true,
+                    hours: creditHours(c) || 3,
+                    term: recordTerm(),
                   }),
                 );
               else clearRecordLetter(c);
@@ -11245,7 +11259,7 @@
           var courses = academicRecord.courses || {},
             current = term || AR.termForDate();
           Object.keys(courses).forEach(function (code) {
-            if (courses[code] && courses[code].term === current)
+            if (AR.attemptIn(courses[code], current))
               seen[courseLabel(code)] = true;
           });
           return Object.keys(seen).sort();
@@ -11585,10 +11599,11 @@
         }
         // This term's final letter, from the record (course page or calendar).
         function recordLetter(course) {
-          var rec = (academicRecord.courses || {})[course];
-          return rec && rec.finished !== false && rec.term === recordTerm()
-            ? rec.letter
-            : "";
+          var rec = AR.attemptIn(
+            (academicRecord.courses || {})[course],
+            recordTerm(),
+          );
+          return rec ? rec.letter : "";
         }
         // Targeted writes: persist() merges, so it could never drop a course.
         function writeRecord(patch) {
@@ -11617,19 +11632,20 @@
           return writeRecord({ courses: courses });
         }
         function clearRecordLetter(course) {
-          var prev = (academicRecord.courses || {})[course];
-          if (!prev) return Promise.resolve();
-          var entry = Object.assign({}, prev, { finished: false }),
-            courses = {};
-          delete entry.letter;
-          academicRecord.courses = Object.assign({}, academicRecord.courses);
-          academicRecord.courses[course] = entry;
-          // A merge write keeps fields it isn't told to remove.
-          courses[course] = Object.assign({}, entry, {
-            letter: firebase.firestore.FieldValue.delete(),
+          var prev = (academicRecord.courses || {})[course],
+            own = AR.attemptIn(prev, recordTerm());
+          if (!own) return Promise.resolve();
+          var others = AR.attempts(prev).filter(function (a) {
+            return a.term !== own.term;
           });
-          renderGradebook();
-          return writeRecord({ courses: courses });
+          // Still being taken, unless a later attempt has replaced it.
+          if (
+            !others.some(function (a) {
+              return a.term > own.term;
+            })
+          )
+            others.push({ letter: "", hours: own.hours, term: own.term });
+          return setRecordCourse(course, AR.entryFrom(others, prev));
         }
         // The first version kept "before this term" totals in calendarGpaRecord.
         function migrateGpaRecord(old) {
@@ -11885,11 +11901,40 @@
               : "")
           );
         }
+        // The semester a date belongs to. The break after a semester counts
+        // with it, until the next one starts.
+        function todoTermOn(k) {
+          var term = "";
+          academicPeriods()
+            .sort(function (a, b) {
+              return a.start.localeCompare(b.start);
+            })
+            .forEach(function (p) {
+              if (p.start <= k) term = p.term;
+            });
+          return term;
+        }
+        // To-dos follow the semester menu. A task belongs to the semester it
+        // is due in (or was finished in, when it has no date). Unfinished
+        // tasks with no date always show, and overdue ones stay in the
+        // current semester so they aren't lost when a new one starts.
+        function todoInScope(t) {
+          if (!selectedSemester) return true;
+          var on = t.due || (t.done && t.doneAt ? key(new Date(t.doneAt)) : "");
+          if (!on) return !t.done;
+          if (todoTermOn(on) === selectedSemester) return true;
+          return (
+            !t.done &&
+            on < todayKey() &&
+            todoTermOn(todayKey()) === selectedSemester
+          );
+        }
         function renderTodos() {
           var list = $("todo-list");
           if (!list) return;
           var sessions = studyPlanSessions();
-          var open = todos
+          var scoped = todos.filter(todoInScope);
+          var open = scoped
               .filter(function (t) {
                 return !t.done;
               })
@@ -11899,7 +11944,7 @@
                 if (a.due !== b.due) return a.due ? -1 : 1;
                 return (a.createdAt || 0) - (b.createdAt || 0);
               }),
-            done = todos
+            done = scoped
               .filter(function (t) {
                 return t.done;
               })
@@ -11913,7 +11958,7 @@
             return !i.planDone;
           }).length;
           $("todo-summary").textContent =
-            todos.length || sessions.length
+            scoped.length || sessions.length
               ? open.length +
                 " open" +
                 (overdue ? " · " + overdue + " overdue" : "") +
@@ -12059,8 +12104,9 @@
             });
           if ($("todo-clear-done"))
             $("todo-clear-done").addEventListener("click", function () {
+              // Only the ones listed: other semesters' tasks are kept.
               todos = todos.filter(function (t) {
-                return !t.done;
+                return !t.done || !todoInScope(t);
               });
               saveTodos();
             });
@@ -12084,13 +12130,15 @@
             $("todo-title").focus();
             return;
           }
-          todos.push({
+          var todo = {
             id: uid(),
             title: title,
             due: $("todo-date").value || "",
             done: false,
             createdAt: Date.now(),
-          });
+          };
+          todos.push(todo);
+          if (!todoInScope(todo)) toast("Task added to another semester");
           $("todo-title").value = "";
           setDatePickerValue("todo-date", "");
           syncTodoDateClear();
@@ -15944,7 +15992,7 @@
       defer
     ></script>
     <script src="/javascripts/calendar-views.js?v=20261109d" defer></script>
-    <script src="/javascripts/calendar-arabic.js?v=20261220a" defer></script>
+    <script src="/javascripts/calendar-arabic.js?v=20261220b" defer></script>
     <script src="/javascripts/study-sync.js" defer></script>
     <script src="/javascripts/study-plan.js?v=20261126n" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>

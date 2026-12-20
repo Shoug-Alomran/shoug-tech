@@ -376,3 +376,96 @@ test("side-by-side semesters keep their rows across a page break", () => {
     ],
   );
 });
+
+test("text read in the browser from a large PDF is accepted; scans are marked", async () => {
+  const env = fakeEnv("", []);
+  const text = `### Page 1\n| Fall 2023 |\n| CS 101 | Programming | 4 | 14 | B+ |\n${"x ".repeat(160)}`;
+  const result = await extractTranscript(
+    env,
+    new File([text], "t.pdf", { type: "text/plain" }),
+  );
+  assert.equal(result.courses[0].code, "CS 101");
+  const empty = {
+    AI: { toMarkdown: async () => ({ format: "markdown", data: "" }) },
+  };
+  assert.equal((await extractTranscript(empty, pdf)).scan, true);
+});
+
+test("a graded course is never passed off as one in progress", () => {
+  const read = (row) =>
+    parseTranscriptText(
+      `### Fall 2023\n${row}\n### Fall 2026\n| CS 435 | Cloud | 3 | * |`,
+    );
+  const first = (row) => {
+    const c = read(row).courses[0];
+    return [c.code, c.hours, c.grade];
+  };
+  assert.deepEqual(first("| ARAB101 | Writing | 2 | 4 C |"), [
+    "ARAB 101",
+    2,
+    "C",
+  ]);
+  assert.deepEqual(first("| +D 6 | 4 | Physics | PHY105 |"), [
+    "PHY 105",
+    4,
+    "D+",
+  ]);
+  assert.deepEqual(first("| PHY105 | Physics | - | 4 | 6 |"), [
+    "PHY 105",
+    4,
+    "D+",
+  ]);
+  assert.deepEqual(first("| PHY105 | Physics | 4 | 6 |"), ["PHY 105", 4, "D+"]);
+  assert.deepEqual(first("| PHY105 | فيزياء | 4 | 14 | ب+ |"), [
+    "PHY 105",
+    4,
+    "B+",
+  ]);
+  assert.deepEqual(first("| PHY105 | فيزياء | 4 | 0 | هـ |"), [
+    "PHY 105",
+    4,
+    "F",
+  ]);
+  assert.deepEqual(first("| PHY105 | Physics | 4 | 14 | B+* |"), [
+    "PHY 105",
+    4,
+    "B+",
+  ]);
+  for (const row of [
+    "| PHY105 | Physics | 4 |",
+    "| PHY105 | Physics | 3 | 3 | - |",
+  ]) {
+    const result = read(row);
+    assert.deepEqual(result.unresolved, ["PHY 105"]);
+    assert.deepEqual(
+      result.courses.map((c) => c.code),
+      ["CS 435"],
+    );
+  }
+  assert.equal(read("| SE 495 | Project | 3 | IP |").courses.length, 2);
+});
+
+test("reads exempted and credited courses, and every attempt of a repeated one", () => {
+  const { courses, unresolved } = parseTranscriptText(
+    [
+      "| MATH 111 | Calculus | 3 |  | EQ |",
+      "First Semester 2023/2024",
+      "| CS 101 | Programming I | 4 | 0 | F |",
+      "| ISC 111 | السلوك الأخلاقي | 2 |  | عف |",
+      "Second Semester 2023/2024",
+      "| CS 101 | Programming I | 4 | 12 | B |",
+      "| PHY 105 | Physics | 4 |  | W |",
+    ].join("\n"),
+  );
+  assert.deepEqual(unresolved, []);
+  assert.deepEqual(
+    courses.map((c) => `${c.code} ${c.grade} ${c.term}`),
+    [
+      "CS 101 F 231",
+      "ISC 111 E 231",
+      "CS 101 B 232",
+      "PHY 105 W 232",
+      "MATH 111 E 231",
+    ],
+  );
+});

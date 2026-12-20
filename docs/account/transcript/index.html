@@ -673,6 +673,29 @@
         font-size: 13px;
         font-weight: 600;
       }
+      #rows .ti-group td {
+        padding-top: 18px;
+        font-weight: 700;
+      }
+      #rows .ti-group span {
+        margin-inline-start: 8px;
+        font-weight: 400;
+        opacity: 0.75;
+      }
+      #rows .row-note {
+        margin-top: 4px;
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      .ti-took {
+        display: inline-block;
+        margin-inline-end: 10px;
+        white-space: nowrap;
+      }
+      .ti-took.ti-missed b {
+        text-decoration: underline dashed;
+        text-underline-offset: 3px;
+      }
       #draft .muted {
         font-size: 12px;
         margin-top: 4px;
@@ -1107,19 +1130,17 @@
       }
       .ti-plan-name {
         display: inline-flex;
+        flex: 1 1 260px;
         flex-wrap: wrap;
-        align-items: baseline;
-        gap: 4px 10px;
-        color: var(--text);
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 10px;
+        color: var(--dim);
+        font-size: 14px;
         font-weight: 600;
       }
       .ti-plan-name[hidden] {
         display: none;
-      }
-      .ti-plan-name a {
-        color: var(--purple);
-        font-size: 12px;
-        font-weight: 500;
       }
       .ti-picked {
         display: grid;
@@ -1172,7 +1193,9 @@
         #progress-plan {
           flex: 1 1 100%;
         }
-        .ti-plan-link {
+        .card-head > .ti-plan-link,
+        .ti-plan-name,
+        .ti-plan-name .ti-plan-link {
           flex: 1 1 100%;
         }
       }
@@ -1279,8 +1302,8 @@
           </div>
         </div>
         <p class="muted" style="margin-top: 0">
-          Each semester's GPA and your cumulative GPA after it, counted the way
-          your degree GPA is (preparatory-year courses left out).
+          Each semester's GPA and your cumulative GPA after it, with every
+          attempt at a repeated course (preparatory-year courses left out).
         </p>
         <div class="ti-chart" id="history-chart"></div>
         <details class="ti-table">
@@ -1372,7 +1395,7 @@
               <path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" />
             </svg>
             <strong>Drop your transcript here or click to choose</strong>
-            <span>PDF up to 5 MB, or up to 8 images</span>
+            <span>PDF or images, any size</span>
             <span class="drop-names" id="drop-names"></span>
             <input
               id="file"
@@ -1461,14 +1484,17 @@
           hidden
         >
           <p class="muted" style="margin-top: 0">
-            Add a course that isn't in your plan.
+            Add any course, or another attempt at one you repeated: choose the
+            semester and grade for that attempt.
           </p>
           <div class="tools">
             <input
               id="new-code"
               placeholder="Course code, e.g. CHEM101"
               aria-label="Course code"
-            /><input
+            /><select id="new-letter" aria-label="Grade"></select
+            ><select id="new-term" aria-label="Semester"></select
+            ><input
               id="new-hours"
               type="number"
               min="1"
@@ -1478,6 +1504,7 @@
               style="width: 90px"
             /><button class="btn" id="add" type="button">Add course</button>
           </div>
+          <div class="msg" id="add-status" role="status"></div>
         </div>
       </section>
 
@@ -1489,7 +1516,9 @@
           </select>
         </div>
         <p class="muted" style="margin-top: 0">
-          Edit a grade or term any time. Each course counts once in your GPA.
+          Changes save as you make them. If you repeated a course, every attempt
+          is listed: the latest is your final grade, and the earlier ones still
+          count in your cumulative GPA, as PSU's rules say.
         </p>
         <div class="table-wrap">
           <table id="rows-table">
@@ -1497,7 +1526,7 @@
               <tr>
                 <th>Course</th>
                 <th>Grade</th>
-                <th>Term finished</th>
+                <th>Semester</th>
                 <th>Hours</th>
                 <th></th>
               </tr>
@@ -1515,8 +1544,10 @@
       </section>
     </main>
     <script src="/javascripts/firebase-auth.js?v=67"></script>
-    <script src="/javascripts/academic-record.js?v=6"></script>
-    <script src="/javascripts/transcript-insights.js?v=8"></script>
+    <script src="/javascripts/academic-record.js?v=7"></script>
+    <script src="/javascripts/pdf-reader.js?v=1"></script>
+    <script src="/javascripts/transcript-reader.js?v=1"></script>
+    <script src="/javascripts/transcript-insights.js?v=10"></script>
     <script>
       (function () {
         var AR = window.ShougAcademicRecord,
@@ -1529,9 +1560,6 @@
           authReady = null,
           transcriptDraft = [],
           selectedPlanCourses = [];
-        var AI_ENDPOINT =
-          window.SHOUG_TRANSCRIPT_ENDPOINT ||
-          "https://shoug-tech.shoug-alomran.workers.dev/v1/transcript-import";
         var POINTS = AR && AR.POINTS,
           LETTERS = AR && AR.LETTERS;
         function $(id) {
@@ -1548,23 +1576,52 @@
             }[c];
           });
         }
-        function terms() {
-          return AR.recentTerms(AR.termForDate(), 32).reverse();
+        // Every term a course can be in: from the two after this one back ten
+        // years, plus any other the record already uses.
+        function terms(extra) {
+          var list = AR.recentTerms(
+            AR.nextTerm(AR.nextTerm(AR.termForDate())),
+            34,
+          );
+          (extra || []).forEach(function (t) {
+            if (/^\d{2}[123]$/.test(t) && list.indexOf(t) < 0) list.push(t);
+          });
+          return list.sort().reverse();
         }
         function termLabel(t) {
           return AR.termName(t) || "Choose term";
         }
-        function persistCourse(code, value) {
-          var changes = {};
-          changes[code] =
-            value === null ? fb.firestore.FieldValue.delete() : value;
-          return ref.set(
-            {
-              academicRecord: { courses: changes },
-              updatedAt: fb.firestore.FieldValue.serverTimestamp(),
-            },
-            { merge: true },
-          );
+        // Saves entries by course code (null removes one). The record on screen
+        // changes only once the save went through.
+        function saveCourses(changes) {
+          if (!ref) return Promise.reject(Error("Sign in first."));
+          var out = {};
+          Object.keys(changes).forEach(function (code) {
+            out[code] =
+              changes[code] === null
+                ? fb.firestore.FieldValue.delete()
+                : changes[code];
+          });
+          return ref
+            .set(
+              {
+                academicRecord: { courses: out },
+                updatedAt: fb.firestore.FieldValue.serverTimestamp(),
+              },
+              { merge: true },
+            )
+            .then(function () {
+              record.courses = Object.assign({}, record.courses);
+              Object.keys(changes).forEach(function (code) {
+                if (changes[code] === null) delete record.courses[code];
+                else
+                  record.courses[code] = Object.assign(
+                    {},
+                    record.courses[code],
+                    changes[code],
+                  );
+              });
+            });
         }
         var lastStats = {
           gpa: 0,
@@ -1577,30 +1634,32 @@
         // AI, CS). General courses such as ETHC 303 or MATH 111 are left out.
         var SPEC_PREFIX = /^(IS|SE|CYS|AI|CS)\s/;
         function summary() {
-          var list = AR.transcriptCourses(record).filter(function (c) {
-              return c.finished !== false;
-            }),
-            qp = 0,
-            hours = 0,
+          var list = AR.transcriptCourses(record),
+            all = AR.totals(list, record.repeats),
+            major = AR.totals(
+              list.filter(function (c) {
+                return SPEC_PREFIX.test(c.code);
+              }),
+              record.repeats,
+            ),
+            specHours = major.hours,
+            spec = major.gpa || 0,
+            hours = all.hours,
+            gpa = all.gpa || 0,
             count = 0,
-            specQP = 0,
-            specHours = 0;
-          list.forEach(function (c) {
-            if (AR.counts(c)) {
-              qp += POINTS[c.letter] * c.hours;
-              hours += c.hours;
-              count++;
-              if (SPEC_PREFIX.test(c.code)) {
-                specQP += POINTS[c.letter] * c.hours;
-                specHours += c.hours;
-              }
-            }
-          });
-          var spec = specHours ? specQP / specHours : 0;
-          var gpa = hours ? qp / hours : 0,
+            earned = 0,
             C = 326.73,
             ring = C * (1 - Math.min(gpa, 4) / 4),
             el = $("summary");
+          // Each course once, by the attempt that decides it.
+          Object.keys(record.courses || {}).forEach(function (code) {
+            var main = AR.attempts(record.courses[code]).filter(function (a) {
+              return a.main;
+            })[0];
+            if (!main || !AR.passed(main.letter) || AR.isPrep(code)) return;
+            count++;
+            earned += main.hours;
+          });
           el.innerHTML =
             '<div class="gpa-card"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="stroke-dashoffset:' +
             lastStats.ring +
@@ -1623,18 +1682,20 @@
             '</b><span>Specialization GPA · ' +
             specHours +
             ' hrs in IS, SE, CYS, AI, CS</span></div><div class="mini"><b data-to="' +
-            hours +
+            earned +
             '" data-from="' +
             lastStats.hours +
             '">' +
             lastStats.hours +
-            '</b><span>Credit hours</span></div><div class="mini"><b data-to="' +
+            "</b><span>Hours passed" +
+            (hours && hours !== earned ? " · " + hours + " in GPA" : "") +
+            '</span></div><div class="mini"><b data-to="' +
             count +
             '" data-from="' +
             lastStats.count +
             '">' +
             lastStats.count +
-            "</b><span>Courses counted</span></div>";
+            "</b><span>Courses passed</span></div>";
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               var fg = el.querySelector(".ring-fg");
@@ -1645,7 +1706,7 @@
           lastStats = {
             gpa: gpa,
             spec: spec,
-            hours: hours,
+            hours: earned,
             count: count,
             ring: ring,
           };
@@ -1670,137 +1731,162 @@
               if (!start) start = t;
               var p = Math.min(1, (t - start) / dur),
                 e = 1 - Math.pow(1 - p, 3);
-              b.textContent = (from + (to - from) * e).toFixed(dec);
+              // The same rounding all the way, so 3.175 ends as 3.18, not 3.17.
+              b.textContent = AR.fmtGpa(p < 1 ? from + (to - from) * e : to, dec);
               if (p < 1) requestAnimationFrame(step);
             }
             requestAnimationFrame(step);
           });
         }
-        function render() {
-          var list = Object.keys(record.courses || {}).map(function (code) {
-              var c = record.courses[code];
-              return {
-                code: code,
-                letter: c.letter || "",
-                hours: Number(c.hours) || 3,
-                term: String(c.term || AR.termForDate()),
-                finished: c.finished !== false,
-              };
-            }),
-            tbody = $("rows");
-          summary();
-          var filter = $("term-filter"),
-            selected = filter.value;
-          filter.innerHTML =
-            '<option value="">All terms</option>' +
-            terms()
+        // What the grade menu can say besides a letter.
+        var STATES = {
+          "~now": "In progress",
+          "~done": "Finished, grade missing",
+          "~plan": "Planned",
+        };
+        function gradeOptions(value) {
+          value = value || "~now";
+          return Object.keys(STATES)
+            .map(function (v) {
+              return [v, STATES[v]];
+            })
+            .concat(
+              LETTERS.map(function (l) {
+                return [l, l];
+              }),
+            )
+            .map(function (o) {
+              return (
+                '<option value="' +
+                o[0] +
+                '"' +
+                (o[0] === value ? " selected" : "") +
+                ">" +
+                esc(o[1]) +
+                "</option>"
+              );
+            })
+            .join("");
+        }
+        function termOptions(list, value) {
+          return (
+            (value
+              ? ""
+              : '<option value="" selected>Choose semester</option>') +
+            list
               .map(function (t) {
                 return (
                   '<option value="' +
                   esc(t) +
-                  '">' +
+                  '"' +
+                  (t === value ? " selected" : "") +
+                  ">" +
                   esc(termLabel(t)) +
                   "</option>"
                 );
               })
-              .join("");
-          filter.value = selected;
-          if (selected)
-            list = list.filter(function (c) {
-              return c.term === selected;
+              .join("")
+          );
+        }
+        // One row per attempt; `at` is the term it is stored under. Planned
+        // courses and ones finished with no grade have no attempt yet.
+        function courseRows() {
+          var out = [];
+          Object.keys(record.courses || {}).forEach(function (code) {
+            var c = record.courses[code];
+            if (!c) return;
+            var tries = AR.attempts(c),
+              done = !c.planned && c.finished === true && !c.letter;
+            if (c.planned || done || !tries.length)
+              out.push({
+                code: code,
+                value: c.planned ? "~plan" : done ? "~done" : "~now",
+                group: c.planned ? "plan" : "missing",
+                // A plan page ticked it: the semester saved is not a real one.
+                term: c.planned || c.needsGrade ? "" : String(c.term || ""),
+                at: "",
+                hours: Number(c.hours) || 3,
+                entry: c,
+              });
+            tries.forEach(function (a) {
+              out.push({
+                code: code,
+                value: a.letter || "~now",
+                group: a.term,
+                term: a.term,
+                at: a.term,
+                hours: a.hours,
+                entry: c,
+                main: a.main,
+                many: tries.length > 1,
+              });
             });
-          if (!list.length) {
-            tbody.innerHTML =
-              '<tr><td colspan="5" class="empty">No courses found. Import your plan or add a course.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = list
-            .sort(function (a, b) {
-              return (
-                b.term.localeCompare(a.term) || a.code.localeCompare(b.code)
-              );
-            })
-            .map(function (c) {
-              return (
-                '<tr data-course="' +
-                esc(c.code) +
-                '"><td><div class="course"><input type="checkbox" ' +
-                (c.finished ? "checked" : "") +
-                ' data-finished aria-label="Finished ' +
-                esc(c.code) +
-                '"><strong>' +
-                esc(c.code) +
-                '</strong></div></td><td><select data-letter><option value=""' +
-                (c.letter ? "" : " selected") +
-                ">—</option>" +
-                LETTERS.map(function (l) {
-                  return (
-                    "<option" +
-                    (l === c.letter ? " selected" : "") +
-                    ">" +
-                    esc(l) +
-                    "</option>"
-                  );
-                }).join("") +
-                "</select></td><td><select data-term>" +
-                terms()
-                  .map(function (t) {
-                    return (
-                      '<option value="' +
-                      esc(t) +
-                      '"' +
-                      (t === c.term ? " selected" : "") +
-                      ">" +
-                      esc(termLabel(t)) +
-                      "</option>"
-                    );
-                  })
-                  .join("") +
-                '</select></td><td><input data-hours type="number" min="1" max="12" value="' +
-                esc(c.hours) +
-                '" style="width:76px"></td><td><button class="btn secondary" data-save type="button">Save</button> <button class="btn secondary" data-delete type="button">Remove</button></td></tr>'
-              );
+          });
+          return out;
+        }
+        function rowNotes(c) {
+          var notes = [],
+            as = AR.standsFor(c.code, c.entry),
+            points = AR.counts({
+              code: c.code,
+              letter: c.value,
+              hours: c.hours,
+            });
+          if (c.many)
+            notes.push(
+              c.main
+                ? c.value === "~now"
+                  ? "Repeating this course"
+                  : "Repeated: this is the final grade"
+                : points && record.repeats !== "latest"
+                  ? "Another attempt, still in your cumulative GPA"
+                  : "Another attempt, not in your cumulative GPA",
+            );
+          if (as !== c.code) notes.push("Counts as " + as + " in your plan");
+          if (AR.isPrep(c.code)) notes.push("Preparatory year: not in GPA");
+          if (c.value === "~now" && c.at && c.at < AR.termForDate())
+            notes.push("No grade yet: choose it when you have it");
+          return notes
+            .map(function (n) {
+              return '<div class="row-note">' + esc(n) + "</div>";
             })
             .join("");
-          tbody.querySelectorAll("tr[data-course]").forEach(function (row) {
-            var code = row.dataset.course;
-            row.querySelector("[data-save]").onclick = function () {
-              var value = {
-                letter: row.querySelector("[data-letter]").value,
-                term: row.querySelector("[data-term]").value,
-                hours: Number(row.querySelector("[data-hours]").value),
-                finished: row.querySelector("[data-finished]").checked,
-              };
-              if (
-                value.hours < 1 ||
-                value.hours > 12 ||
-                !/^\d{3}$/.test(value.term)
-              )
-                return;
-              persistCourse(code, value)
-                .then(function () {
-                  record.courses[code] = value;
-                  render();
-                  $("status").textContent = "Saved.";
-                })
-                .catch(function () {
-                  $("status").textContent = "Could not save. Try again.";
-                });
-            };
-            row.querySelector("[data-delete]").onclick = function () {
-              persistCourse(code, null).then(function () {
-                delete record.courses[code];
-                render();
-              });
-            };
-            row.querySelector("[data-finished]").onchange = function () {
-              row.querySelector("[data-save]").click();
-            };
-          });
+        }
+        function changeOf(code, value) {
+          var out = {};
+          out[code] = value;
+          return out;
+        }
+        function say(text) {
+          $("status").textContent = text;
+        }
+        function saveFailed(e) {
+          renderRows();
+          say(
+            ref
+              ? "Could not save. Check your connection and try again."
+              : (e && e.message) || "Sign in first.",
+          );
+        }
+        function render() {
+          summary();
+          renderRows();
           if (window.ShougTranscriptInsights)
             window.ShougTranscriptInsights.render(record, {
               plan: degreePlan,
               grids: planGrids,
+              countsFor: function (code, target) {
+                saveCourses(changeOf(code, { countsFor: target }))
+                  .then(function () {
+                    render();
+                    say(
+                      target
+                        ? code + " now counts for " + target + "."
+                        : code + " is back to an extra course.",
+                    );
+                  })
+                  .catch(saveFailed);
+              },
               save: function (plan) {
                 degreePlan = plan;
                 return ref
@@ -1813,92 +1899,347 @@
                         { merge: true },
                       )
                       .catch(function () {
-                        $("status").textContent =
-                          "Could not save your summer plan. Try again.";
+                        say("Could not save your summer plan. Try again.");
                       })
                   : Promise.resolve();
               },
             });
         }
-        function ensureCourse(code, hours) {
-          code = AR.courseCode(code);
-          if (!code || !/[A-Z]{2,6} \d{3}/.test(code)) return Promise.resolve();
-          var existing = (record.courses || {})[code];
-          if (existing) return Promise.resolve();
-          var value = {
-            letter: "",
-            term: AR.termForDate(),
-            hours: Number(hours) || 3,
-            finished: false,
-          };
-          record.courses = record.courses || {};
-          record.courses[code] = value;
-          return persistCourse(code, value);
-        }
-        $("term-filter").onchange = render;
-        $("add").onclick = function () {
-          var code = $("new-code").value,
-            hours = Number($("new-hours").value);
-          if (!code || hours < 1 || hours > 12) {
-            $("status").textContent = "Enter a course code and 1–12 hours.";
+        // The planned list can be the whole degree; it opens on request.
+        var showPlanned = false;
+        function renderRows() {
+          var tbody = $("rows"),
+            filter = $("term-filter"),
+            selected = filter.value,
+            list = courseRows(),
+            used = [],
+            active = document.activeElement,
+            activeRow = active && active.closest && active.closest("#rows tr"),
+            focus = activeRow && {
+              row: activeRow.dataset.course + "|" + activeRow.dataset.at,
+              code: activeRow.dataset.course,
+              control: active.dataset.control,
+            };
+          list.forEach(function (c) {
+            if (c.at && used.indexOf(c.at) < 0) used.push(c.at);
+          });
+          used.sort().reverse();
+          filter.innerHTML =
+            '<option value="">All terms</option>' +
+            used
+              .map(function (t) {
+                return (
+                  '<option value="' + t + '">' + esc(termLabel(t)) + "</option>"
+                );
+              })
+              .join("");
+          // The semester chosen may have lost its last course.
+          if (used.indexOf(selected) < 0) selected = "";
+          filter.value = selected;
+          if (selected)
+            list = list.filter(function (c) {
+              return c.group === selected;
+            });
+          if (!list.length) {
+            tbody.innerHTML =
+              '<tr><td colspan="5" class="empty">' +
+              (ref
+                ? "No courses yet. Import your transcript or add a course."
+                : "Sign in to load your private transcript.") +
+              "</td></tr>";
             return;
           }
-          ensureCourse(code, hours).then(function () {
-            render();
-            $("new-code").value = "";
-          });
-        };
-        function parsePlanLiteral(source, name) {
-          var re = new RegExp(
-              "(?:const|let|var)\\s+" +
-                name +
-                "\\s*=\\s*(\\{[\\s\\S]*?\\})\\s*;",
-            ),
-            m = source.match(re);
-          if (!m) return {};
-          try {
-            return JSON.parse(
-              m[1]
-                .replace(/([{,]\\s*)([A-Za-z_$][\\w$]*)(\\s*:)/g, '$1"$2"$3')
-                .replace(/,\\s*([}\\]])/g, "$1"),
+          // Missing grades first, then newest semester to oldest, then planned.
+          function rank(g) {
+            return g === "missing" ? "999" : g === "plan" ? "000" : g;
+          }
+          list.sort(function (a, b) {
+            return (
+              rank(b.group).localeCompare(rank(a.group)) ||
+              a.code.localeCompare(b.code)
             );
-          } catch (e) {
-            return {};
+          });
+          var planned = list.filter(function (c) {
+              return c.group === "plan";
+            }).length,
+            all = AR.transcriptCourses(record),
+            choices = terms(used),
+            group = null;
+          tbody.innerHTML = list
+            .map(function (c) {
+              var head = "";
+              if (c.group !== group) {
+                group = c.group;
+                var own = AR.totals(
+                  all.filter(function (x) {
+                    return x.term === group;
+                  }),
+                );
+                head =
+                  '<tr class="ti-group"><td colspan="5">' +
+                  (group === "missing"
+                    ? "Grade missing<span>choose the grade and semester, or import your transcript</span>"
+                    : group === "plan"
+                      ? "Planned<span>" +
+                        planned +
+                        ' not taken yet</span> <button class="btn secondary" type="button" data-planned data-control="planned" aria-expanded="' +
+                        showPlanned +
+                        '">' +
+                        (showPlanned ? "Hide" : "Show") +
+                        "</button>"
+                      : esc(termLabel(group)) +
+                        (own.hours
+                          ? "<span>GPA " +
+                            AR.fmtGpa(own.gpa) +
+                            " · " +
+                            own.hours +
+                            " hrs</span>"
+                          : "")) +
+                  "</td></tr>";
+              }
+              if (c.group === "plan" && !showPlanned) return head;
+              return (
+                head +
+                '<tr data-course="' +
+                esc(c.code) +
+                '" data-at="' +
+                c.at +
+                '"><td><div class="course"><strong>' +
+                esc(c.code) +
+                "</strong></div>" +
+                rowNotes(c) +
+                '</td><td><select data-control="letter" aria-label="Grade, ' +
+                esc(c.code) +
+                '">' +
+                gradeOptions(c.value) +
+                '</select></td><td><select data-control="term" aria-label="Semester, ' +
+                esc(c.code) +
+                '">' +
+                termOptions(choices, c.term) +
+                '</select></td><td><input data-hours data-control="hours" type="number" min="1" max="12" aria-label="Credit hours, ' +
+                esc(c.code) +
+                '" value="' +
+                esc(c.hours) +
+                '" style="width:76px"></td><td><button class="btn secondary" data-delete data-control="delete" type="button" aria-label="Remove ' +
+                esc(c.code) +
+                '">Remove</button></td></tr>'
+              );
+            })
+            .join("");
+          // Saving redraws the list; keep the keyboard where it was.
+          if (focus && focus.control) {
+            var rows = [].slice.call(tbody.querySelectorAll("tr[data-course]")),
+              target =
+                rows.find(function (x) {
+                  return x.dataset.course + "|" + x.dataset.at === focus.row;
+                }) ||
+                rows.find(function (x) {
+                  return x.dataset.course === focus.code;
+                });
+            target =
+              target &&
+              target.querySelector('[data-control="' + focus.control + '"]');
+            if (target) target.focus();
           }
         }
-        function parsePlanCourses(source) {
-          var m = source.match(
-            /(?:const|let|var)\s+COURSES_RAW\s*=\s*(\[[\s\S]*?\n\s*\]);/,
+        // The entry after one attempt is changed. `at` is the term it had.
+        function changedEntry(code, at, letter, term, hours) {
+          var entry = (record.courses || {})[code],
+            others = AR.attempts(entry).filter(function (a) {
+              return a.term !== at;
+            });
+          if (letter === "~plan" || letter === "~done")
+            return {
+              letter: "",
+              hours: hours,
+              term: term || AR.termForDate(),
+              finished: letter === "~done",
+              planned: letter === "~plan",
+              needsGrade: letter === "~done" && !term,
+              attempts: others
+                .filter(function (a) {
+                  return a.letter;
+                })
+                .map(function (a) {
+                  return { letter: a.letter, hours: a.hours, term: a.term };
+                }),
+            };
+          return AR.entryFrom(
+            others.concat({
+              letter: letter === "~now" ? "" : letter,
+              hours: hours,
+              term: term,
+            }),
+            entry,
           );
-          if (!m) throw Error("Could not read this course list");
-          var text = m[1]
-            .replace(/\/\*[\s\S]*?\*\//g, "")
-            .replace(/^\s*\/\/.*$/gm, "")
-            .replace(/([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/g, '$1"$2"$3')
-            .replace(/,\s*([}\]])/g, "$1");
-          return JSON.parse(text);
         }
-        function renderPlanChoices(courses, source) {
-          var groups = {};
+        function problem(code, at, letter, term, hours) {
+          if (!(hours >= 1 && hours <= 12 && hours === Math.round(hours)))
+            return "Credit hours must be a whole number from 1 to 12.";
+          if (!term && letter !== "~plan" && letter !== "~done")
+            return "Now choose the semester for " + code + ".";
+          if (
+            term &&
+            term !== at &&
+            AR.attemptIn((record.courses || {})[code], term)
+          )
+            return (
+              code +
+              " already has an entry in " +
+              termLabel(term) +
+              ". Change that one instead."
+            );
+          return "";
+        }
+        $("rows").addEventListener("change", function (e) {
+          var row = e.target.closest("tr[data-course]");
+          if (!row || !e.target.dataset.control) return;
+          function of(name) {
+            return row.querySelector('[data-control="' + name + '"]').value;
+          }
+          var code = row.dataset.course,
+            at = row.dataset.at,
+            letter = of("letter"),
+            term = of("term"),
+            hours = Number(of("hours")),
+            wrong = problem(code, at, letter, term, hours);
+          if (wrong) {
+            // A grade still missing its semester stays on screen.
+            if (term) renderRows();
+            say(wrong);
+            return;
+          }
+          saveCourses(
+            changeOf(code, changedEntry(code, at, letter, term, hours)),
+          )
+            .then(function () {
+              render();
+              say(code + " saved.");
+            })
+            .catch(saveFailed);
+        });
+        $("rows").addEventListener("click", function (e) {
+          if (e.target.closest("[data-planned]")) {
+            showPlanned = !showPlanned;
+            renderRows();
+            $("rows").querySelector("[data-planned]").focus();
+            return;
+          }
+          var button = e.target.closest("[data-delete]"),
+            row = button && button.closest("tr[data-course]");
+          if (!row) return;
+          var code = row.dataset.course,
+            at = row.dataset.at,
+            entry = record.courses[code],
+            before = Object.assign({ attempts: [] }, entry),
+            rest = AR.attempts(entry).filter(function (a) {
+              return a.term !== at;
+            }),
+            next = AR.entryFrom(rest, entry);
+          // A planned or ungraded mark beside the attempt stays as it is.
+          if (at && (entry.planned || (entry.finished === true && !entry.letter)))
+            next = {
+              attempts: entry.attempts.filter(function (a) {
+                return a.term !== at;
+              }),
+            };
+          button.disabled = true;
+          saveCourses(changeOf(code, next))
+            .then(function () {
+              render();
+              say(code + (at ? " in " + termLabel(at) : "") + " removed. ");
+              var undo = document.createElement("button");
+              undo.type = "button";
+              undo.className = "btn secondary";
+              undo.textContent = "Undo";
+              undo.onclick = function () {
+                undo.disabled = true;
+                saveCourses(changeOf(code, before))
+                  .then(function () {
+                    render();
+                    say(code + " is back.");
+                  })
+                  .catch(saveFailed);
+              };
+              $("status").appendChild(undo);
+            })
+            .catch(saveFailed);
+        });
+        $("term-filter").onchange = renderRows;
+        $("add").onclick = function () {
+          var code = AR.courseCode($("new-code").value),
+            letter = $("new-letter").value,
+            term = $("new-term").value,
+            hours = Number($("new-hours").value),
+            entry = (record.courses || {})[code],
+            again = AR.attempts(entry).length > 0,
+            out = $("add-status"),
+            wrong = !ref
+              ? "Sign in first, then add your course."
+              : !/^[A-Z]{2,6} \d{3}[A-Z]?$/.test(code)
+                ? "Enter a course code such as CHEM101."
+                : again && letter.charAt(0) === "~" && letter !== "~now"
+                  ? code + " is already in your list."
+                  : problem(code, "", letter, term, hours);
+          if (wrong) {
+            out.textContent = wrong;
+            return;
+          }
+          $("add").disabled = true;
+          saveCourses(
+            changeOf(code, changedEntry(code, "", letter, term, hours)),
+          )
+            .then(function () {
+              render();
+              $("new-code").value = "";
+              out.textContent =
+                code +
+                (again ? ": another attempt added in " : " added in ") +
+                termLabel(term) +
+                ".";
+            })
+            .catch(function () {
+              out.textContent =
+                "Could not save. Check your connection and try again.";
+            })
+            .finally(function () {
+              $("add").disabled = false;
+            });
+        };
+        function renderPlanChoices(plan) {
+          var courses = plan.courses,
+            groups = {};
           courses.forEach(function (c) {
             if (c.group) (groups[c.group] || (groups[c.group] = [])).push(c);
           });
-          var limits = parsePlanLiteral(source, "GROUP_LIMITS"),
-            meta = parsePlanLiteral(source, "GROUP_META"),
-            keyMatch = source.match(
-              /localStorage\.setItem\(\s*["']([^"']*choices)["']/,
-            ),
-            saved = {};
+          var limits = plan.limits,
+            meta = plan.meta,
+            saved = {},
+            before = {};
           try {
-            if (keyMatch)
-              saved = JSON.parse(localStorage.getItem(keyMatch[1]) || "{}");
+            saved =
+              JSON.parse(localStorage.getItem(plan.choicesKey) || "{}") || {};
           } catch (e) {}
           Object.keys(groups).forEach(function (g) {
-            var previous = saved[g] || [],
-              ids = Array.isArray(previous) ? previous : [previous];
-            groups[g].forEach(function (c) {
-              c._selected = ids.indexOf(c.id) >= 0;
-            });
+            var limit = Number(limits[g]) || 1,
+              picked = groups[g].filter(function (c) {
+                return AR.attempts(
+                  (record.courses || {})[AR.courseCode(c.id)],
+                ).length;
+              });
+            // Taken already, then chosen before, up to the group's limit.
+            picked
+              .map(function (c) {
+                return c.id;
+              })
+              .concat(saved[g] || [])
+              .filter(function (id, i, all) {
+                return id && all.indexOf(id) === i;
+              })
+              .slice(0, limit)
+              .forEach(function (id) {
+                before[id] = true;
+              });
           });
           var area = $("plan-choices");
           area.innerHTML = Object.keys(groups)
@@ -1920,7 +2261,7 @@
                       '" value="' +
                       esc(c.id) +
                       '" ' +
-                      (c._selected ? "checked" : "") +
+                      (before[c.id] ? "checked" : "") +
                       "> " +
                       esc(c.id + " · " + (c.name || "Course")) +
                       "</label>"
@@ -1971,237 +2312,253 @@
             selectedPlanCourses = courses.filter(function (c) {
               return !c.group || (chosen[c.group] || []).indexOf(c.id) >= 0;
             });
-            selectedPlanCourses
-              .reduce(function (p, c) {
-                return p.then(function () {
-                  return ensureCourse(c.id, c.hours);
-                });
-              }, Promise.resolve())
+            // The progress card and the plan page read the same choices.
+            if (plan.choicesKey) {
+              Object.keys(groups).forEach(function (g) {
+                var ids = chosen[g] || [];
+                saved[g] =
+                  (Number(limits[g]) || 1) === 1 ? ids[0] || null : ids;
+              });
+              try {
+                localStorage.setItem(plan.choicesKey, JSON.stringify(saved));
+              } catch (e) {}
+            }
+            var button = $("import-selected"),
+              changes = {},
+              have = {},
+              wanted = {};
+            Object.keys(record.courses || {}).forEach(function (code) {
+              var c = record.courses[code];
+              if (c && !c.planned) have[AR.standsFor(code, c)] = true;
+            });
+            selectedPlanCourses.forEach(function (c) {
+              var code = AR.courseCode(c.id);
+              wanted[code] = true;
+              // Recorded already, or an equivalent of it is.
+              if (have[code] || (record.courses || {})[code]) return;
+              changes[code] = {
+                letter: "",
+                term: AR.termForDate(),
+                hours: Number(c.hours) || 3,
+                finished: false,
+                planned: true,
+              };
+            });
+            // Electives loaded before and no longer chosen.
+            courses.forEach(function (c) {
+              var code = AR.courseCode(c.id),
+                old = (record.courses || {})[code];
+              if (
+                c.group &&
+                !wanted[code] &&
+                old &&
+                old.planned &&
+                !AR.attempts(old).length
+              )
+                changes[code] = null;
+            });
+            button.disabled = true;
+            (Object.keys(changes).length
+              ? saveCourses(changes)
+              : Promise.resolve()
+            )
               .then(function () {
                 $("import-status").textContent =
                   selectedPlanCourses.length +
-                  " required and selected courses loaded. Other elective options were left out.";
+                  " required and selected courses are in your list. Ones you already recorded keep their grades.";
                 area.innerHTML = "";
-                $("import-selected").classList.add("hide");
+                button.classList.add("hide");
                 render();
               })
               .catch(function () {
                 $("import-status").textContent =
                   "Could not load courses. Try again.";
+              })
+              .finally(function () {
+                button.disabled = false;
               });
           };
         }
         $("import").onclick = function () {
-          if (!fb || !ref) return;
+          if (!ref) {
+            $("import-status").textContent =
+              "Sign in first, then choose your courses.";
+            return;
+          }
           $("import-status").textContent = "Loading plan…";
           $("plan-choices").innerHTML = "";
           $("import-selected").classList.add("hide");
-          fetch("/academic-plan-themes/" + $("plan").value + ".html")
-            .then(function (r) {
-              if (!r.ok) throw Error("Could not load plan");
-              return r.text();
-            })
-            .then(function (html) {
-              var source = Array.from(
-                new DOMParser().parseFromString(html, "text/html").scripts,
-              )
-                .map(function (script) {
-                  return script.textContent;
-                })
-                .find(function (t) {
-                  return /COURSES_RAW\s*=/.test(t);
-                });
-              if (!source) throw Error("No course catalog found in this plan");
-              var courses = parsePlanCourses(source),
-                required = courses.filter(function (c) {
+          window.ShougTranscriptInsights.loadPlan($("plan").value)
+            .then(function (plan) {
+              $("import-status").textContent =
+                plan.courses.filter(function (c) {
                   return !c.group;
-                }).length;
-              $("import-status").textContent =
-                required +
+                }).length +
                 " required courses; choose the elective options you plan to take.";
-              renderPlanChoices(courses, source);
+              renderPlanChoices(plan);
             })
-            .catch(function (e) {
+            .catch(function () {
               $("import-status").textContent =
-                e.message || "Could not load this plan.";
+                "Could not load this plan. Check your connection and try again.";
             });
         };
-        // Phone photos are often over 5 MB; shrink them to a size the model reads well.
-        function shrinkImage(file) {
-          if (!/^image\//.test(file.type)) return Promise.resolve(file);
-          return new Promise(function (resolve) {
-            var url = URL.createObjectURL(file),
-              img = new Image();
-            img.onload = function () {
-              var scale = Math.min(1, 2600 / Math.max(img.width, img.height));
-              if (scale === 1 && file.size <= 1.5 * 1024 * 1024) {
-                URL.revokeObjectURL(url);
-                resolve(file);
-                return;
-              }
-              var canvas = document.createElement("canvas");
-              canvas.width = Math.round(img.width * scale);
-              canvas.height = Math.round(img.height * scale);
-              canvas
-                .getContext("2d")
-                .drawImage(img, 0, 0, canvas.width, canvas.height);
-              URL.revokeObjectURL(url);
-              canvas.toBlob(
-                function (blob) {
-                  resolve(
-                    blob
-                      ? new File([blob], "transcript.jpg", {
-                          type: "image/jpeg",
-                        })
-                      : file,
-                  );
-                },
-                "image/jpeg",
-                0.9,
-              );
-            };
-            img.onerror = function () {
-              URL.revokeObjectURL(url);
-              resolve(file);
-            };
-            img.src = url;
+        var transcriptSummary = null,
+          blanksAccepted = false;
+        // The row that decides each course on the draft.
+        function finalAttempts() {
+          var byCode = {},
+            out = {};
+          transcriptDraft.forEach(function (c) {
+            (byCode[c.code] || (byCode[c.code] = [])).push(c);
           });
+          Object.keys(byCode).forEach(function (code) {
+            var main = AR.entryFrom(byCode[code]);
+            out[code] = byCode[code].filter(function (c) {
+              return c.term === main.term;
+            })[0];
+          });
+          return out;
         }
-        var transcriptSummary = null;
+        // Every attempt counts in PSU's cumulative GPA. A transcript whose own
+        // GPA only fits without the retaken attempts has been recalculated.
+        function repeatRule() {
+          var graded = transcriptDraft.filter(function (c) {
+              return c.letter;
+            }),
+            all = AR.totals(graded, "all"),
+            latest = AR.totals(graded, "latest"),
+            printed = transcriptSummary && transcriptSummary.cumulativeGpa;
+          function fits(t) {
+            return Boolean(
+              t.hours && printed && Math.abs(t.gpa - printed) < 0.0101,
+            );
+          }
+          var rule = fits(all)
+            ? "all"
+            : fits(latest)
+              ? "latest"
+              : record.repeats || "all";
+          return {
+            rule: rule,
+            known: all.hours !== latest.hours && (fits(all) || fits(latest)),
+            totals: rule === "latest" ? latest : all,
+            match: fits(all) || fits(latest),
+          };
+        }
+        // What an import saves. The transcript settles every semester it shows;
+        // attempts from semesters it doesn't show are kept, unless they are the
+        // same grade under another date.
+        function importEntries() {
+          var byCode = {},
+            shown = {},
+            out = {};
+          transcriptDraft.forEach(function (c) {
+            shown[c.term] = true;
+            var list = byCode[c.code] || (byCode[c.code] = []),
+              same = list.filter(function (x) {
+                return x.term === c.term;
+              })[0];
+            if (!same) list.push(c);
+            else if (!same.letter && c.letter) list[list.indexOf(same)] = c;
+          });
+          Object.keys(byCode).forEach(function (code) {
+            var old = (record.courses || {})[code],
+              list = byCode[code].map(function (c) {
+                var had = AR.attemptIn(old, c.term);
+                return {
+                  // A grade entered by hand stays until the transcript has it.
+                  letter: c.letter || (had && had.letter) || "",
+                  hours: c.hours,
+                  term: c.term,
+                };
+              });
+            AR.attempts(old).forEach(function (a) {
+              if (
+                a.letter &&
+                !shown[a.term] &&
+                !list.some(function (x) {
+                  return x.letter === a.letter;
+                })
+              )
+                list.push(a);
+            });
+            out[code] = AR.entryFrom(list, old);
+            var titled = byCode[code].filter(function (c) {
+              return c.title;
+            })[0];
+            if (titled) out[code].title = titled.title;
+          });
+          return out;
+        }
         // The transcript's own totals next to what the reviewed rows add up to.
         function draftCheck() {
-          var latest = {},
-            qp = 0,
-            hours = 0,
+          var rule = repeatRule(),
             graded = 0,
-            pending = 0,
-            termsSeen = {};
-          transcriptDraft
-            .slice()
-            .sort(function (a, b) {
-              return a.term.localeCompare(b.term);
-            })
-            .forEach(function (c) {
-              latest[c.code] = c;
-              termsSeen[c.term] = 1;
-              if (c.letter) graded++;
-              else pending++;
-            });
-          var prep = 0,
-            flagged = 0;
+            prep = 0,
+            flagged = 0,
+            seen = {},
+            termsSeen = {},
+            repeated = {};
           transcriptDraft.forEach(function (c) {
+            termsSeen[c.term] = 1;
+            if (c.letter) graded++;
             if (c.prep) prep++;
             if (c.flag) flagged++;
+            if (seen[c.code]) repeated[c.code] = 1;
+            seen[c.code] = 1;
           });
-          Object.keys(latest).forEach(function (code) {
-            var c = latest[code];
-            if (AR.counts(c)) {
-              qp += POINTS[c.letter] * c.hours;
-              hours += c.hours;
-            }
-          });
-          var text =
-            "Found " +
-            graded +
-            " graded course" +
-            (graded === 1 ? "" : "s") +
-            (pending ? " and " + pending + " in progress" : "") +
-            " across " +
-            Object.keys(termsSeen).length +
-            " semester" +
-            (Object.keys(termsSeen).length === 1 ? "" : "s") +
-            ". ";
-          if (transcriptSummary && transcriptSummary.cumulativeGpa !== null)
+          function plural(n, one, many) {
+            return n + " " + (n === 1 ? one : many);
+          }
+          var pending = transcriptDraft.length - graded,
+            again = Object.keys(repeated).sort(),
+            printed = transcriptSummary && transcriptSummary.cumulativeGpa,
+            text =
+              "Found " +
+              plural(graded, "graded course", "graded courses") +
+              (pending ? " and " + pending + " in progress" : "") +
+              " across " +
+              plural(Object.keys(termsSeen).length, "semester", "semesters") +
+              ". ";
+          if (printed)
             text +=
               "Your transcript shows a cumulative GPA of " +
-              AR.fmtGpa(transcriptSummary.cumulativeGpa) +
-              (transcriptSummary.earnedHours
-                ? " with " + transcriptSummary.earnedHours + " earned hours"
-                : "") +
+              AR.fmtGpa(printed) +
               "; ";
-          var match =
-            transcriptSummary &&
-            transcriptSummary.cumulativeGpa !== null &&
-            hours &&
-            Math.abs(qp / hours - transcriptSummary.cumulativeGpa) < 0.005 &&
-            (!transcriptSummary.earnedHours ||
-              transcriptSummary.earnedHours === hours);
           text +=
-            "these rows give " +
-            (hours ? AR.fmtGpa(qp / hours) : "—") +
+            (printed ? "these" : "These") +
+            " rows give " +
+            (rule.totals.hours ? AR.fmtGpa(rule.totals.gpa) : "—") +
             " over " +
-            hours +
+            rule.totals.hours +
             " GPA hours" +
-            (match
-              ? ", which matches."
-              : transcriptSummary && transcriptSummary.cumulativeGpa !== null
-                ? ", which does not match your transcript yet" +
-                  (graded + pending > Object.keys(latest).length
-                    ? " (a repeated course keeps only its latest attempt)"
-                    : "") +
-                  ". Find the misread or missing row before importing."
-                : graded + pending > Object.keys(latest).length
-                  ? " (a repeated course keeps only its latest attempt)."
-                  : ".") +
-            (prep
-              ? " " +
-                prep +
-                " preparatory-year course" +
-                (prep === 1 ? " is" : "s are") +
-                " kept but not counted in the GPA, as on your transcript."
-              : "") +
-            (flagged
-              ? " " +
-                flagged +
-                " row" +
-                (flagged === 1 ? "" : "s") +
-                " marked Check: the hours and grade don't add up to the points printed, so compare " +
-                (flagged === 1 ? "it" : "them") +
-                " with your transcript."
-              : "") +
-            " Review every row; nothing is saved until you import.";
-          return text;
-        }
-        // One request per file (a PDF, or one image per page), all at once; rows
-        // are merged, and the summary comes from the page with the latest totals.
-        function readOne(file, token) {
-          var data = new FormData();
-          data.append(
-            "file",
-            file,
-            file.name ||
-              (file.type === "application/pdf"
-                ? "transcript.pdf"
-                : "transcript.jpg"),
-          );
-          return fetch(AI_ENDPOINT, {
-            method: "POST",
-            headers: { Authorization: "Bearer " + token },
-            body: data,
-          }).then(function (response) {
-            return response
-              .json()
-              .catch(function () {
-                return {};
-              })
-              .then(function (body) {
-                if (!response.ok) {
-                  if (response.status === 401)
-                    throw Error(
-                      "You are signed in, but the transcript service could not verify your session. Refresh the page and try again; your file was not imported.",
-                    );
-                  if (response.status === 429)
-                    throw Error(
-                      "You have read several transcripts in a short time. Wait a minute and try again.",
-                    );
-                  throw Error(
-                    (body.error || "Could not read transcript.") +
-                      (file.name ? " (" + file.name + ")" : ""),
-                  );
-                }
-                return body;
-              });
-          });
+            (!printed
+              ? "."
+              : rule.match
+                ? ", which matches."
+                : ", which does not match yet. Find the misread or missing row before importing.");
+          if (again.length)
+            text +=
+              " Taken more than once: " +
+              again.join(", ") +
+              (rule.rule === "latest"
+                ? ". Your transcript's GPA leaves the earlier attempts out, so they are kept but not counted."
+                : ". Every attempt is kept in its semester and counts in the GPA.");
+          if (prep)
+            text +=
+              " " +
+              plural(
+                prep,
+                "preparatory-year course is",
+                "preparatory-year courses are",
+              ) +
+              " kept but not counted in the GPA.";
+          if (flagged)
+            text +=
+              " " +
+              plural(flagged, "row is", "rows are") +
+              " marked Check: the hours and grade don't add up to the points printed, so compare with your transcript.";
+          return text + " Review every row; nothing is saved until you import.";
         }
         $("read-file").onclick = function () {
           var picked = Array.prototype.slice.call($("file").files || []);
@@ -2209,133 +2566,40 @@
             $("file-status").textContent = "Choose a PDF or images first.";
             return;
           }
-          if (picked.length > 8) {
-            $("file-status").textContent =
-              "Choose up to 8 files (one per page).";
-            return;
-          }
-          if (
-            picked.some(function (f) {
-              return f.type === "application/pdf" && f.size > 5 * 1024 * 1024;
-            })
-          ) {
-            $("file-status").textContent = "PDF must be 5 MB or smaller.";
-            return;
-          }
-          var button = $("read-file"),
-            timer = null,
-            started = Date.now();
+          var button = $("read-file");
           button.disabled = true;
           $("file-status").textContent = "Checking sign-in…";
           $("save-draft").disabled = true;
           $("draft").innerHTML = "";
           transcriptDraft = [];
           transcriptSummary = null;
+          blanksAccepted = false;
           Promise.resolve(authReady)
             .then(function (user) {
               if (!user) throw Error("Sign in before uploading a transcript.");
-              return Promise.all(picked.map(shrinkImage)).then(
-                function (files) {
-                  files.forEach(function (file) {
-                    if (
-                      [
-                        "application/pdf",
-                        "image/jpeg",
-                        "image/png",
-                        "image/webp",
-                      ].indexOf(file.type) < 0
-                    )
-                      throw Error(
-                        "This browser could not convert that photo. Upload a PDF, JPG or PNG, or a screenshot of the transcript.",
-                      );
-                    if (file.size > 5 * 1024 * 1024)
-                      throw Error("File must be 5 MB or smaller.");
-                  });
-                  var images = files.some(function (f) {
-                    return f.type !== "application/pdf";
-                  });
-                  function tick() {
-                    $("file-status").textContent =
-                      "Reading " +
-                      (files.length > 1
-                        ? files.length + " files"
-                        : "your transcript") +
-                      "… " +
-                      Math.round((Date.now() - started) / 1000) +
-                      " s (" +
-                      (images
-                        ? "photos and screenshots take 1–2 minutes"
-                        : "a PDF takes about a minute") +
-                      "). Keep this page open.";
-                  }
-                  tick();
-                  timer = setInterval(tick, 1000);
-                  return user.getIdToken(true).then(function (token) {
-                    return Promise.all(
-                      files.map(function (file) {
-                        return readOne(file, token).catch(function (error) {
-                          return { failed: error };
-                        });
-                      }),
-                    );
-                  });
+              return window.ShougTranscriptReader.read(
+                picked,
+                user,
+                function (seconds, images) {
+                  $("file-status").textContent =
+                    "Reading " +
+                    (picked.length > 1
+                      ? picked.length + " files"
+                      : "your transcript") +
+                    "… " +
+                    seconds +
+                    " s (" +
+                    (images
+                      ? "photos and screenshots take 1–2 minutes"
+                      : "a PDF takes a few seconds, a scanned one 1–2 minutes") +
+                    "). Keep this page open.";
                 },
               );
             })
-            .then(function (results) {
-              // A page without courses (a cover page) must not lose the rest.
-              var failed = results.filter(function (r) {
-                  return r.failed;
-                }),
-                bodies = results.filter(function (r) {
-                  return !r.failed;
-                });
-              if (!bodies.length) throw failed[0].failed;
-              function row(course) {
-                return {
-                  code: AR.courseCode(course.code),
-                  title: String(course.title || ""),
-                  letter: String(course.grade || ""),
-                  hours: Number(course.hours),
-                  term: String(course.term),
-                  prep:
-                    Boolean(course.prep) ||
-                    AR.isPrep(AR.courseCode(course.code)),
-                  flag: course.flag || "",
-                };
-              }
-              var seen = {},
-                skipped = 0;
-              transcriptDraft = [];
-              bodies.forEach(function (body) {
-                skipped += Number(body.skipped) || 0;
-                (body.courses || [])
-                  .concat(body.inProgress || [])
-                  .forEach(function (course) {
-                    var r = row(course),
-                      key = r.code + "|" + r.term;
-                    if (seen[key] !== undefined) {
-                      if (transcriptDraft[seen[key]].flag && !r.flag)
-                        transcriptDraft[seen[key]] = r;
-                      return;
-                    }
-                    seen[key] = transcriptDraft.length;
-                    transcriptDraft.push(r);
-                  });
-                var sm = body.summary;
-                if (
-                  sm &&
-                  sm.cumulativeGpa !== null &&
-                  sm.cumulativeGpa !== undefined &&
-                  (!transcriptSummary ||
-                    (sm.earnedHours || 0) >
-                      (transcriptSummary.earnedHours || 0))
-                )
-                  transcriptSummary = sm;
-              });
-              transcriptDraft.sort(function (a, b) {
-                return a.term.localeCompare(b.term);
-              });
+            .then(function (result) {
+              var skipped = result.skipped;
+              transcriptDraft = result.rows;
+              transcriptSummary = result.summary;
               renderDraft();
               $("file-status").textContent = transcriptDraft.length
                 ? draftCheck() +
@@ -2348,9 +2612,9 @@
                       (skipped === 1 ? "it" : "them") +
                       " manually if needed."
                     : "") +
-                  failed
-                    .map(function (r) {
-                      return " One file was not read: " + r.failed.message;
+                  result.failed
+                    .map(function (message) {
+                      return " One file was not read: " + message;
                     })
                     .join("")
                 : "No course rows were found. You can enter them manually below.";
@@ -2360,23 +2624,22 @@
                 error.message || "Transcript import failed.";
             })
             .finally(function () {
-              clearInterval(timer);
               button.disabled = false;
             });
         };
         function renderDraft() {
           var host = $("draft"),
-            options = terms(),
+            options = terms(
+              transcriptDraft.map(function (c) {
+                return c.term;
+              }),
+            ),
             count = {},
-            latestTerm;
-          latestTerm = {};
+            blanks = window.ShougTranscriptReader.ungraded(transcriptDraft),
+            final = finalAttempts();
           transcriptDraft.forEach(function (c) {
-            if (c.term && options.indexOf(c.term) < 0) options.push(c.term);
             count[c.code] = (count[c.code] || 0) + 1;
-            if (!latestTerm[c.code] || c.term > latestTerm[c.code])
-              latestTerm[c.code] = c.term;
           });
-          options.sort();
           host.innerHTML = transcriptDraft.length
             ? "<table><thead><tr><th>Course</th><th>Title</th><th>Grade</th><th>Term</th><th>Hours</th><th></th></tr></thead><tbody>" +
               transcriptDraft
@@ -2389,16 +2652,24 @@
                     '">' +
                     (count[c.code] > 1
                       ? '<div class="muted">' +
-                        (c.term === latestTerm[c.code]
-                          ? "Repeated course: this latest attempt counts"
-                          : "Earlier attempt: replaced by the later one") +
+                        (c === final[c.code]
+                          ? "Taken more than once: this is the final grade"
+                          : "Another attempt: kept in its semester") +
                         "</div>"
+                      : "") +
+                    (AR.EQUIVALENT[c.code]
+                      ? '<div class="muted">Counts as ' +
+                        esc(AR.EQUIVALENT[c.code]) +
+                        " in your plan</div>"
                       : "") +
                     (c.prep
                       ? '<div class="muted">Preparatory year: not in GPA</div>'
                       : "") +
                     (c.flag
                       ? '<div class="warn">Check: hours or grade may be misread</div>'
+                      : "") +
+                    (blanks.indexOf(c) > -1
+                      ? '<div class="warn">No grade read: choose it from the list</div>'
                       : "") +
                     "</td><td>" +
                     esc(c.title) +
@@ -2442,6 +2713,7 @@
               transcriptDraft[i].code = AR.courseCode(e.target.value);
               transcriptDraft[i].prep = AR.isPrep(transcriptDraft[i].code);
               renderDraft();
+              $("file-status").textContent = draftCheck();
             };
             row.querySelector("[data-grade]").onchange = function (e) {
               transcriptDraft[i].letter = e.target.value;
@@ -2452,6 +2724,7 @@
             row.querySelector("[data-term]").onchange = function (e) {
               transcriptDraft[i].term = e.target.value;
               renderDraft();
+              $("file-status").textContent = draftCheck();
             };
             row.querySelector("[data-hours]").onchange = function (e) {
               transcriptDraft[i].hours = Number(e.target.value);
@@ -2470,7 +2743,12 @@
           $("save-draft").disabled = !transcriptDraft.length;
         }
         $("save-draft").onclick = function () {
-          if (!ref || !transcriptDraft.length) return;
+          if (!transcriptDraft.length) return;
+          if (!ref) {
+            $("file-status").textContent =
+              "Your session is not ready. Sign in, then import again.";
+            return;
+          }
           var bad = transcriptDraft.filter(function (c) {
             return !(
               /^[A-Z]{2,6} \d{3}[A-Z]?$/.test(c.code) &&
@@ -2489,47 +2767,42 @@
               " (course code, 1–12 hours) before importing.";
             return;
           }
-          var latest = {},
-            courses = {};
-          transcriptDraft
-            .slice()
-            .sort(function (a, b) {
-              return a.term.localeCompare(b.term);
-            })
-            .forEach(function (c) {
-              latest[c.code] = c;
-            });
-          Object.keys(latest).forEach(function (code) {
-            var c = latest[code],
-              existing = (record.courses || {})[code];
-            if (!c.letter) {
-              if (
-                existing &&
-                existing.letter &&
-                existing.finished !== false &&
-                existing.term >= c.term
-              )
-                return;
-              courses[code] = {
-                letter: "",
-                hours: c.hours,
-                term: c.term,
-                finished: false,
-              };
-            } else
-              courses[code] = {
-                letter: c.letter,
-                hours: c.hours,
-                term: c.term,
-                finished: true,
-              };
-            if (c.title) courses[code].title = c.title;
-          });
-          var n = Object.keys(courses).length;
+          // Without grades these would look like courses still in progress and
+          // leave the GPA empty, so ask once before saving them that way.
+          var blank = window.ShougTranscriptReader.ungraded(transcriptDraft);
+          if (blank.length && !blanksAccepted) {
+            blanksAccepted = true;
+            $("file-status").textContent =
+              blank.length +
+              " course" +
+              (blank.length === 1 ? "" : "s") +
+              " from past semesters " +
+              (blank.length === 1 ? "has" : "have") +
+              " no grade (" +
+              blank
+                .slice(0, 6)
+                .map(function (c) {
+                  return c.code;
+                })
+                .join(", ") +
+              (blank.length > 6 ? "…" : "") +
+              "), so your GPA would leave " +
+              (blank.length === 1 ? "it" : "them") +
+              " out. Choose the grades above, or press Import again to save without them.";
+            return;
+          }
+          var courses = importEntries(),
+            n = Object.keys(courses).length,
+            repeats = repeatRule(),
+            button = $("save-draft"),
+            patch = { courses: courses };
+          if (repeats.known) patch.repeats = repeats.rule;
+          button.disabled = true;
+          $("file-status").textContent = "Saving…";
           ref
             .set(
               {
-                academicRecord: { courses: courses },
+                academicRecord: patch,
                 updatedAt: fb.firestore.FieldValue.serverTimestamp(),
               },
               { merge: true },
@@ -2544,10 +2817,12 @@
               transcriptSummary = null;
               renderDraft();
               $("file").value = "";
+              $("drop-names").textContent = "";
             })
             .catch(function () {
               $("file-status").textContent =
                 "Could not save courses. Try again.";
+              button.disabled = false;
             });
         };
         function start(f) {
@@ -2563,12 +2838,13 @@
               if (!user) {
                 ref = null;
                 record = {};
+                degreePlan = {};
                 planGrids = {};
-                $("rows").innerHTML =
-                  '<tr><td colspan="5" class="empty">Sign in to load your private transcript.</td></tr>';
+                transcriptDraft = [];
+                renderDraft();
+                render();
                 $("file-status").textContent =
                   "Sign in to view or import your transcript.";
-                summary();
                 if (typeof window.__shougOpenAuthModal === "function")
                   window.__shougOpenAuthModal();
                 return;
@@ -2599,6 +2875,8 @@
             });
           });
         }
+        $("new-term").innerHTML = termOptions(terms(), AR.termForDate());
+        $("new-letter").innerHTML = gradeOptions("");
         summary();
         if (window.__shoug_fb) start(window.__shoug_fb);
         else {

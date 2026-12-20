@@ -13,14 +13,6 @@
   var AR = window.ShougAcademicRecord;
   if (!AR) return;
   var SVG = "http://www.w3.org/2000/svg";
-  // Courses for non-native Arabic speakers stand in for the plan's versions.
-  var EQUIVALENT = {
-    "ARAB 113": "ARAB 103",
-    "ARAB 213": "ARAB 203",
-    "ISC 113": "ISC 103",
-    "ISC 213": "ISC 203",
-  };
-  var NOT_PASSED = ["F", "DN", "W", "NF"];
   var PLAN_KEY = "shoug-transcript-plan";
   // Where each plan grid (My Plan) keeps its state, on this device and in the
   // private record's academicPlanGrids. "I registered this" in the schedule
@@ -42,6 +34,9 @@
   var lastOpts = {};
   // A typical PSU summer load; more summer courses spill into the next summer.
   var SUMMER_HOURS = 9;
+  // The most PSU lets anyone register in one semester (23, in a last semester):
+  // past this the marks are left over from earlier semesters.
+  var MAX_TERM_HOURS = 23;
 
   function $(id) {
     return document.getElementById(id);
@@ -81,36 +76,29 @@
 
   // ── Semester history ─────────────────────────────────────────────────────
 
+  // One row per semester with every attempt made in it, so a failed course
+  // stays in the semester it was failed in after it is retaken.
   function historyRows(record) {
     var byTerm = {},
-      courses = record.courses || {};
-    Object.keys(courses).forEach(function (code) {
-      var c = courses[code];
-      if (
-        !c ||
-        c.finished === false ||
-        !AR.counts(c, code) ||
-        !/^\d{3}$/.test(String(c.term))
-      )
-        return;
-      var t = byTerm[c.term] || (byTerm[c.term] = { qp: 0, hours: 0 });
-      t.qp += AR.POINTS[c.letter] * Number(c.hours);
-      t.hours += Number(c.hours);
+      before = [];
+    AR.transcriptCourses(record).forEach(function (c) {
+      (byTerm[c.term] || (byTerm[c.term] = [])).push(c);
     });
-    var qp = 0,
-      hours = 0;
     return Object.keys(byTerm)
       .sort()
       .map(function (term) {
-        var t = byTerm[term];
-        qp += t.qp;
-        hours += t.hours;
+        before = before.concat(byTerm[term]);
+        var own = AR.totals(byTerm[term]),
+          cum = AR.totals(before, record.repeats);
         return {
           term: term,
-          gpa: t.qp / t.hours,
-          hours: t.hours,
-          cum: qp / hours,
-          cumHours: hours,
+          gpa: own.gpa,
+          hours: own.hours,
+          cum: cum.gpa,
+          cumHours: cum.hours,
+          courses: byTerm[term].sort(function (a, b) {
+            return a.code.localeCompare(b.code);
+          }),
         };
       });
   }
@@ -290,23 +278,40 @@
   function renderHistory(record) {
     var card = $("history-card");
     if (!card) return;
-    var rows = historyRows(record);
-    card.hidden = rows.length < 2;
+    var all = historyRows(record),
+      rows = all.filter(function (r) {
+        return r.gpa !== null;
+      });
+    card.hidden = !rows.length;
     if (card.hidden) return;
     drawHistory($("history-chart"), rows);
     $("history-table").innerHTML =
-      "<table><thead><tr><th>Semester</th><th>Hours</th><th>Term GPA</th><th>Cumulative</th></tr></thead><tbody>" +
-      rows
+      "<table><thead><tr><th>Semester</th><th>Courses</th><th>Hours</th><th>Term GPA</th><th>Cumulative</th></tr></thead><tbody>" +
+      all
         .map(function (r) {
           return (
             "<tr><td>" +
             esc(AR.termName(r.term)) +
             "</td><td>" +
+            r.courses
+              .map(function (c) {
+                return (
+                  '<span class="ti-took' +
+                  (AR.passed(c.letter) ? "" : " ti-missed") +
+                  '">' +
+                  esc(c.code) +
+                  " <b>" +
+                  esc(c.letter) +
+                  "</b></span>"
+                );
+              })
+              .join(" ") +
+            "</td><td>" +
             r.hours +
             "</td><td>" +
-            AR.fmtGpa(r.gpa) +
+            (r.gpa === null ? "–" : AR.fmtGpa(r.gpa)) +
             "</td><td>" +
-            AR.fmtGpa(r.cum) +
+            (r.cum === null ? "–" : AR.fmtGpa(r.cum)) +
             "</td></tr>"
           );
         })
@@ -388,8 +393,8 @@
     return n === "1" ? pad(y) + "2" : pad(y + 1) + "1";
   }
 
-  /** Codes marked "taking now" in this plan's grid; the newer copy wins. */
-  function registeredCourses(value, grids) {
+  /** Codes with one of these marks in this plan's grid; the newer copy wins. */
+  function gridMarks(value, grids, wanted) {
     var key = GRID_KEYS[String(value || "").split("/")[0]],
       here = null,
       there = (key && grids && grids[key]) || null;
@@ -401,42 +406,142 @@
         there && (!here || (there.updatedAt || 0) > (here.updatedAt || 0))
           ? there
           : here,
-      map = (grid && grid.statusMap) || {};
-    return Object.keys(map)
+      map = (grid && grid.statusMap) || {},
+      exams = (wanted === "completed" && grid && grid.examMap) || {};
+    return Object.keys(Object.assign({}, map, exams))
       .filter(function (code) {
-        return map[code] === "current";
+        return map[code] === wanted || exams[code] === true;
       })
       .map(AR.courseCode);
   }
+  function registeredCourses(value, grids) {
+    return gridMarks(value, grids, "current");
+  }
 
-  function progress(record, plan, summer, registered) {
+  // What is being taken this semester, from the record and the plan grid. When
+  // the two add up to more than a semester can hold, the most reliable source
+  // that fits is used: the transcript, then the grid, then the record.
+  function currentCourses(courses, plan, registered, current, status) {
+    var hours = {},
+      standsIn = {};
+    // Marked on the grid as the plan's course, on the transcript as the one
+    // taken in its place: one course, not two.
+    Object.keys(courses).forEach(function (code) {
+      var c = courses[code],
+        key = AR.standsFor(code, c);
+      if (key !== code && c && !c.planned && String(c.term) === current)
+        standsIn[key] = true;
+    });
+    plan.courses.forEach(function (c) {
+      hours[AR.courseCode(c.id)] = Number(c.hours) || 0;
+    });
+    function total(list) {
+      return list.reduce(function (t, code) {
+        var key = AR.standsFor(code, courses[code]),
+          own = courses[code] && Number(courses[code].hours);
+        return t + (own || hours[key] || 0);
+      }, 0);
+    }
+    var record = Object.keys(courses).filter(function (code) {
+        var c = courses[code];
+        return (
+          c &&
+          !c.letter &&
+          !c.planned &&
+          c.finished !== true &&
+          String(c.term) === current &&
+          !status[AR.standsFor(code, courses[code])]
+        );
+      }),
+      // Only a transcript import saves the course title.
+      printed = record.filter(function (code) {
+        return courses[code].title;
+      }),
+      grid = (registered || []).filter(function (code) {
+        var graded = AR.attemptIn(courses[code], current);
+        // A grade wins: passed already, or failed or withdrawn this semester.
+        return !(
+          status[AR.standsFor(code, courses[code])] ||
+          standsIn[code] ||
+          (graded && graded.letter)
+        );
+      }),
+      all = record.concat(
+        grid.filter(function (code) {
+          return record.indexOf(code) < 0;
+        }),
+      );
+    if (total(all) <= MAX_TERM_HOURS) return { list: all, over: 0 };
+    return {
+      list:
+        [printed, grid, record].find(function (list) {
+          return list.length && total(list) <= MAX_TERM_HOURS;
+        }) || [],
+      over: total(all),
+    };
+  }
+
+  function progress(record, plan, summer, registered, completed) {
     var current = AR.termForDate(),
       courses = record.courses || {},
       status = {},
-      counted = {};
+      counted = {},
+      failed = {},
+      passedBefore = {},
+      ungraded = [];
     Object.keys(courses).forEach(function (code) {
       var c = courses[code],
-        key = EQUIVALENT[code] || code;
-      if (!c) return;
-      var passed =
-        c.finished !== false && c.letter && NOT_PASSED.indexOf(c.letter) < 0;
-      if (passed) {
+        key = AR.standsFor(code, c);
+      if (!c || c.planned) return;
+      var tries = AR.attempts(c),
+        main = tries.filter(function (a) {
+          return a.main;
+        })[0],
+        graded = tries.filter(function (a) {
+          return a.letter && a.letter !== "W";
+        }),
+        last = graded[graded.length - 1];
+      // Ticked as finished with no grade entered yet: done, but not in the GPA.
+      var noGrade = c.finished === true && !c.letter;
+      if (noGrade) ungraded.push(code);
+      if (noGrade || (main && AR.passed(main.letter))) {
         status[key] = { state: "done", code: code, hours: Number(c.hours) };
         if (!AR.isPrep(code)) counted[key] = code;
-      } else if (
-        !c.letter &&
-        String(c.term) === current &&
-        !(status[key] && status[key].state === "done")
-      ) {
-        status[key] = { state: "now", code: code, hours: Number(c.hours) };
-      }
+      } else if (last && AR.passed(last.letter)) passedBefore[key] = true;
+      else if (tries.length && tries[tries.length - 1].letter)
+        failed[key] = tries[tries.length - 1];
+      else if (last) failed[key] = last;
     });
-    (registered || []).forEach(function (code) {
-      var key = EQUIVALENT[code] || code,
-        c = courses[code];
-      // A grade wins: passed already, or failed or withdrawn this semester.
-      if (status[key] || (c && c.letter && String(c.term) === current)) return;
-      status[key] = { state: "now", code: code };
+    // Marked done in My Plan and not on the transcript at all.
+    (completed || []).forEach(function (code) {
+      var key = AR.standsFor(code, courses[code]);
+      if (status[key] || failed[key] || passedBefore[key]) return;
+      var onRecord = Object.keys(courses).some(function (other) {
+        return (
+          AR.standsFor(other, courses[other]) === key && !courses[other].planned
+        );
+      });
+      if (!onRecord) status[key] = { state: "done", code: code };
+    });
+    // On the transcript without a grade, from the semester that just ended:
+    // still waiting for its grade, so not free to take again.
+    Object.keys(courses).forEach(function (code) {
+      var c = courses[code],
+        key = AR.standsFor(code, courses[code]);
+      if (
+        c &&
+        !c.letter &&
+        !c.planned &&
+        c.finished !== true &&
+        c.title &&
+        String(c.term) === AR.prevTerm(current) &&
+        !status[key]
+      )
+        status[key] = { state: "now", code: code };
+    });
+    var now = currentCourses(courses, plan, registered, current, status);
+    now.list.forEach(function (code) {
+      status[AR.standsFor(code, courses[code])] = { state: "now", code: code };
     });
     function st(id) {
       return status[AR.courseCode(id)] || null;
@@ -493,14 +598,14 @@
       if (entry.missing > 0 || picked.length) electives.push(entry);
     });
     var done = [],
-      now = [],
+      taking = [],
       left = [];
     needed.forEach(function (c) {
       var s = st(c.id);
       (s && s.state === "done"
         ? done
         : s && s.state === "now"
-          ? now
+          ? taking
           : left
       ).push(c);
     });
@@ -518,21 +623,27 @@
       var pending = [],
         after = (c.prereqs || []).filter(function (p) {
           var s = st(p);
+          if (passedBefore[AR.courseCode(p)]) return false;
           if (s && s.state === "now") pending.push(p);
           return !s;
         });
       // Registered prerequisites count for next semester, if they're passed.
       if (after.length)
         waiting.push({ course: c, after: after.concat(pending) });
-      else ready.push({ course: c, pending: pending });
+      else
+        ready.push({
+          course: c,
+          pending: pending,
+          failed: failed[AR.courseCode(c.id)],
+        });
     });
     // Pace: average hours over the last three regular (non-summer) semesters.
     var perTerm = {};
     Object.keys(courses).forEach(function (code) {
-      var c = courses[code],
-        t = String((c && c.term) || "");
-      if (/^\d{2}[12]$/.test(t) && (c.letter || t === current))
-        perTerm[t] = (perTerm[t] || 0) + Number(c.hours || 0);
+      AR.attempts(courses[code]).forEach(function (a) {
+        if (a.term.charAt(2) !== "3" && (a.letter || a.term === current))
+          perTerm[a.term] = (perTerm[a.term] || 0) + a.hours;
+      });
     });
     var recent = Object.keys(perTerm).sort().slice(-3),
       pace = recent.length
@@ -575,11 +686,18 @@
     return {
       total: sum(needed) + openHours,
       doneHours: sum(done),
-      nowHours: sum(now),
+      nowHours: sum(taking),
       left: left,
       leftHours: remaining,
-      now: now,
+      now: taking,
+      over: now.over,
       ready: ready,
+      retaking: taking.filter(function (c) {
+        var key = AR.courseCode(c.id);
+        return failed[key] || passedBefore[key];
+      }),
+      standIn: status,
+      ungraded: ungraded.sort(),
       waiting: waiting,
       open: open,
       electives: electives,
@@ -680,8 +798,9 @@
       el.hidden = !value;
       if (value)
         el.innerHTML =
+          "<span>" +
           esc(label) +
-          ' <a href="/community/profile/">Change major on your profile</a>';
+          '</span><a class="ti-plan-link" href="/community/profile/" title="Change your major on your profile">Change major</a>';
     });
   }
   function renderProgress(record) {
@@ -714,6 +833,7 @@
             plan,
             (lastOpts.plan && lastOpts.plan.summer) || [],
             registeredCourses(value, lastOpts.grids),
+            gridMarks(value, lastOpts.grids, "completed"),
           ),
           pct = function (h) {
             return p.total ? Math.min(100, (h / p.total) * 100) : 0;
@@ -764,13 +884,37 @@
           pct(p.nowHours) +
           '%"></span></div>' +
           '<div class="ti-bar-key"><span><i class="ti-done"></i>Done</span><span><i class="ti-now"></i>Registered</span><span><i class="ti-left"></i>Left</span></div>' +
+          (p.over
+            ? '<p class="muted ti-open">' +
+              p.over +
+              " hours are marked as being taken now, more than one semester allows, so " +
+              (p.now.length
+                ? "only the " + p.nowHours + " hours below are counted"
+                : "none are counted") +
+              '. <a href="' +
+              gridPlanUrl(value) +
+              '">Upload your transcript in My Plan</a> to fix the old marks.</p>'
+            : "") +
           (p.now.length
             ? '<h3 class="ti-h">Registered <span>' +
               p.now.length +
               '</span></h3><ul class="ti-chips">' +
               p.now
                 .map(function (c) {
-                  return chip(c, "", false, true);
+                  var s = p.standIn[AR.courseCode(c.id)];
+                  return chip(
+                    c,
+                    [
+                      p.retaking.indexOf(c) > -1 ? "repeating" : "",
+                      s && s.code !== AR.courseCode(c.id)
+                        ? "taken as " + s.code
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                    false,
+                    true,
+                  );
                 })
                 .join("") +
               "</ul>"
@@ -786,7 +930,19 @@
                 .map(function (r) {
                   return chip(
                     r.course,
-                    r.pending.length ? "once you pass " + codes(r.pending) : "",
+                    [
+                      r.failed
+                        ? "take again: " +
+                          r.failed.letter +
+                          " in " +
+                          AR.termName(r.failed.term)
+                        : "",
+                      r.pending.length
+                        ? "once you pass " + codes(r.pending)
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
                     p.summerSet[AR.courseCode(r.course.id)],
                   );
                 })
@@ -890,16 +1046,85 @@
                 .join("") +
               "</div>"
             : "") +
-          (p.outside.length
-            ? '<p class="muted ti-open">Counted in your GPA but not in this plan: ' +
-              p.outside.map(esc).join(", ") +
-              ".</p>"
-            : "");
+          (p.ungraded.length
+            ? '<p class="muted ti-open">Finished with no grade entered, so left out of your GPA: ' +
+              p.ungraded.map(esc).join(", ") +
+              '. <a href="#courses-title">Add the grades below</a> or import your transcript.</p>'
+            : "") +
+          outsideHtml(p, plan);
       })
       .catch(function () {
         body.innerHTML =
           '<p class="muted">Could not load this plan. Check your connection and try again.</p>';
       });
+  }
+
+  // Passed courses the plan doesn't list. Some were taken in place of one it
+  // does list, which only the student (or the registrar) knows.
+  function outsideHtml(p, plan) {
+    var courses = (lastRecord && lastRecord.courses) || {},
+      names = {},
+      linked = Object.keys(courses).filter(function (code) {
+        return (
+          courses[code] &&
+          courses[code].countsFor &&
+          p.outside.indexOf(code) < 0
+        );
+      });
+    if (!p.outside.length && !linked.length) return "";
+    plan.courses.forEach(function (c) {
+      names[AR.courseCode(c.id)] = c.name || "";
+    });
+    // A course already done has nothing left to count for.
+    var free = plan.courses
+      .map(function (c) {
+        return AR.courseCode(c.id);
+      })
+      .filter(function (code) {
+        return !p.standIn[code];
+      })
+      .sort();
+    return (
+      '<h3 class="ti-h">Not in this plan</h3><p class="muted" style="margin-top:0">If one of these was taken in place of a course in your plan, choose which one it counts for.</p><div class="ti-electives">' +
+      p.outside
+        .concat(linked)
+        .map(function (code) {
+          var now = (courses[code] && courses[code].countsFor) || "";
+          return (
+            '<div class="ti-elective"><span>' +
+            esc(code) +
+            (courses[code] && courses[code].letter
+              ? " · " + esc(courses[code].letter)
+              : "") +
+            '</span><select data-counts-for="' +
+            esc(code) +
+            '" aria-label="' +
+            esc(code) +
+            ' counts for"><option value="">Extra course, not in the plan</option>' +
+            (now ? [now] : [])
+              .concat(
+                free.filter(function (x) {
+                  return x !== now;
+                }),
+              )
+              .map(function (x) {
+                return (
+                  '<option value="' +
+                  esc(x) +
+                  '"' +
+                  (x === now ? " selected" : "") +
+                  ">Counts for " +
+                  esc(x + (names[x] ? " · " + names[x] : "")) +
+                  "</option>"
+                );
+              })
+              .join("") +
+            "</select></div>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
   }
 
   // Summer toggles and elective pickers inside the progress card.
@@ -955,6 +1180,10 @@
     var sel =
       e.target.closest && e.target.closest("#progress-body [data-elective]");
     if (sel && sel.value) updateChoice(sel.dataset.elective, sel.value, "");
+    var stand =
+      e.target.closest && e.target.closest("#progress-body [data-counts-for]");
+    if (stand && lastOpts.countsFor)
+      lastOpts.countsFor(stand.dataset.countsFor, stand.value);
   });
   document.addEventListener("click", function (e) {
     var btn =
@@ -966,7 +1195,7 @@
     lastRecord = record || {};
     if (opts) lastOpts = opts;
     renderHistory(lastRecord);
-    renderProgress(lastRecord);
+    return renderProgress(lastRecord);
   }
 
   document.addEventListener("change", function (e) {
@@ -1012,5 +1241,6 @@
     historyRows: historyRows,
     progress: progress,
     registeredCourses: registeredCourses,
+    loadPlan: loadPlan,
   };
 })();

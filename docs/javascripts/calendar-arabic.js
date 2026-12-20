@@ -130,6 +130,7 @@
     Hide: "إخفاء",
     Show: "إظهار",
     "Show completed": "إظهار المكتملة",
+    "Task added to another semester": "أُضيفت المهمة إلى فصل آخر",
     Total: "المجموع",
     Grade: "التقدير",
     Course: "المقرر",

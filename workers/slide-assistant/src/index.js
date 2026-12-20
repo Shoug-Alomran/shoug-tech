@@ -74,10 +74,12 @@ async function handleUpload(request, env, origin, json, extract) {
     return json({ error: "Choose a PDF or image up to 5 MB." }, 400, origin);
   const allowedType = [
     "application/pdf",
+    // A PDF over the size limit, read in the student's browser.
+    "text/plain",
     "image/jpeg",
     "image/png",
     "image/webp",
-  ].includes(file.type);
+  ].includes(file.type.split(";")[0]);
   if (!allowedType)
     return json(
       { error: "Supported types are PDF, JPG, PNG, and WebP." },
@@ -86,7 +88,11 @@ async function handleUpload(request, env, origin, json, extract) {
     );
   const result = await extract(env, file);
   if (result.error)
-    return json({ error: result.error }, result.status || 422, origin);
+    return json(
+      { error: result.error, scan: result.scan },
+      result.status || 422,
+      origin,
+    );
   return json({ ...result, reviewRequired: true }, 200, origin);
 }
 

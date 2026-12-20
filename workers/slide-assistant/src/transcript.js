@@ -27,7 +27,7 @@ const PROMPT = [
   'Arabic layout: one box per semester, headed like "الفصل الدراسي الأول (20231) (2023/2024)" (الأول first, الثاني second, الصيفي summer). Each box has a course table with columns رمز المقرر (course code, e.g. ARAB101), اسم المقرر (course title), الساعات (credit hours), النقاط (grade points = hours x grade value) and التقدير (letter grade), then two summary rows: فصلي (this semester) and تراكمي (cumulative), with columns الساعات المسجلة (registered hours), الساعات المكتسبة (earned hours), نجاح (passed hours), النقاط (points) and المعدل (GPA).',
   'The text may come from a right-to-left PDF: codes can appear reversed (101ARAB means ARAB101), A+ can appear as +A, and a row can be printed backwards ("+D 6 4 1 - فيزياء PHY105" is PHY105, hours 4, points 6, grade D+). Use the column headers, not position, and remember points = hours x grade value (A+ 4, A 3.75, B+ 3.5, B 3, C+ 2.5, C 2, D+ 1.5, D 1, F 0), so hours and points are never confused.',
   'Extract EVERY course row in EVERY semester box on every page, including preparatory courses (numbers like 001, 002), repeated courses (each attempt as its own row), W, F and courses not graded yet (* or ت in the grade column; return grade "" for those).',
-  'For each row return: code (e.g. "ARAB 101"), title (the course title in its normal reading order, Arabic is fine), hours, points (number, or null when blank), grade (A+, A, B+, B, C+, C, D+, D, F, DN, W, NP or NF exactly as printed, or ""), and term (the code in the semester header, always exactly 5 digits: a 4-digit year then 1, 2 or 3, e.g. "20231"; when only a name is printed, build it from the year the academic year starts plus 1 for first, 2 for second or 3 for summer, so "Second Semester 2023/2024" is "20232").',
+  'For each row return: code (e.g. "ARAB 101"), title (the course title in its normal reading order, Arabic is fine), hours, points (number, or null when blank), grade (A+, A, B+, B, C+, C, D+, D, F, DN, W, NP, NF or E exactly as printed, or ""), and term (the code in the semester header, always exactly 5 digits: a 4-digit year then 1, 2 or 3, e.g. "20231"; when only a name is printed, build it from the year the academic year starts plus 1 for first, 2 for second or 3 for summer, so "Second Semester 2023/2024" is "20232").',
   "summary: from the last تراكمي (cumulative) row that has a points value, return cumulativeGpa (المعدل), earnedHours (الساعات المكتسبة) and totalPoints (النقاط). Use null for anything missing.",
   "Never return the student's name, student number, national ID or any other personal data.",
   'Return only JSON: {"courses":[{"code":"ARAB 101","title":"الكتابة العربية","hours":2,"points":4,"grade":"C","term":"20231"}],"summary":{"cumulativeGpa":3,"earnedHours":76,"totalPoints":227.75}}',
@@ -201,6 +201,20 @@ async function ask(env, model, content, schema) {
   return modelJson(await env.AI.run(model, input));
 }
 
+async function pdfText(env, file) {
+  const converted = await env.AI.toMarkdown({
+    name: "document.pdf",
+    blob: file,
+  });
+  const result = Array.isArray(converted) ? converted[0] : converted;
+  const text =
+    result && result.format === "markdown" && typeof result.data === "string"
+      ? result.data
+      : "";
+  // toMarkdown leads with PDF metadata; only the page text counts.
+  return text.replace(/^[\s\S]*?## Contents/, "");
+}
+
 /**
  * Reads a PDF (text layer, fast text model) or an image (vision model) and
  * returns the model's parsed JSON, or { error, status } when the PDF has no
@@ -210,25 +224,17 @@ async function ask(env, model, content, schema) {
 export async function readDocument(env, file, prompt, schema, parseText) {
   let content;
   let model = VISION_MODEL;
-  if (file.type === "application/pdf") {
+  const isText = file.type.startsWith("text/plain");
+  if (file.type === "application/pdf" || isText) {
     model = TEXT_MODEL;
-    const converted = await env.AI.toMarkdown({
-      name: "document.pdf",
-      blob: file,
-    });
-    const result = Array.isArray(converted) ? converted[0] : converted;
-    const text =
-      result && result.format === "markdown" && typeof result.data === "string"
-        ? result.data
-        : "";
-    // toMarkdown leads with PDF metadata; only the page text counts.
+    const original = isText ? await file.text() : await pdfText(env, file);
     // NFKC folds Arabic presentation forms (how many PDFs store Arabic) back
     // into ordinary letters the model reads far better.
-    const original = text.replace(/^[\s\S]*?## Contents/, "");
     const pages = original.normalize("NFKC");
     if (pages.replace(/[#\s-]|Page \d+/g, "").length < MIN_PDF_TEXT)
       return {
         status: 422,
+        scan: true,
         error:
           "This PDF looks like a scan with no readable text. Upload a screenshot or photo of each page instead (JPG or PNG).",
       };

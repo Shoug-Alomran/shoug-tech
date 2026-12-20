@@ -14,7 +14,7 @@ export const POINTS = {
   F: 0,
   DN: 0,
 };
-const GRADES = /^(A\+|A|B\+|B|C\+|C|D\+|D|F|DN|W|NP|NF)$/;
+const GRADES = /^(A\+|A|B\+|B|C\+|C|D\+|D|F|DN|W|NP|NF|E)$/;
 // Grades a transcript prints for courses still running (Arabic ت = not yet recorded).
 // EduGate prints * for courses running this term.
 const PENDING = /^(|\*|IP|I|IC|INC|NR|ت|ﺕ|ﺗ|ﺘ|ﺖ|-|—|–)$/;
@@ -28,12 +28,45 @@ export function foldDigits(value) {
     .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
 }
 
+// Saudi transcripts can print the grade in Arabic letters.
+const ARABIC_GRADES = {
+  أ: "A",
+  ا: "A",
+  ب: "B",
+  ج: "C",
+  د: "D",
+  ه: "F",
+  هـ: "F",
+  ح: "DN",
+  ع: "W",
+  ند: "NP",
+  هد: "NF",
+  عف: "E",
+  م: "IP",
+  ل: "IC",
+};
+/** Marks that say outright a course has no grade yet, in any semester. */
+const INCOMPLETE = /^(IP|I|IC|INC|م|ل)$/;
+
 export function gradeOf(raw) {
-  const g = String(raw || "")
+  let g = String(raw || "")
+    .normalize("NFKC")
     .trim()
     .toUpperCase()
-    .replace(/\s+/g, "")
-    .replace(/^\+(A|B|C|D)$/, "$1+");
+    .replace(/\s+/g, "");
+  // "B+*" and "#C": a repeated-course mark beside the grade.
+  if (g.length > 1) g = g.replace(/^[*#^]+|[*#^]+$/g, "") || g;
+  const arabic = g.replace(/\+/g, "");
+  if (Object.hasOwn(ARABIC_GRADES, arabic))
+    g = ARABIC_GRADES[arabic] + (g.includes("+") ? "+" : "");
+  g = g.replace(/^\+(A|B|C|D)$/, "$1+");
+  // Exempted, or credited from a course taken elsewhere: done, with no points.
+  if (
+    /^(EX|EXM|EXEMPT(ED)?|EQ|EQV|EQUIVALENT|TR|CR|معفى|معفي|معادل|معادلة)$/.test(
+      g,
+    )
+  )
+    g = "E";
   if (GRADES.test(g)) return { grade: g, pending: false };
   if (PENDING.test(g)) return { grade: "", pending: true };
   return null;
@@ -153,6 +186,23 @@ function hoursAndPoints(numbers, grade) {
   return hours ? { hours: hours.value, points: null } : null;
 }
 
+// The one letter that turns some hours in the row into some points in it. Equal
+// numbers are skipped: they may be attempted and earned hours, not a D.
+function gradeFromPoints(values) {
+  const found = new Set();
+  values.forEach((hours, i) => {
+    if (!Number.isInteger(hours) || hours < 1 || hours > 12) return;
+    values.forEach((points, j) => {
+      if (i === j || points <= hours) return;
+      Object.keys(POINTS).forEach((g) => {
+        if (POINTS[g] > 1 && Math.abs(hours * POINTS[g] - points) < 0.01)
+          found.add(g);
+      });
+    });
+  });
+  return found.size === 1 ? [...found][0] : "";
+}
+
 function readRow(line, found, reversed) {
   const table = line.includes("|");
   let parts;
@@ -161,7 +211,12 @@ function readRow(line, found, reversed) {
     const joined = line.replace(found.raw, " ");
     parts = joined.split("|").map((p) => p.trim());
   } else parts = line.replace(found.raw, " ").trim().split(/\s+/);
-  parts = parts.filter(Boolean);
+  // "4 C" or "+D 6": points and grade sharing one cell.
+  parts = parts.filter(Boolean).flatMap((p) => {
+    const bits = p.split(/\s+/);
+    const known = (b) => isNumber(b) || (gradeOf(b) && !gradeOf(b).pending);
+    return bits.length > 1 && bits.every(known) ? bits : [p];
+  });
 
   let gradeAt = -1;
   let grade = null;
@@ -188,6 +243,11 @@ function readRow(line, found, reversed) {
         gap: gradeAt < 0 ? parts.length - i : Math.abs(i - gradeAt),
       });
   });
+  if (!grade || grade.pending) {
+    // No grade found, but hours and points give it away.
+    const derived = gradeFromPoints(numbers.map((n) => n.value));
+    if (derived) grade = { grade: derived, pending: false };
+  }
   if (!grade) {
     // A table row with only its hours is a course not graded yet.
     if (!table || numbers.length !== 1) return null;
@@ -205,6 +265,8 @@ function readRow(line, found, reversed) {
     hours: amounts.hours,
     points: amounts.points,
     grade: grade.grade,
+    incomplete:
+      grade.pending && gradeAt > -1 && INCOMPLETE.test(parts[gradeAt].trim()),
   };
 }
 
@@ -283,6 +345,8 @@ export function parseTranscriptText(raw) {
   const courses = [];
   const unresolved = [];
   let summary = {};
+  // Credited courses can be listed before the first semester heading.
+  const credited = [];
   let term = "";
   let previous = "";
   const lines = joinRows(foldDigits(raw));
@@ -308,8 +372,9 @@ export function parseTranscriptText(raw) {
       previous = "";
       const source = line.replace(/([A-Z]{2,6})\s*\|\s*(?=\d{3}\s*\|)/g, "$1 ");
       const row =
-        codes.length === 1 && term ? readRow(source, codes[0], reversed) : null;
-      if (row) courses.push({ ...row, term });
+        codes.length === 1 ? readRow(source, codes[0], reversed) : null;
+      if (row && term) courses.push({ ...row, term });
+      else if (row && row.grade === "E") credited.push(row);
       else codes.forEach((c) => unresolved.push(c.code));
       return;
     }
@@ -331,5 +396,18 @@ export function parseTranscriptText(raw) {
     }
     previous = found ? "" : plain;
   });
-  return { courses, summary, unresolved };
+  // Only the newest semester can still be running. A blank grade in an older
+  // one was misread, so it must not pass for a course in progress.
+  const oldest = courses.reduce((t, c) => (!t || c.term < t ? c.term : t), "");
+  credited.forEach((row) => {
+    if (oldest) courses.push({ ...row, term: oldest });
+    else unresolved.push(row.code);
+  });
+  const newest = courses.reduce((t, c) => (c.term > t ? c.term : t), "");
+  const sure = [];
+  courses.forEach(({ incomplete, ...c }) => {
+    if (c.grade || c.term === newest || incomplete) sure.push(c);
+    else unresolved.push(c.code);
+  });
+  return { courses: sure, summary, unresolved };
 }

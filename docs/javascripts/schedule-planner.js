@@ -733,6 +733,7 @@
   // picked course up or down, using finished courses that are related to it.
 
   var grades = {}; // "CS331" -> { letter, points }
+  var outcomes = {}; // "CS331" -> true passed, false failed or withdrawn
   var POINTS = {
     "A+": 4,
     A: 3.75,
@@ -939,6 +940,7 @@
       if (!fb || !fb.auth) return;
       fb.auth().onAuthStateChanged(function (user) {
         grades = {};
+        outcomes = {};
         planUser = user || null;
         syncPlan();
         if (!user || !window.ShougPrivate) return render();
@@ -952,6 +954,30 @@
             var courses = record.courses || {};
             Object.keys(courses).forEach(function (raw) {
               var c = courses[raw] || {};
+              var AR = window.ShougAcademicRecord;
+              if (AR && !c.planned) {
+                var own = AR.attempts(c).filter(function (a) {
+                  return a.main;
+                })[0];
+                var done = own
+                  ? AR.passed(own.letter)
+                  : c.finished === true && !c.letter;
+                // The plan's course and the one taken in its place: passing
+                // either is passing both.
+                [raw]
+                  .concat(AR.standsFor(raw, c))
+                  .concat(
+                    Object.keys(AR.EQUIVALENT).filter(function (x) {
+                      return AR.EQUIVALENT[x] === raw;
+                    }),
+                  )
+                  .forEach(function (x) {
+                    var key = x.replace(/\s+/g, "").toUpperCase();
+                    if (done) outcomes[key] = true;
+                    else if (own && own.letter && x === raw && !outcomes[key])
+                      outcomes[key] = false;
+                  });
+              }
               if (c.finished === false || POINTS[c.letter] === undefined)
                 return;
               grades[raw.replace(/\s+/g, "").toUpperCase()] = {
@@ -997,6 +1023,12 @@
         if (map[c] === "completed")
           out[c.replace(/\s+/g, "").toUpperCase()] = true;
       });
+    });
+    // The transcript has the last word: a failed course is offered again even
+    // if an old plan mark says it was completed.
+    Object.keys(outcomes).forEach(function (c) {
+      if (outcomes[c]) out[c] = true;
+      else delete out[c];
     });
     return out;
   }

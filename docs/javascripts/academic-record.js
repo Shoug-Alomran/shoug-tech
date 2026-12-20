@@ -4,7 +4,16 @@
  * calendar can work out semester and cumulative GPA the way PSU does.
  *
  *   academicRecord.transcript         = { gpa, hours, term }  totals through `term`
- *   academicRecord.courses["CS 331"]  = { letter, hours, term }
+ *   academicRecord.courses["CS 331"]  = { letter, hours, term, finished }
+ *     attempts:   [{ letter, hours, term }]  the other times it was taken. The
+ *                 entry itself is the attempt that decides the course.
+ *     countsFor:  "ARAB 103"  the plan course this one was taken in place of
+ *     planned:    from the degree plan, not registered yet
+ *     needsGrade: ticked as done on a plan page; its term is a placeholder
+ *   academicRecord.repeats = "latest" when the transcript's own GPA leaves the
+ *     earlier attempts out. By default every attempt counts, as in the by-law:
+ *     the cumulative GPA is over "all courses taken since enrolling", and older
+ *     grades are only left out in a recalculation before graduation.
  *
  * Course grades come from the "MY GRADE" row on each course overview, the
  * Final grade menu in the calendar, or "Add a course" in the calendar for
@@ -32,7 +41,20 @@
     F: 0,
     DN: 0,
   };
-  var NO_GPA = ["W", "NP", "NF"];
+  // NP passed without a grade, NF failed without one, E exempted.
+  var NO_GPA = ["W", "NP", "NF", "E"];
+  var NOT_PASSED = ["F", "DN", "W", "NF"];
+  // The versions for students who don't speak Arabic stand in for the plan's
+  // courses (PSU timetable titles: "لغير الناطقين بالعربية").
+  var EQUIVALENT = {
+    "ARAB 111": "ARAB 101",
+    "ARAB 113": "ARAB 103",
+    "ARAB 213": "ARAB 203",
+    "ISC 111": "ISC 101",
+    "ISC 113": "ISC 103",
+    "ISC 115": "ISC 105",
+    "ISC 213": "ISC 203",
+  };
   var LETTERS = [
     "A+",
     "A",
@@ -47,6 +69,7 @@
     "W",
     "NP",
     "NF",
+    "E",
   ];
 
   // Term codes are YY + 1 (First, from August), 2 (Second, from December)
@@ -80,6 +103,11 @@
       n = Number(String(code).slice(2));
     return n > 1 ? pad(y) + (n - 1) : pad(y - 1) + "3";
   }
+  function nextTerm(code) {
+    var y = Number(String(code).slice(0, 2)),
+      n = Number(String(code).slice(2));
+    return n < 3 ? pad(y) + (n + 1) : pad(y + 1) + "1";
+  }
   // The current term and the ones before it, newest first.
   function recentTerms(current, count) {
     var out = [current || termForDate()];
@@ -112,26 +140,147 @@
       /^\d{3}$/.test(String(t.term || ""))
     );
   }
-  function transcriptCourses(record) {
-    return Object.keys((record && record.courses) || {})
-      .map(function (code) {
-        var course = record.courses[code];
-        return {
-          code: code,
-          letter: course.letter,
-          hours: Number(course.hours),
-          term: String(course.term || ""),
-          finished: course.finished !== false,
-        };
-      })
-      .filter(function (course) {
-        return (
-          course.finished &&
-          LETTERS.indexOf(course.letter) > -1 &&
-          course.hours > 0 &&
-          /^\d{3}$/.test(course.term)
-        );
+  function isTerm(term) {
+    return /^\d{2}[123]$/.test(String(term || ""));
+  }
+  function passed(letter) {
+    return LETTERS.indexOf(letter) > -1 && NOT_PASSED.indexOf(letter) < 0;
+  }
+  // The plan course this one counts as: itself, unless it stands in for one.
+  function standsFor(code, entry) {
+    return (entry && entry.countsFor) || EQUIVALENT[code] || code;
+  }
+
+  // Every time a course was taken, oldest first. The one that decides the
+  // course has `main`. Planned courses and ones ticked as done with no grade
+  // are not attempts.
+  function attempts(entry) {
+    if (!entry) return [];
+    var list = [];
+    function add(a, main) {
+      if (!a || !isTerm(a.term)) return;
+      var letter = a.finished === false ? "" : a.letter || "";
+      if (!main && !letter) return;
+      list.push({
+        letter: letter,
+        hours: Number(a.hours) || Number(entry.hours) || 3,
+        term: String(a.term),
+        main: main,
       });
+    }
+    if (!entry.planned && !(entry.finished === true && !entry.letter))
+      add(entry, true);
+    (Array.isArray(entry.attempts) ? entry.attempts : []).forEach(function (a) {
+      if (
+        !list.some(function (x) {
+          return x.term === String(a && a.term);
+        })
+      )
+        add(a, false);
+    });
+    return list.sort(function (a, b) {
+      return a.term.localeCompare(b.term);
+    });
+  }
+  // The attempt that decides a course: the latest, except that withdrawing
+  // later does not undo a grade.
+  function deciding(list) {
+    var sorted = list.slice().sort(function (a, b) {
+        return a.term.localeCompare(b.term);
+      }),
+      last = sorted[sorted.length - 1];
+    if (last && last.letter === "W")
+      for (var i = sorted.length - 1; i >= 0; i--)
+        if (sorted[i].letter && sorted[i].letter !== "W") return sorted[i];
+    return last;
+  }
+  // A list of attempts as the entry to save. Everything is spelled out because
+  // saves are merged: a field left out would keep its old value.
+  function entryFrom(list, base) {
+    if (!list.length) return null;
+    var main = deciding(list),
+      out = {
+        letter: main.letter || "",
+        hours: Number(main.hours),
+        term: String(main.term),
+        finished: Boolean(main.letter),
+        planned: false,
+        needsGrade: false,
+        attempts: list
+          .filter(function (a) {
+            return a !== main && a.letter;
+          })
+          .map(function (a) {
+            return {
+              letter: a.letter,
+              hours: Number(a.hours),
+              term: String(a.term),
+            };
+          }),
+      };
+    if (base && base.title) out.title = base.title;
+    if (base && base.countsFor) out.countsFor = base.countsFor;
+    return out;
+  }
+  // The entry after recording one attempt: a semester already there is
+  // replaced, another one is added.
+  function withAttempt(entry, attempt) {
+    return entryFrom(
+      attempts(entry)
+        .filter(function (a) {
+          return a.term !== String(attempt.term);
+        })
+        .concat(attempt),
+      entry,
+    );
+  }
+  function attemptIn(entry, term) {
+    return (
+      attempts(entry).filter(function (a) {
+        return a.term === String(term);
+      })[0] || null
+    );
+  }
+  // Every graded attempt of every course.
+  function transcriptCourses(record) {
+    var out = [];
+    Object.keys((record && record.courses) || {}).forEach(function (code) {
+      attempts(record.courses[code]).forEach(function (a) {
+        if (LETTERS.indexOf(a.letter) < 0 || !(a.hours > 0)) return;
+        a.code = code;
+        a.finished = true;
+        out.push(a);
+      });
+    });
+    return out;
+  }
+  // The attempts a GPA is made of. All of them, unless this student's
+  // transcript leaves out the ones that were retaken.
+  function gpaCourses(list, repeats) {
+    var byCode = {};
+    if (repeats === "latest") {
+      list.forEach(function (c) {
+        (byCode[c.code] || (byCode[c.code] = [])).push(c);
+      });
+      list = Object.keys(byCode).map(function (code) {
+        var graded = byCode[code].filter(function (c) {
+          return counts(c);
+        });
+        return deciding(graded.length ? graded : byCode[code]);
+      });
+    }
+    return list.filter(function (c) {
+      return counts(c);
+    });
+  }
+  function totals(list, repeats) {
+    var out = { qp: 0, hours: 0, gpa: null };
+    gpaCourses(list, repeats).forEach(function (c) {
+      out.qp += POINTS[c.letter] * Number(c.hours);
+      out.hours += Number(c.hours);
+    });
+    if (out.hours) out.gpa = out.qp / out.hours;
+    return out;
   }
   function counts(c, code) {
     return (
@@ -155,22 +304,19 @@
       hours = t ? Number(t.hours) : 0,
       added = [],
       covered = [];
-    Object.keys(record.courses || {}).forEach(function (code) {
-      var c = record.courses[code];
-      if (
-        !counts(c, code) ||
-        !c.term ||
-        c.term >= current ||
-        (skip || []).indexOf(code) > -1
-      )
-        return;
+    gpaCourses(
+      transcriptCourses(record).filter(function (c) {
+        return c.term < current && (skip || []).indexOf(c.code) < 0;
+      }),
+      record.repeats,
+    ).forEach(function (c) {
       if (t && c.term <= t.term) {
-        covered.push(code);
+        covered.push(c.code);
         return;
       }
-      qp += POINTS[c.letter] * Number(c.hours);
-      hours += Number(c.hours);
-      added.push(code);
+      qp += POINTS[c.letter] * c.hours;
+      hours += c.hours;
+      added.push(c.code);
     });
     qp += semQP || 0;
     hours += semHours || 0;
@@ -204,10 +350,20 @@
     termName: termName,
     termForDate: termForDate,
     prevTerm: prevTerm,
+    nextTerm: nextTerm,
     recentTerms: recentTerms,
     courseCode: courseCode,
     isPrep: isPrep,
     validTranscript: validTranscript,
+    EQUIVALENT: EQUIVALENT,
+    passed: passed,
+    standsFor: standsFor,
+    attempts: attempts,
+    attemptIn: attemptIn,
+    entryFrom: entryFrom,
+    withAttempt: withAttempt,
+    gpaCourses: gpaCourses,
+    totals: totals,
     transcriptCourses: transcriptCourses,
     counts: counts,
     cumulative: cumulative,
@@ -313,9 +469,13 @@
     }
     function renderValue() {
       var c = mine();
-      var checkbox = row.querySelector("[data-agr-finished]");
-      if (checkbox) checkbox.checked = !!c;
-      val.innerHTML = c
+      var checkbox = row.querySelector("[data-agr-finished]"),
+        graded = c && c.letter && c.finished !== false,
+        earlier = attempts(c).filter(function (a) {
+          return !a.main;
+        });
+      if (checkbox) checkbox.checked = !!(c && (graded || c.finished === true));
+      val.innerHTML = graded
         ? "<b>" +
           esc(c.letter) +
           "</b><small>" +
@@ -327,7 +487,20 @@
           "</small>"
         : '<span class="agr-add">' +
           L("Add final grade", "أضف التقدير النهائي") +
-          "</span>";
+          "</span>" +
+          (c && !c.planned && !c.needsGrade && !c.finished && c.term === current
+            ? "<small>" + L("Taking now", "قيد الدراسة") + "</small>"
+            : "");
+      if (earlier.length)
+        val.innerHTML +=
+          "<small>" +
+          L("Other attempts: ", "محاولات أخرى: ") +
+          earlier
+            .map(function (a) {
+              return esc(a.letter + " · " + termName(a.term));
+            })
+            .join(", ") +
+          "</small>";
     }
     function renderForm() {
       var c = mine() || {},
@@ -421,6 +594,7 @@
       if (open) renderForm();
     }
     function write(entry) {
+      if (!state.ref || state.saving) return;
       var fb = window.__shoug_fb,
         courses = {};
       courses[code] = entry === null ? fb.firestore.FieldValue.delete() : entry;
@@ -456,15 +630,46 @@
         );
         return;
       }
-      write({
-        letter: form.querySelector('[data-agr="letter"]').value,
-        hours: hours,
-        term: form.querySelector('[data-agr="term"]').value,
-        finished: true,
-      });
+      var next = {
+          letter: form.querySelector('[data-agr="letter"]').value,
+          hours: hours,
+          term: form.querySelector('[data-agr="term"]').value,
+        },
+        prev = mine(),
+        // A different grade in a later semester, on a course that may be
+        // repeated (C+ or lower), is another attempt. Anything else corrects
+        // the one shown.
+        retake =
+          prev &&
+          prev.letter &&
+          prev.finished !== false &&
+          next.term > prev.term &&
+          next.letter !== prev.letter &&
+          !(POINTS[prev.letter] > 2.5);
+      write(
+        withAttempt(
+          retake
+            ? prev
+            : entryFrom(
+                attempts(prev).filter(function (a) {
+                  return !a.main;
+                }),
+                prev,
+              ),
+          next,
+        ),
+      );
     }
+    // Removes the attempt shown; an earlier one takes its place.
     function remove() {
-      write(null);
+      write(
+        entryFrom(
+          attempts(mine()).filter(function (a) {
+            return !a.main;
+          }),
+          mine(),
+        ),
+      );
     }
     val.addEventListener("click", function () {
       toggle(form.hidden);
@@ -473,10 +678,6 @@
       .querySelector("[data-agr-finished]")
       .addEventListener("change", function (event) {
         if (event.target.checked) {
-          if (mine()) {
-            write(Object.assign({}, mine(), { finished: true }));
-            return;
-          }
           toggle(true);
         } else if (mine()) remove();
       });
@@ -548,8 +749,28 @@
         var code = courseCode(
             a.getAttribute("href").match(/\/([a-z]+\d{3})\/?$/)[1],
           ),
-          c = courses[code];
+          c = courses[code],
+          from = code;
+        // A course taken in place of this one.
+        if (!c || c.planned)
+          Object.keys(courses).forEach(function (other) {
+            if (
+              other !== code &&
+              courses[other] &&
+              !courses[other].planned &&
+              standsFor(other, courses[other]) === code
+            ) {
+              c = courses[other];
+              from = other;
+            }
+          });
         if (!c) return;
+        var again = attempts(c).some(function (a) {
+            return !a.main;
+          }),
+          note =
+            (from !== code ? " · " + from : "") +
+            (again ? " · " + L("repeated course", "مقرر معاد") : "");
         var badge = document.createElement("span");
         if (c.letter && c.finished !== false) {
           badge.className = "agr-badge";
@@ -558,10 +779,17 @@
             "Your grade (only you can see this)",
             "تقديرك (لا يراه غيرك)",
           );
-        } else if (!c.letter && String(c.term) === current) {
+          badge.title += note;
+        } else if (
+          !c.letter &&
+          !c.planned &&
+          c.finished !== true &&
+          String(c.term) === current
+        ) {
           badge.className = "agr-badge agr-now";
           badge.textContent = L("TAKING", "أدرسه");
-          badge.title = L("In progress this semester", "قيد الدراسة هذا الفصل");
+          badge.title =
+            L("In progress this semester", "قيد الدراسة هذا الفصل") + note;
         } else return;
         var area = a.querySelector(".course-status-area");
         if (area) area.insertBefore(badge, area.firstChild);
