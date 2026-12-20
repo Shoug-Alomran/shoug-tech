@@ -384,6 +384,12 @@
       /* notification section inside dropdown */
       ".shoug-notif-section{border-bottom:1px solid rgba(255,255,255,.06);max-height:220px;overflow-y:auto;}",
       ".shoug-notif-hdr{padding:7px 14px 4px;font-size:.5rem;color:#b829ea;letter-spacing:.18em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;}",
+      ".shoug-notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px}",
+      ".shoug-user-dropdown #shoug-notif-clear{all:unset;box-sizing:border-box;flex:none;min-height:32px;display:inline-flex;align-items:center;padding:0 14px;color:#a7a2b3;font:800 .62rem/1 'JetBrains Mono',monospace;letter-spacing:.04em;cursor:pointer}",
+      ".shoug-user-dropdown #shoug-notif-clear[hidden]{display:none}",
+      ".shoug-user-dropdown #shoug-notif-clear:hover{color:var(--sg-accent,#b829ea);text-decoration:underline}",
+      ".shoug-user-dropdown #shoug-notif-clear:focus-visible{outline:2px solid var(--sg-accent,#b829ea);outline-offset:-4px}",
+      "body.shoug-light-mode .shoug-user-dropdown #shoug-notif-clear{color:#4a4258}",
       ".shoug-notif-item{display:flex;flex-direction:column;gap:2px;padding:8px 14px;cursor:pointer;text-decoration:none;color:inherit;transition:background 100ms;border-left:2px solid transparent;}",
       ".shoug-notif-item:hover{background:rgba(184,41,234,.08);}",
       ".shoug-notif-item.unread{border-left-color:#b829ea;background:rgba(184,41,234,.04);}",
@@ -1302,6 +1308,11 @@
   function renderNotifDropdown(docs) {
     var list = document.getElementById("shoug-notif-list");
     if (!list) return;
+    var clear = document.getElementById("shoug-notif-clear");
+    if (clear) {
+      clear.hidden = !docs || !docs.length;
+      clear.textContent = curNavLang() === "ar" ? "مسح الكل" : "Clear all";
+    }
     if (!docs || !docs.length) {
       list.innerHTML =
         '<div class="shoug-notif-empty">No new notifications</div>';
@@ -1390,14 +1401,26 @@
       );
   }
 
-  function markNotifsRead(user) {
+  // The "Clear all" button. If the save fails, Firestore rolls the change back
+  // and the listener above puts the notifications back in the list.
+  function clearNotifs(user) {
+    renderNotifDropdown([]);
+    var badge = document.getElementById("shoug-notif-badge");
+    if (badge) badge.style.display = "none";
+    markNotifsRead(user, true);
+  }
+
+  // Closing the menu marks the 20 notifications it showed; `all` marks every one
+  // (400 at a time: a batch holds at most 500 writes).
+  function markNotifsRead(user, all) {
+    var max = all ? 400 : 20;
     firebase
       .firestore()
       .collection("notifications")
       .doc(user.uid)
       .collection("items")
       .where("read", "==", false)
-      .limit(20)
+      .limit(max)
       .get()
       .then(function (snap) {
         if (snap.empty) return;
@@ -1405,7 +1428,9 @@
         snap.forEach(function (d) {
           batch.update(d.ref, { read: true });
         });
-        return batch.commit();
+        return batch.commit().then(function () {
+          if (all && snap.size === max) markNotifsRead(user, true);
+        });
       })
       .catch(function () {});
   }
@@ -1802,7 +1827,8 @@
         '<span class="shoug-notif-badge" id="shoug-notif-badge" style="display:none"></span>',
         '<div class="shoug-user-dropdown">',
         '  <div class="shoug-notif-section" id="shoug-notif-section">',
-        '    <div class="shoug-notif-hdr">// Notifications</div>',
+        '    <div class="shoug-notif-head"><div class="shoug-notif-hdr">// Notifications</div>',
+        '    <button type="button" id="shoug-notif-clear" hidden></button></div>',
         '    <div id="shoug-notif-list"><div class="shoug-notif-empty">No new notifications</div></div>',
         "  </div>",
         '  <div class="shoug-drop-email" id="shoug-drop-email">' +
@@ -1873,6 +1899,12 @@
         function (e) {
           e.stopPropagation();
           firebase.auth().signOut();
+        },
+      );
+      el.querySelector("#shoug-notif-clear").addEventListener(
+        "click",
+        function () {
+          clearNotifs(user);
         },
       );
       startNotifListener(user);
