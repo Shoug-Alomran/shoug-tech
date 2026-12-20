@@ -2388,7 +2388,7 @@
           tuitionBtn: "الرسوم",
           tuitionTitle: "الرسوم الدراسية",
           tuitionSub:
-            "أدخل سعر الساعة للفصل العادي والصيفي. المكتمل والحالي و F محسوبة كمدفوع، ومقررات W محسوبة كاملة افتراضياً ويمكنك تعديل النسبة المدفوعة بجانب كل منها. المقررات التحضيرية المعفاة والمشطوبة لا تُحسب ضمن الساعات أو التكلفة، ويظهر التوفير في صندوق مستقل. المتبقي هو المقررات التي لم تبدأها بعد.",
+            "أدخل سعر الساعة للفصل العادي والصيفي. ساعات محاولات W و F محسوبة ضمن مجموع الفصل وتكلفتها محسوبة؛ وتُحسب الإعادة مرة أخرى في فصلها. تُحسب W كاملة افتراضياً ويمكنك تعديل النسبة المدفوعة بجانبها. مقررات التحضيري المعفاة والمشطوبة لا تُحسب ضمن الساعات أو التكلفة، ويظهر التوفير في صندوق مستقل.",
           tuitionRegularLabel: "سعر الساعة: الفصل العادي",
           tuitionSummerLabel: "سعر الساعة: الصيفي",
           tuitionPaid: "المدفوع حتى الآن",
@@ -2445,7 +2445,7 @@
           cloudTitleOut: "سجّل الدخول لمزامنة خطتك بين أجهزتك",
           cloudTitleIn: (e) => `تتم المزامنة مع ${e}. اضغط للحفظ الآن.`,
           cloudLoaded: "تم تحميل خطتك المحفوظة من حسابك",
-          termHours: (h) => `${h} ساعة معتمدة`,
+          termHours: (h) => `${h} ساعة`,
           nonCredit: "غير معتمدة",
           syllabusTitle: "عرض محتوى المقرر وتوزيع الدرجات",
           syllabusClose: "إغلاق",
@@ -2826,7 +2826,7 @@
           tuitionBtn: "Tuition",
           tuitionTitle: "Tuition",
           tuitionSub:
-            "Enter your regular- and summer-term price per credit hour. Completed, current, and F courses count as paid; W courses are charged in full by default, and you can adjust the paid percentage beside each one. Crossed-out PYP courses are excluded from hours and cost; their savings appear separately. Still to pay are courses you have not started.",
+            "Enter your regular- and summer-term price per hour. W/F attempt hours are included in the term total and charged; a retake is counted and charged again in its term. W is charged in full by default, with the paid percentage editable. Crossed-out PYP courses are excluded from hours and cost; their savings appear separately.",
           tuitionRegularLabel: "Price per hour: regular term",
           tuitionSummerLabel: "Price per hour: summer term",
           tuitionPaid: "Paid so far",
@@ -2886,7 +2886,7 @@
             "Sign in to keep this plan in sync across your devices",
           cloudTitleIn: (e) => `Synced to ${e}. Click to save now.`,
           cloudLoaded: "Loaded your saved plan from your account",
-          termHours: (h) => `${h} credit hrs`,
+          termHours: (h) => `${h} hrs`,
           nonCredit: "Non-credit",
           syllabusTitle: "Show chapters and exam weights",
           syllabusClose: "Close",
@@ -5529,8 +5529,7 @@
         return Math.min(100, Math.max(0, w.refund || 0));
       }
 
-      // Billed hours for one term. Dropped hours are never counted; failed ones are, and the course is
-      // billed again wherever it is retaken. Exam-waived courses cost nothing.
+      // W/F attempt hours count here; a retake is billed again. Exam-waived PYP courses cost nothing.
       function termTuition(term, map) {
         const rate = hourRate(term);
         const row = {
@@ -5566,7 +5565,7 @@
           .forEach((w) => {
             const refund = refundOf(w);
             const charged = (w.hours || 0) * (rate || 0) * (1 - refund / 100);
-            if (w.grade === "F") row.dropHours += w.hours || 0;
+            row.dropHours += w.hours || 0;
             row.dropped += charged;
             row.drops.push({ w, charged, refund });
           });
@@ -6811,26 +6810,17 @@
           withdrawals
             .filter((w) => w.termId === term.id && (w.grade || "W") === grade)
             .reduce((sum, w) => sum + (w.hours || 0), 0);
-        // Show W/F attempts separately; they may be charged but are not current plan credit hours.
-        const droppedParts = ["W", "F"]
-          .filter((grade) => gradeHours(grade))
-          .map((grade) => `${gradeHours(grade)} ${grade}`);
-        const droppedHours = droppedParts.length;
-        if (termCourses.length || droppedHours) {
-          const termHours = termCourses
-            .filter((c) => !(c.examEligible && examMap[c.code]))
-            .reduce((sum, c) => sum + billedHours(c), 0);
+        const attemptHours = gradeHours("W") + gradeHours("F");
+        if (termCourses.length || attemptHours) {
+          const termHours =
+            termCourses
+              .filter((c) => !(c.examEligible && examMap[c.code]))
+              .reduce((sum, c) => sum + billedHours(c), 0) + attemptHours;
           const hoursTag = document.createElement("small");
           hoursTag.className = "term-hours";
-          hoursTag.textContent =
-            (termHours || !droppedHours
-              ? termHours
-                ? t().termHours(termHours)
-                : t().nonCredit
-              : "") +
-            (droppedHours
-              ? `${termHours ? " + " : ""}${droppedParts.join(" + ")}`
-              : "");
+          hoursTag.textContent = termHours
+            ? t().termHours(termHours)
+            : t().nonCredit;
           label.appendChild(hoursTag);
         }
         if (hourRate(term) !== null && !term.isGap) {
