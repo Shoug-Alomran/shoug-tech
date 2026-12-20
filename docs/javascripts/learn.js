@@ -51,6 +51,18 @@
   function dayKey() {
     return new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, "");
   }
+  // Captions sit next to the video as teach/<course>/<lesson>/captions.vtt.
+  // Most lessons have none, so look before showing a captions option.
+  function addCaptions(video, l) {
+    var src = "/course-media/" + l.video.key.replace(/[^/]+$/, "captions.vtt");
+    fetch(src, { method: "HEAD", credentials: "same-origin" }).then(function (r) {
+      if (!r.ok || !video.isConnected) return;
+      var track = el("track", { kind: "captions", srclang: "ar", label: t("العربية / English (تلقائية)", "Arabic / English (automatic)"), src: src, default: true });
+      video.appendChild(track);
+      track.track.mode = "showing"; // a track added after load isn't turned on by default
+
+    }).catch(function () {});
+  }
   function progressRef() {
     return db.collection("teachProgress").doc(courseId + "__" + user.uid);
   }
@@ -642,6 +654,7 @@
     if (l.video && access.watch) {
       video = el("video", { controls: true, playsinline: true, preload: "metadata", controlsList: "nodownload", src: "/course-media/" + l.video.key });
       video.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      addCaptions(video, l);
       furthest = (P && P.lessons && P.lessons[l.id] && P.lessons[l.id].furthest) || 0;
       // Pick up where they stopped, unless they finished it.
       var resumeAt = info(l.id).done ? 0 : furthest;

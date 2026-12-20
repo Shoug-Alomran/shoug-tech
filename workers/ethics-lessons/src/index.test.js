@@ -46,6 +46,7 @@ test("buyers and the admin get every lesson, privately", async () => {
       assert.equal(r.status, 200);
       assert.match(r.headers.get("Cache-Control"), /no-store/);
       assert.ok(body.includes(`src="${l.video}"`));
+      assert.ok(body.includes(`default src="${l.captions}"`) && l.captions.startsWith("/course-media/ethics/"));
       assert.doesNotMatch(body, /OLD-PHISHING|ETHCS303 Phishing|slides\/phishing\/"><span class="status-dot"/);
       assert.equal(body.match(/file-active/g).length, 1);
     }

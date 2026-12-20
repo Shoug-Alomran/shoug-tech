@@ -8,6 +8,7 @@ JPEG thumbnail in the course file. Safe to rerun: finished lessons are skipped.
 Usage: python scripts/copy_ethics_learn_videos.py <work dir>
 """
 import base64, hashlib, json, os, re, subprocess, sys
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from pathlib import Path
 import imageio_ffmpeg
 
@@ -59,7 +60,11 @@ def main():
             if local:
                 source = local
             else:
-                r = wrangler('get', f'{BUCKET}/{lesson["source"]}', '--file', str(src))
+                for attempt in range(3):  # long downloads are sometimes cut off
+                    src.unlink(missing_ok=True)
+                    r = wrangler('get', f'{BUCKET}/{lesson["source"]}', '--file', str(src))
+                    if not r.returncode and src.exists() and src.stat().st_size:
+                        break
                 if r.returncode or not src.exists() or not src.stat().st_size:
                     raise RuntimeError('missing source: ' + (r.stdout + r.stderr)[-300:])
                 source = src

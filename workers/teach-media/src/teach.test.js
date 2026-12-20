@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "./index.js";
-import { parseKey, PART_SIZE } from "./teach.js";
+import { parseCaptionKey, parseKey, PART_SIZE } from "./teach.js";
 
 const ORIGIN = "https://shoug-tech.com";
 const reply = (body, status = 200) =>
@@ -229,6 +229,20 @@ test("approved Ethics buyers can watch Ethics instructor videos", async () => {
     w.fetcher,
   );
   assert.equal(r.status, 200);
+});
+
+test("lesson captions play under the same access check, and only by their exact name", async () => {
+  const w = world({ b: { uid: "buyer", ethicsApproved: true }, x: { uid: "stranger" } });
+  w.objects.set("teach/ethics/L1/captions.vtt", new Uint8Array(4));
+  const path = ORIGIN + "/course-media/teach/ethics/L1/captions.vtt";
+  const as = (who) => handle(new Request(path, { headers: { Cookie: "__Host-teach_session=" + who } }), w.env, w.fetcher);
+  assert.equal((await as("b")).status, 200);
+  assert.equal((await as("x")).status, 403);
+  assert.equal((await handle(new Request(path), w.env, w.fetcher)).status, 401);
+  assert.deepEqual(parseCaptionKey("teach/ethics/L1/captions.vtt"), { course: "ethics", lessonId: "L1" });
+  for (const bad of ["teach/ethics/L1/other.vtt", "teach/ethics/L1/captions.vtt.mp4", "teach/ethics/../captions.vtt"])
+    assert.equal(parseCaptionKey(bad), null, bad);
+  assert.equal(parseKey("teach/ethics/L1/captions.vtt"), null);
 });
 
 test("the API rejects cross-origin calls, bad types and oversized videos", async () => {

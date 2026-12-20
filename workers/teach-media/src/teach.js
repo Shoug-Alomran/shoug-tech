@@ -54,6 +54,13 @@ export function parseKey(key) {
   const match = KEY.exec(String(key || ""));
   return match ? { course: match[1], lessonId: match[2] } : null;
 }
+// A lesson's captions, put in the bucket by the administrator. Playback only:
+// nothing here can upload one.
+const CAPTIONS = /^teach\/([a-z0-9-]{2,40})\/([A-Za-z0-9_-]{1,64})\/captions\.vtt$/;
+export function parseCaptionKey(key) {
+  const match = CAPTIONS.exec(String(key || ""));
+  return match ? { course: match[1], lessonId: match[2] } : null;
+}
 
 function readCookie(request, name) {
   return request.headers
@@ -227,7 +234,7 @@ export async function handleTeach(request, env, path, fetcher = fetch) {
     if (!["GET", "HEAD"].includes(request.method))
       return json({ error: "Method not allowed" }, 405);
     const key = path.slice("/course-media/".length);
-    const parsed = parseKey(key);
+    const parsed = parseKey(key) || parseCaptionKey(key);
     if (!parsed) return json({ error: "Not found" }, 404);
     const access = await teachAccess(tokenOf(request), parsed.course, env, fetcher);
     if (access.status) return json({ error: "Sign in required" }, access.status);

@@ -6,6 +6,7 @@ const group = (folder, label, labelAr, breakdown, rows) => ({
     slug, seconds, title, titleAr, caption, captionAr, label, labelAr, breakdown,
     video: `/course-media/ethics/${folder}/${file}.mp4`,
     poster: `/course-media/ethics/${folder}/thumbnails/${file}.jpg`,
+    captions: `/course-media/ethics/${folder}/captions/${file}.vtt`,
   })),
 });
 export const GROUPS = [
