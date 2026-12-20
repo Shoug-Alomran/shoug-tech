@@ -1203,6 +1203,10 @@
         margin: 14px 0 0;
         font-size: 13.5px;
       }
+      .summary-note {
+        grid-column: 1 / -1;
+        margin: 0;
+      }
     </style>
     <link rel="stylesheet" href="/styles/account-header.css?v=1" />
     <link rel="stylesheet" href="/styles/site-shell.css" />
@@ -1639,6 +1643,17 @@
         // Specialization GPA: major and minor courses only (IS, SE, CYS,
         // AI, CS). General courses such as ETHC 303 or MATH 111 are left out.
         var SPEC_PREFIX = /^(IS|SE|CYS|AI|CS)\s/;
+        // The GPA printed on the imported transcript, until a later semester has
+        // grades. It is PSU's own figure, so it wins over adding up the rows.
+        function officialGpa(list) {
+          var p = record.printed;
+          if (!p || !(p.gpa > 0 && p.gpa <= 4) || !/^\d{3}$/.test(p.term))
+            return null;
+          var later = list.some(function (c) {
+            return c.term > p.term;
+          });
+          return later || !list.length ? null : Number(p.gpa);
+        }
         function summary() {
           var list = AR.transcriptCourses(record),
             all = AR.totals(list, record.repeats),
@@ -1651,7 +1666,12 @@
             specHours = major.hours,
             spec = major.gpa || 0,
             hours = all.hours,
-            gpa = all.gpa || 0,
+            official = officialGpa(list),
+            gpa = official === null ? all.gpa || 0 : official,
+            differs =
+              official !== null &&
+              hours > 0 &&
+              Math.abs(official - all.gpa) >= 0.0101,
             count = 0,
             earned = 0,
             C = 326.73,
@@ -1701,7 +1721,14 @@
             lastStats.count +
             '">' +
             lastStats.count +
-            "</b><span>Courses passed</span></div>";
+            "</b><span>Courses passed</span></div>" +
+            (differs
+              ? '<p class="warn summary-note">' +
+                AR.fmtGpa(official) +
+                " is the GPA on your transcript. The courses below add up to " +
+                AR.fmtGpa(all.gpa) +
+                ", so one may be missing or have the wrong grade or hours. Compare them with your transcript.</p>"
+              : "");
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               var fg = el.querySelector(".ring-fg");
@@ -2829,6 +2856,13 @@
             button = $("save-draft"),
             patch = { courses: courses };
           if (repeats.known) patch.repeats = repeats.rule;
+          if (transcriptSummary && transcriptSummary.cumulativeGpa)
+            patch.printed = {
+              gpa: Number(transcriptSummary.cumulativeGpa),
+              term: transcriptDraft.reduce(function (t, c) {
+                return c.letter && c.term > t ? c.term : t;
+              }, ""),
+            };
           button.disabled = true;
           $("file-status").textContent = "Saving…";
           ref
