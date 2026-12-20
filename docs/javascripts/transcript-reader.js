@@ -188,7 +188,10 @@
               prep: Boolean(course.prep) || AR.isPrep(code),
               flag: course.flag || "",
             },
-            key = row.code + "|" + row.term,
+            // A pass and a W or F are two attempts, even when a misread
+            // heading puts them in one semester.
+            missed = Boolean(row.letter) && !AR.passed(row.letter),
+            key = row.code + "|" + row.term + (missed ? "|missed" : ""),
             at = seen[key];
           if (at === undefined) {
             seen[key] = out.rows.length;
@@ -207,6 +210,16 @@
         (!out.summary || (sm.earnedHours || 0) > (out.summary.earnedHours || 0))
       )
         out.summary = sm;
+    });
+    out.rows.forEach(function (row) {
+      if (
+        row.letter &&
+        !AR.passed(row.letter) &&
+        seen[row.code + "|" + row.term] !== undefined
+      ) {
+        var pass = out.rows[seen[row.code + "|" + row.term]];
+        if (pass.letter) row.flag = pass.flag = "term";
+      }
     });
     out.rows.sort(function (a, b) {
       return a.term.localeCompare(b.term);

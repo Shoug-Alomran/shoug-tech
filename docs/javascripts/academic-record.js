@@ -234,6 +234,34 @@
       entry,
     );
   }
+  // The CS plan pages used to file ticked courses as "CS101", beside the
+  // transcript's "CS 101". Reads both as one course.
+  function oneCodeEach(courses) {
+    var out = {};
+    Object.keys(courses || {}).forEach(function (raw) {
+      if (courseCode(raw) === raw) out[raw] = courses[raw];
+    });
+    Object.keys(courses || {}).forEach(function (raw) {
+      var code = courseCode(raw),
+        extra = courses[raw],
+        own = out[code];
+      if (code === raw || !extra) return;
+      if (!own || own.planned) out[code] = extra;
+      // Ticked as done beside a W or F: the retake, with its grade missing.
+      else if (
+        extra.finished === true &&
+        !extra.letter &&
+        own.letter &&
+        !passed(own.letter)
+      )
+        out[code] = Object.assign({}, own, extra, {
+          attempts: attempts(own).map(function (a) {
+            return { letter: a.letter, hours: a.hours, term: a.term };
+          }),
+        });
+    });
+    return out;
+  }
   function attemptIn(entry, term) {
     return (
       attempts(entry).filter(function (a) {
@@ -360,6 +388,7 @@
     standsFor: standsFor,
     attempts: attempts,
     attemptIn: attemptIn,
+    oneCodeEach: oneCodeEach,
     entryFrom: entryFrom,
     withAttempt: withAttempt,
     gpaCourses: gpaCourses,

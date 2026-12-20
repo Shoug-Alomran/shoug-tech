@@ -512,10 +512,27 @@
         failed[key] = tries[tries.length - 1];
       else if (last) failed[key] = last;
     });
-    // Marked done in My Plan and not on the transcript at all.
+    // Marked done in My Plan and not passed on the transcript: either it isn't
+    // there at all, or it shows only the W or F from before the retake.
     (completed || []).forEach(function (code) {
       var key = AR.standsFor(code, courses[code]);
-      if (status[key] || failed[key] || passedBefore[key]) return;
+      if (status[key] || passedBefore[key]) return;
+      if (failed[key]) {
+        var running = Object.keys(courses).some(function (other) {
+          var c = courses[other];
+          return (
+            AR.standsFor(other, c) === key &&
+            !c.letter &&
+            !c.planned &&
+            String(c.term) >= AR.prevTerm(current)
+          );
+        });
+        if (running) return;
+        delete failed[key];
+        status[key] = { state: "done", code: code };
+        ungraded.push(code);
+        return;
+      }
       var onRecord = Object.keys(courses).some(function (other) {
         return (
           AR.standsFor(other, courses[other]) === key && !courses[other].planned

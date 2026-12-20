@@ -731,6 +731,10 @@
       .querySelectorAll("[data-site-palette-menu]")
       .forEach(function (menu) {
         menu.hidden = true;
+        if (menu.hasAttribute("popover")) {
+          if (menu.matches(":popover-open")) menu.hidePopover();
+          menu.removeAttribute("popover");
+        }
       });
     document
       .querySelectorAll("[data-site-palette-trigger]")
@@ -764,6 +768,13 @@
       closeMenus();
       if (menu && open) {
         menu.hidden = false;
+        // The account bar scrolls sideways, and iOS Safari can clip a menu
+        // inside it. The top layer is never clipped.
+        if (menu.showPopover && trigger.closest("#shoug-app-nav")) {
+          menu.setAttribute("popover", "manual");
+          menu.style.margin = "0";
+          menu.showPopover();
+        }
         trigger.setAttribute("aria-expanded", "true");
         menu.querySelector("[aria-pressed='true']")?.focus();
       }

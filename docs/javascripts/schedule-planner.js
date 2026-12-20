@@ -734,6 +734,7 @@
 
   var grades = {}; // "CS331" -> { letter, points }
   var outcomes = {}; // "CS331" -> true passed, false failed or withdrawn
+  var undone = {}; // "CS331" -> true when it was passed, then failed on a repeat
   var POINTS = {
     "A+": 4,
     A: 3.75,
@@ -941,6 +942,7 @@
       fb.auth().onAuthStateChanged(function (user) {
         grades = {};
         outcomes = {};
+        undone = {};
         planUser = user || null;
         syncPlan();
         if (!user || !window.ShougPrivate) return render();
@@ -976,6 +978,10 @@
                     if (done) outcomes[key] = true;
                     else if (own && own.letter && x === raw && !outcomes[key])
                       outcomes[key] = false;
+                    if (!done && x === raw)
+                      undone[key] = AR.attempts(c).some(function (a) {
+                        return AR.passed(a.letter);
+                      });
                   });
               }
               if (c.finished === false || POINTS[c.letter] === undefined)
@@ -1024,11 +1030,11 @@
           out[c.replace(/\s+/g, "").toUpperCase()] = true;
       });
     });
-    // The transcript has the last word: a failed course is offered again even
-    // if an old plan mark says it was completed.
+    // A plan mark beside a W or F is the retake, passed but not on the
+    // transcript yet. A pass that a later F undid is offered again.
     Object.keys(outcomes).forEach(function (c) {
       if (outcomes[c]) out[c] = true;
-      else delete out[c];
+      else if (undone[c]) delete out[c];
     });
     return out;
   }

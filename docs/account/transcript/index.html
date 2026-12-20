@@ -1544,16 +1544,17 @@
       </section>
     </main>
     <script src="/javascripts/firebase-auth.js?v=67"></script>
-    <script src="/javascripts/academic-record.js?v=7"></script>
+    <script src="/javascripts/academic-record.js?v=8"></script>
     <script src="/javascripts/pdf-reader.js?v=1"></script>
-    <script src="/javascripts/transcript-reader.js?v=1"></script>
-    <script src="/javascripts/transcript-insights.js?v=10"></script>
+    <script src="/javascripts/transcript-reader.js?v=2"></script>
+    <script src="/javascripts/transcript-insights.js?v=11"></script>
     <script>
       (function () {
         var AR = window.ShougAcademicRecord,
           fb = null,
           ref = null,
           record = {},
+          storedCodes = [],
           degreePlan = {},
           planGrids = {},
           unsub = null,
@@ -1601,6 +1602,11 @@
               changes[code] === null
                 ? fb.firestore.FieldValue.delete()
                 : changes[code];
+            // The same course filed without the space goes with it.
+            storedCodes.forEach(function (raw) {
+              if (raw !== code && AR.courseCode(raw) === code)
+                out[raw] = fb.firestore.FieldValue.delete();
+            });
           });
           return ref
             .set(
@@ -1679,7 +1685,7 @@
             (specHours ? "" : "1") +
             '">' +
             (specHours ? AR.fmtGpa(lastStats.spec) : "—") +
-            '</b><span>Specialization GPA · ' +
+            "</b><span>Specialization GPA · " +
             specHours +
             ' hrs in IS, SE, CYS, AI, CS</span></div><div class="mini"><b data-to="' +
             earned +
@@ -1732,7 +1738,10 @@
               var p = Math.min(1, (t - start) / dur),
                 e = 1 - Math.pow(1 - p, 3);
               // The same rounding all the way, so 3.175 ends as 3.18, not 3.17.
-              b.textContent = AR.fmtGpa(p < 1 ? from + (to - from) * e : to, dec);
+              b.textContent = AR.fmtGpa(
+                p < 1 ? from + (to - from) * e : to,
+                dec,
+              );
               if (p < 1) requestAnimationFrame(step);
             }
             requestAnimationFrame(step);
@@ -2137,7 +2146,10 @@
             }),
             next = AR.entryFrom(rest, entry);
           // A planned or ungraded mark beside the attempt stays as it is.
-          if (at && (entry.planned || (entry.finished === true && !entry.letter)))
+          if (
+            at &&
+            (entry.planned || (entry.finished === true && !entry.letter))
+          )
             next = {
               attempts: entry.attempts.filter(function (a) {
                 return a.term !== at;
@@ -2223,9 +2235,8 @@
           Object.keys(groups).forEach(function (g) {
             var limit = Number(limits[g]) || 1,
               picked = groups[g].filter(function (c) {
-                return AR.attempts(
-                  (record.courses || {})[AR.courseCode(c.id)],
-                ).length;
+                return AR.attempts((record.courses || {})[AR.courseCode(c.id)])
+                  .length;
               });
             // Taken already, then chosen before, up to the group's limit.
             picked
@@ -2413,9 +2424,13 @@
           });
           Object.keys(byCode).forEach(function (code) {
             var main = AR.entryFrom(byCode[code]);
-            out[code] = byCode[code].filter(function (c) {
+            var last = byCode[code].filter(function (c) {
               return c.term === main.term;
-            })[0];
+            });
+            out[code] =
+              last.filter(function (c) {
+                return AR.passed(c.letter);
+              })[0] || last[0];
           });
           return out;
         }
@@ -2459,7 +2474,11 @@
                 return x.term === c.term;
               })[0];
             if (!same) list.push(c);
-            else if (!same.letter && c.letter) list[list.indexOf(same)] = c;
+            else if (
+              (!same.letter && c.letter) ||
+              (AR.passed(c.letter) && !AR.passed(same.letter))
+            )
+              list[list.indexOf(same)] = c;
           });
           Object.keys(byCode).forEach(function (code) {
             var old = (record.courses || {})[code],
@@ -2498,12 +2517,14 @@
             flagged = 0,
             seen = {},
             termsSeen = {},
-            repeated = {};
+            repeated = {},
+            sameTerm = {};
           transcriptDraft.forEach(function (c) {
             termsSeen[c.term] = 1;
             if (c.letter) graded++;
             if (c.prep) prep++;
-            if (c.flag) flagged++;
+            if (c.flag === "term") sameTerm[c.code] = 1;
+            else if (c.flag) flagged++;
             if (seen[c.code]) repeated[c.code] = 1;
             seen[c.code] = 1;
           });
@@ -2553,6 +2574,11 @@
                 "preparatory-year courses are",
               ) +
               " kept but not counted in the GPA.";
+          if (Object.keys(sameTerm).length)
+            text +=
+              " Read as passed and failed in the same semester: " +
+              Object.keys(sameTerm).sort().join(", ") +
+              ". Choose the right semester for each attempt below.";
           if (flagged)
             text +=
               " " +
@@ -2665,9 +2691,11 @@
                     (c.prep
                       ? '<div class="muted">Preparatory year: not in GPA</div>'
                       : "") +
-                    (c.flag
-                      ? '<div class="warn">Check: hours or grade may be misread</div>'
-                      : "") +
+                    (c.flag === "term"
+                      ? '<div class="warn">Passed and failed in one semester: choose the right semester for each, or only the pass is kept</div>'
+                      : c.flag
+                        ? '<div class="warn">Check: hours or grade may be misread</div>'
+                        : "") +
                     (blanks.indexOf(c) > -1
                       ? '<div class="warn">No grade read: choose it from the list</div>'
                       : "") +
@@ -2722,7 +2750,11 @@
               $("file-status").textContent = draftCheck();
             };
             row.querySelector("[data-term]").onchange = function (e) {
+              var code = transcriptDraft[i].code;
               transcriptDraft[i].term = e.target.value;
+              transcriptDraft.forEach(function (c) {
+                if (c.code === code && c.flag === "term") c.flag = "";
+              });
               renderDraft();
               $("file-status").textContent = draftCheck();
             };
@@ -2863,6 +2895,9 @@
                   function (s) {
                     var d = s.exists ? s.data() : {};
                     record = d.academicRecord || {};
+                    storedCodes = Object.keys(record.courses || {});
+                    if (record.courses)
+                      record.courses = AR.oneCodeEach(record.courses);
                     degreePlan = d.degreePlan || {};
                     planGrids = d.academicPlanGrids || {};
                     render();
@@ -2967,6 +3002,6 @@
           });
       })();
     </script>
-    <script src="/javascripts/account-nav.js?v=3" defer></script>
+    <script src="/javascripts/account-nav.js?v=4" defer></script>
   </body>
 </html>

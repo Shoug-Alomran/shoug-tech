@@ -445,6 +445,52 @@ test("a graded course is never passed off as one in progress", () => {
   assert.equal(read("| SE 495 | Project | 3 | IP |").courses.length, 2);
 });
 
+test("a W or F and the retake that passed are both kept", async () => {
+  const read = (lines) =>
+    extractTranscript(
+      { AI: { run: async () => ({ response: '{"courses":[]}' }) } },
+      new File([["x ".repeat(80), ...lines].join("\n")], "t.txt", {
+        type: "text/plain",
+      }),
+    );
+  const list = (r) =>
+    r.courses.map((c) => `${c.code} ${c.grade} ${c.hours} ${c.term}`);
+  const zero = await read([
+    "First Semester 2023/2024",
+    "| CS 101 | Programming | 0 | 0 | F |",
+    "| MATH 101 | Calculus | 0 | | WP |",
+    "Second Semester 2023/2024",
+    "| CS 101 | Programming | 4 | 12 | B |",
+    "| MATH 101 | Calculus | 3 | 7.5 | C+ | W |",
+  ]);
+  assert.deepEqual(list(zero), [
+    "CS 101 F 4 231",
+    "MATH 101 W 3 231",
+    "CS 101 B 4 232",
+    "MATH 101 C+ 3 232",
+  ]);
+  assert.equal(zero.skipped, 0);
+  // The second heading can't be read, so both land in one semester.
+  const missed = await read([
+    "First Semester 2023/2024",
+    "| CS 101 | Programming | 4 | 0 | F |",
+    "Sem II 23-24",
+    "| CS 101 | Programming | 4 | 12 | B |",
+  ]);
+  assert.deepEqual(
+    missed.courses.map((c) => [c.grade, c.flag]),
+    [
+      ["F", "term"],
+      ["B", "term"],
+    ],
+  );
+  // Two semesters headed on one line: never guess which a row belongs to.
+  const { courses, unresolved } = parseTranscriptText(
+    "| First Semester 2023/2024 | Second Semester 2023/2024 |\n| CS 101 | Programming | 4 | 12 | B |",
+  );
+  assert.deepEqual([courses.length, unresolved], [0, ["CS 101"]]);
+});
+
 test("reads exempted and credited courses, and every attempt of a repeated one", () => {
   const { courses, unresolved } = parseTranscriptText(
     [

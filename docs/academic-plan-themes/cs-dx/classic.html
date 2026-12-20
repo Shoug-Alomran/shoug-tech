@@ -829,7 +829,7 @@
       }
     </style>
     <script src="/javascripts/standalone-theme.js"></script>
-    <script src="/javascripts/academic-record.js?v=5"></script>
+    <script src="/javascripts/academic-record.js?v=8"></script>
     <script src="/javascripts/html-theme-sync.js"></script>
     <script src="/javascripts/translation-launch-guard.js"></script>
 
@@ -1791,6 +1791,8 @@
         syncTranscriptPlan();
       }
 
+      // Ticked just now: a W or F on the transcript is then an older attempt.
+      const justPassed = new Set();
       function syncTranscriptPlan() {
         try {
           const user =
@@ -1810,14 +1812,28 @@
               const courses = Object.assign({}, record.courses || {});
               let changed = false;
               COURSES_RAW.forEach((course) => {
-                if (!completed.has(course.id) || courses[course.id]) return;
-                courses[course.id] = {
+                const AR = window.ShougAcademicRecord;
+                const code = AR.courseCode(course.id);
+                const old = courses[code];
+                const retaken =
+                  old &&
+                  justPassed.has(course.id) &&
+                  old.letter &&
+                  !AR.passed(old.letter);
+                if (!completed.has(course.id) || (old && !retaken)) return;
+                courses[code] = {
                   letter: "",
                   hours: course.hours,
                   term: window.ShougAcademicRecord.termForDate(),
                   finished: true,
                   needsGrade: true,
                 };
+                if (retaken)
+                  courses[code].attempts = AR.attempts(old).map((a) => ({
+                    letter: a.letter,
+                    hours: a.hours,
+                    term: a.term,
+                  }));
                 changed = true;
               });
               Object.keys(courses).forEach((code) => {
@@ -2223,6 +2239,7 @@
             return;
           }
           completed.add(id);
+          justPassed.add(id);
           save();
           render();
           showToast(`Completed ${course.id}  -  ${course.name}`, "success");

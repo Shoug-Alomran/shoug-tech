@@ -205,8 +205,10 @@
     const count = { passed: 0, current: 0, failed: 0, dropped: 0, left: 0 };
     Object.keys(map).forEach((code) => {
       const course = map[code];
-      const list = (attempts[code] || []).sort((a, b) =>
-        a.term.localeCompare(b.term),
+      const list = (attempts[code] || []).sort(
+        (a, b) =>
+          a.term.localeCompare(b.term) ||
+          AR.passed(a.letter) - AR.passed(b.letter),
       );
       let passed = null;
       let running = null;

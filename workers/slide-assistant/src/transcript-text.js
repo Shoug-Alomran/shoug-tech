@@ -17,6 +17,8 @@ export const POINTS = {
 const GRADES = /^(A\+|A|B\+|B|C\+|C|D\+|D|F|DN|W|NP|NF|E)$/;
 // Grades a transcript prints for courses still running (Arabic ت = not yet recorded).
 // EduGate prints * for courses running this term.
+/** Grades that leave a course to be taken again. */
+export const MISSED = /^(F|DN|W|NF)$/;
 const PENDING = /^(|\*|IP|I|IC|INC|NR|ت|ﺕ|ﺗ|ﺘ|ﺖ|-|—|–)$/;
 
 /** Arabic-Indic and Persian digits become 0-9, with their decimal mark. */
@@ -67,6 +69,9 @@ export function gradeOf(raw) {
     )
   )
     g = "E";
+  // Withdrawn passing or failing, and failed for absence.
+  if (/^(WP|WD)$/.test(g)) g = "W";
+  if (/^(WF|FA|FN)$/.test(g)) g = "F";
   if (GRADES.test(g)) return { grade: g, pending: false };
   if (PENDING.test(g)) return { grade: "", pending: true };
   return null;
@@ -243,6 +248,22 @@ function readRow(line, found, reversed) {
         gap: gradeAt < 0 ? parts.length - i : Math.abs(i - gradeAt),
       });
   });
+  // A retaken row can carry an extra W or F mark beside its grade: the grade
+  // is the one the hours and points agree with.
+  if (table && grade && !grade.pending) {
+    const agreeing = parts
+      .map((p) => gradeOf(p))
+      .find((g) => {
+        const found = g && !g.pending && hoursAndPoints(numbers, g.grade);
+        return found && found.points;
+      });
+    if (agreeing && agreeing.grade !== grade.grade) {
+      grade = agreeing;
+      gradeAt = parts.findIndex(
+        (p) => (gradeOf(p) || {}).grade === grade.grade,
+      );
+    }
+  }
   if (!grade || grade.pending) {
     // No grade found, but hours and points give it away.
     const derived = gradeFromPoints(numbers.map((n) => n.value));
@@ -253,7 +274,10 @@ function readRow(line, found, reversed) {
     if (!table || numbers.length !== 1) return null;
     grade = { grade: "", pending: true };
   }
-  const amounts = hoursAndPoints(numbers, grade.grade);
+  let amounts = hoursAndPoints(numbers, grade.grade);
+  // A W or F can be printed with 0 hours; normalizeTranscript fills them in.
+  if (!amounts && MISSED.test(grade.grade) && numbers.every((n) => !n.value))
+    if (table || numbers.length) amounts = { hours: 0, points: null };
   if (!amounts) return null;
   const words = parts.filter((p, i) => i !== gradeAt && !isNumber(p));
   const title = table
@@ -388,6 +412,12 @@ export function parseTranscriptText(raw) {
       return;
     }
     // The semester name and its year can be printed on separate lines.
+    // Two semesters headed on one line: their rows can't be told apart here.
+    const named = new Set(plain.split("|").map(termCode).filter(Boolean));
+    if (named.size > 1) {
+      term = previous = "";
+      return;
+    }
     const own = termCode(plain);
     const found = own || (previous && termCode(`${previous} ${plain}`));
     if (found) {

@@ -132,16 +132,15 @@
     ".sn .sn-top{display:flex;align-items:center;gap:7px;flex:none;margin:0;padding:0 18px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--sn-muted);font:700 .72rem/1.2 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap;cursor:pointer}",
     ".sn .sn-top:hover,.sn .sn-top[aria-expanded=true]{color:var(--sn-accent)}",
     ".sn .sn-top.active{color:var(--sn-accent);border-bottom-color:var(--sn-accent)}",
-    ".sn .sn-top:focus-visible,.sn .sn-item:focus-visible{outline:2px solid var(--sn-accent);outline-offset:-3px}",
+    ".sn .sn-top:focus-visible,.sn-menu .sn-item:focus-visible{outline:2px solid var(--sn-accent);outline-offset:-3px}",
     ".sn-caret{width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}",
     "[aria-expanded=true]>.sn-caret{margin-top:3px;transform:rotate(225deg)}",
-    // Fixed, because the bars scroll sideways and would clip an absolute menu.
     ".sn-menu{position:fixed;z-index:100000;min-width:210px;padding:6px;background:var(--sn-bg);border:1px solid var(--sn-line);border-radius:4px;box-shadow:0 14px 36px rgba(0,0,0,.28)}",
     ".sn-menu[hidden]{display:none}",
-    ".sn .sn-item{display:flex;align-items:center;min-height:42px;padding:0 14px;border:0;border-inline-start:2px solid transparent;color:var(--sn-text);font:600 .78rem/1.3 'JetBrains Mono',monospace;letter-spacing:.03em;text-transform:none;text-decoration:none;white-space:nowrap}",
-    ".sn .sn-item:hover{color:var(--sn-accent);background:color-mix(in srgb,var(--sn-accent) 10%,transparent)}",
-    ".sn .sn-item[aria-current]{color:var(--sn-accent);border-inline-start-color:var(--sn-accent)}",
-    "html[dir=rtl] .sn .sn-top,html[dir=rtl] .sn .sn-item{font-family:'IBM Plex Sans Arabic',Tajawal,sans-serif;font-size:.85rem;letter-spacing:0}",
+    ".sn-menu .sn-item{display:flex;align-items:center;min-height:42px;padding:0 14px;border:0;border-inline-start:2px solid transparent;color:var(--sn-text);font:600 .78rem/1.3 'JetBrains Mono',monospace;letter-spacing:.03em;text-transform:none;text-decoration:none;white-space:nowrap}",
+    ".sn-menu .sn-item:hover{color:var(--sn-accent);background:color-mix(in srgb,var(--sn-accent) 10%,transparent)}",
+    ".sn-menu .sn-item[aria-current]{color:var(--sn-accent);border-inline-start-color:var(--sn-accent)}",
+    "html[dir=rtl] .sn .sn-top,html[dir=rtl] .sn-menu .sn-item{font-family:'IBM Plex Sans Arabic',Tajawal,sans-serif;font-size:.85rem;letter-spacing:0}",
     "[data-student-nav]{-webkit-mask-image:none!important;mask-image:none!important}",
     // The plan grids: full width across the top, cancelling the body's padding.
     ".sn-bar{display:flex;height:54px;margin:-28px -16px 20px;overflow-x:auto;scrollbar-width:none;background:var(--panel);border-bottom:1px solid var(--border)}",
@@ -207,10 +206,13 @@
         if (link.classList.contains("active")) btn.classList.add("active");
         menu.appendChild(link);
       });
-      btn.addEventListener("click", function () {
+      btn.addEventListener("click", function (e) {
         var opening = menu.hidden;
         closeMenus();
-        if (opening) openMenu(btn, menu);
+        if (!opening) return;
+        openMenu(btn, menu);
+        // Opened from the keyboard: the menu is no longer next in tab order.
+        if (e.detail === 0) menu.querySelector("a").focus();
       });
       wrap.append(btn, menu);
       root.appendChild(wrap);
@@ -220,7 +222,7 @@
 
   /** Text and links that depend on the language, the plan or the account. */
   function refresh() {
-    document.querySelectorAll(".sn *").forEach(function (el) {
+    document.querySelectorAll(".sn *, .sn-menu *").forEach(function (el) {
       if (!el._entry) return;
       el.textContent = text(el._entry);
       if (el.tagName !== "A") return;
@@ -233,7 +235,19 @@
 
   // ── Menus ─────────────────────────────────────────────────────────────────
 
+  // An open menu lives at the end of <body>, not in its bar: the bars scroll
+  // sideways, and iOS Safari can clip a fixed element inside a scrolling one,
+  // leaving a menu that is open but can't be seen or tapped.
+  var VARS = ["bg", "text", "muted", "line", "accent"];
+  var current = null; // { btn, menu, x, y } while a menu is open
+
   function openMenu(btn, menu) {
+    var theme = getComputedStyle(btn.closest(".sn"));
+    VARS.forEach(function (name) {
+      name = "--sn-" + name;
+      menu.style.setProperty(name, theme.getPropertyValue(name));
+    });
+    document.body.appendChild(menu);
     menu.hidden = false;
     btn.setAttribute("aria-expanded", "true");
     // Rects include the large-screen page zoom (site-shell.css); CSS px don't.
@@ -244,41 +258,52 @@
     left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
     menu.style.left = left / zoom + "px";
     menu.style.top = b.bottom / zoom + "px";
+    current = { btn: btn, menu: menu, x: b.left, y: b.top };
   }
 
   function closeMenus() {
-    document
-      .querySelectorAll(".sn [aria-expanded=true]")
-      .forEach(function (btn) {
-        btn.setAttribute("aria-expanded", "false");
-        btn.nextElementSibling.hidden = true;
-      });
+    if (!current) return;
+    var open = current;
+    current = null;
+    open.btn.setAttribute("aria-expanded", "false");
+    open.menu.hidden = true;
+    // Back beside its button, or gone if the bar was removed meanwhile.
+    if (open.btn.isConnected) open.btn.after(open.menu);
+    else open.menu.remove();
   }
 
-  document.addEventListener(
-    "pointerdown",
-    function (e) {
-      if (!e.target.closest || !e.target.closest(".sn-group")) closeMenus();
-    },
-    true,
-  );
-  document.addEventListener("focusin", function (e) {
-    if (!e.target.closest || !e.target.closest(".sn-group")) closeMenus();
-  });
+  // Phones fire resize and scroll events when the address bar slides or the page
+  // settles after a tap, so only close once the button has really moved.
+  function closeIfMoved() {
+    if (!current) return;
+    var b = current.btn.getBoundingClientRect();
+    if (Math.abs(b.left - current.x) > 4 || Math.abs(b.top - current.y) > 4)
+      closeMenus();
+  }
+
+  function outsideMenu(e) {
+    if (!current) return;
+    if (!current.menu.contains(e.target) && !current.btn.contains(e.target))
+      closeMenus();
+  }
+
+  document.addEventListener("pointerdown", outsideMenu, true);
+  document.addEventListener("focusin", outsideMenu);
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    var open = document.querySelector(".sn [aria-expanded=true]");
-    if (!open) return;
+    if (!current) return;
+    var btn = current.btn;
     closeMenus();
-    open.focus();
+    btn.focus();
   });
-  window.addEventListener("resize", closeMenus);
+  window.addEventListener("resize", closeIfMoved);
   // Capture: also hears the bar itself scrolling sideways.
-  document.addEventListener("scroll", closeMenus, true);
+  document.addEventListener("scroll", closeIfMoved, true);
 
   // ── Placing ───────────────────────────────────────────────────────────────
 
   function place() {
+    if (current && !current.btn.isConnected) closeMenus();
     var appNav = document.getElementById("shoug-app-nav");
     if (appNav && !appNav.querySelector(".sn")) {
       appNav.querySelectorAll(".shoug-app-tab").forEach(function (tab) {

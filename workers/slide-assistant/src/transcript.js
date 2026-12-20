@@ -3,6 +3,7 @@
 // saved. Personal identifiers are never extracted or returned.
 
 import {
+  MISSED,
   POINTS,
   foldDigits,
   gradeOf,
@@ -137,7 +138,8 @@ export function normalizeTranscript(parsed) {
     let hours = num(item.hours, 0, 60);
     let points = num(item.points, 0, 60);
     const term = termCode(item.term);
-    if (!code || !grade || hours === null || !term) return void skipped++;
+    if (!code || !grade || !term) return void skipped++;
+    if (hours === null && !MISSED.test(grade.grade)) return void skipped++;
     const title = String(item.title || "")
       .replace(/\s+/g, " ")
       .trim()
@@ -155,11 +157,32 @@ export function normalizeTranscript(parsed) {
         [hours, points] = [points, hours];
       else flag = "check";
     }
-    if (!(hours >= 1 && hours <= 12)) return void skipped++;
-    const row = { code, title, hours, grade: grade.grade, term };
+    const unknownHours = !hours && MISSED.test(grade.grade);
+    if (!unknownHours && !(hours >= 1 && hours <= 12)) return void skipped++;
+    const row = { code, title, hours: hours || 0, grade: grade.grade, term };
     if (/ 00\d[A-Z]?$/.test(code)) row.prep = true;
     if (flag) row.flag = flag;
     (grade.pending ? inProgress : courses).push(row);
+  });
+  const all = [...courses, ...inProgress];
+  // A W or F printed with 0 hours: the retake has them.
+  courses.forEach((row) => {
+    if (row.hours) return;
+    const other = all.find((r) => r.code === row.code && r.hours);
+    row.hours = other ? other.hours : 3;
+    if (!other) row.flag = "check";
+  });
+  // Nobody passes and fails a course in one semester: a heading was missed.
+  courses.forEach((row) => {
+    if (
+      courses.some(
+        (r) =>
+          r.code === row.code &&
+          r.term === row.term &&
+          MISSED.test(r.grade) !== MISSED.test(row.grade),
+      )
+    )
+      row.flag = "term";
   });
   const s =
     parsed.summary && typeof parsed.summary === "object" ? parsed.summary : {};
@@ -283,12 +306,15 @@ export async function extractTranscript(env, file) {
     const extra = ((json && json.courses) || []).filter(
       (item) => item && wanted.has(courseCode(item.code)),
     );
-    const have = new Set(
-      parsed.courses.map((c) => `${courseCode(c.code)}|${termCode(c.term)}`),
-    );
-    const added = extra.filter(
-      (c) => !have.has(`${courseCode(c.code)}|${termCode(c.term)}`),
-    );
+    // A pass and a fail are two attempts, even if one semester was misread.
+    const key = (c) =>
+      [
+        courseCode(c.code),
+        termCode(c.term),
+        MISSED.test((gradeOf(c.grade) || {}).grade || ""),
+      ].join("|");
+    const have = new Set(parsed.courses.map(key));
+    const added = extra.filter((c) => !have.has(key(c)));
     const filled = new Set(added.map((c) => courseCode(c.code)));
     missing = [...wanted].filter((code) => !filled.has(code)).length;
     json = {
