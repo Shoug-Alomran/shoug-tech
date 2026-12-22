@@ -1,5 +1,6 @@
-// Adds lessons to the paid ETHCS303 "Slides" recordings without redeploying the
-// course Worker (whose private page source lives on one machine).
+// Adds lessons to the paid ETHCS303 "Slides" recordings, and serves the course at
+// its Humanities address, without redeploying the course Worker (whose private
+// page source lives on one machine).
 //
 // This Worker holds no access rules. It asks shoug-course-access for an existing
 // paid page using the visitor's own request; only if that Worker returns the real
@@ -7,10 +8,72 @@
 // served by shoug-course-access from the private bucket.
 import { CHAPTERS, GROUPS, LESSONS } from "./lessons.js";
 
-export const COURSE = "/academics/other-courses/ethcs303/";
+export const COURSE = "/academics/humanities/ethcs303/";
 export const SLIDES = COURSE + "video-explanations/slides/";
 const TEMPLATE = SLIDES + "phishing/";
 const SITE = "https://shoug-tech.com";
+
+// Other Courses became Humanities on 2026-12-22. shoug-course-access only learns
+// the new address when it is redeployed from the private source, so until then
+// this Worker asks it for the old address and rewrites the links in the answer.
+// Old addresses redirect here permanently.
+const NOW = "/academics/humanities/ethcs303";
+const OLD = "/academics/other-courses/ethcs303";
+function moveTo(path, from, to) {
+  for (const base of ["", "/ai-context"]) {
+    const p = base + from;
+    if (path === p || path.startsWith(p + "/")) return base + to + path.slice(p.length);
+  }
+  return null;
+}
+export const oldPath = (path) => moveTo(path, NOW, OLD);
+export const newPath = (path) => moveTo(path, OLD, NOW);
+// STAT101 and ECON101 left Other Courses for Math and Business, not Humanities.
+export const modernize = (text) =>
+  text
+    .replace(/\/academics\/other-courses\/(?!stat101|econ101)/g, "/academics/humanities/")
+    .replace(/academics%2Fother-courses%2F(?!stat101|econ101)/gi, "academics%2Fhumanities%2F")
+    .replaceAll("tree-other-courses", "tree-humanities")
+    .replaceAll("OTHER COURSES", "HUMANITIES")
+    .replaceAll("Other Courses", "Humanities")
+    .replace(/مواد أخرى(?! أنهيتها)|مواد ثانية/g, "العلوم الإنسانية");
+const TEXT = /^(text\/|application\/(json|javascript|xml)\b)/i;
+async function adapt(response) {
+  const headers = new Headers(response.headers);
+  const location = headers.get("Location");
+  if (location) headers.set("Location", modernize(location));
+  if (!response.body || !TEXT.test(headers.get("Content-Type") || ""))
+    return new Response(response.body, { status: response.status, headers });
+  for (const name of ["Content-Length", "ETag", "Content-Encoding"]) headers.delete(name);
+  return new Response(modernize(await response.text()), { status: response.status, headers });
+}
+// The course Worker answers an address it does not protect with a JSON 404.
+const unknown = (r) => r.status === 404 && (r.headers.get("Content-Type") || "").includes("json");
+export async function upstream(request, env) {
+  const url = new URL(request.url);
+  const old = oldPath(url.pathname);
+  if (!old) return env.COURSE.fetch(request);
+  const spare = ["GET", "HEAD"].includes(request.method) ? null : request.clone();
+  const first = await env.COURSE.fetch(request);
+  if (!unknown(first)) return adapt(first);
+  url.pathname = old;
+  return adapt(await env.COURSE.fetch(new Request(url, spare || request)));
+}
+// The service worker comes from the course Worker's bundle too. An old copy keeps
+// only the old address out of its offline cache, so the new one is added.
+async function serviceWorker(request, env) {
+  const response = await env.COURSE.fetch(request);
+  if (!response.ok || request.method === "HEAD") return response;
+  let text = await response.text();
+  for (const base of ["", "/ai-context"]) {
+    const old = `url.pathname.startsWith("${base}${OLD}")`;
+    const now = `url.pathname.startsWith("${base}${NOW}")`;
+    if (text.includes(old) && !text.includes(now)) text = text.replace(old, `${old} ||\n    ${now}`);
+  }
+  const headers = new Headers(response.headers);
+  for (const name of ["Content-Length", "ETag", "Content-Encoding"]) headers.delete(name);
+  return new Response(text, { status: response.status, headers });
+}
 
 const esc = (v) =>
   String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -121,16 +184,22 @@ export function lessonPage(html, l) {
 
 export async function handle(request, env) {
   const url = new URL(request.url);
+  const moved = newPath(url.pathname);
+  if (moved)
+    return ["GET", "HEAD"].includes(request.method)
+      ? Response.redirect(url.origin + moved + url.search, 301)
+      : env.COURSE.fetch(request);
+  if (url.pathname === "/sw.js") return serviceWorker(request, env);
   const slug = url.pathname.startsWith(SLIDES) ? url.pathname.slice(SLIDES.length).replace(/(\/index\.html|\/)$/, "") : null;
   const lesson = LESSONS.find((l) => l.slug === slug);
-  if ((slug !== "" && !lesson) || !["GET", "HEAD"].includes(request.method)) return env.COURSE.fetch(request);
+  if ((slug !== "" && !lesson) || !["GET", "HEAD"].includes(request.method)) return upstream(request, env);
   if (lesson && url.pathname !== SLIDES + slug + "/")
     return Response.redirect(url.origin + SLIDES + slug + "/" + url.search, 301);
 
   const source = new URL(lesson ? TEMPLATE : SLIDES, url);
   const headers = new Headers(request.headers);
   for (const name of ["If-None-Match", "If-Modified-Since", "Range"]) headers.delete(name);
-  const response = await env.COURSE.fetch(new Request(source, { headers, redirect: "manual" }));
+  const response = await upstream(new Request(source, { headers, redirect: "manual" }), env);
   const out = new Headers(response.headers);
   for (const name of ["Content-Length", "ETag", "Last-Modified", "Content-Encoding"]) out.delete(name);
   const html = await response.text();

@@ -18,7 +18,7 @@ from validate_video_captions import read_cues, repair_timing, format_cues, audit
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / 'scripts/ethics-new-recordings.json'
 os.environ.setdefault('ETHICS_CONTENT_ROOT', str(ROOT / '.private-courses/ethics'))
-SECTION = Path(os.environ['ETHICS_CONTENT_ROOT']) / 'academics/other-courses/ethcs303/video-explanations'
+SECTION = Path(os.environ['ETHICS_CONTENT_ROOT']) / 'academics/humanities/ethcs303/video-explanations'
 
 
 def run(args):

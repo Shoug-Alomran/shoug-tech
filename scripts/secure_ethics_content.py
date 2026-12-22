@@ -14,7 +14,10 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
 PRIVATE = ROOT / '.private-courses/ethics'
 WORKER = ROOT / 'workers/course-access'
-COURSE = 'academics/other-courses/ethcs303'
+COURSE = 'academics/humanities/ethcs303'
+# Where the course lived before Other Courses became Humanities (2026-12-22).
+# Private copies archived before then still use it; build_worker moves them.
+LEGACY = 'academics/other-courses/ethcs303'
 PROTECTED = [COURSE, 'ai-context/' + COURSE, 'javascripts/past-exam-practice.js']
 PUBLIC_VIDEO = 'https://pub-1ae2691df7364eea93afb4e67996d97c.r2.dev/ethics/'
 
@@ -38,18 +41,27 @@ def archive():
     print(f'Preserved {copied} paid source files in .private-courses/ethics (not published or committed).')
 
 def build_worker():
-    if not (PRIVATE / COURSE / 'index.html').exists():
+    if not any((PRIVATE / base / 'index.html').exists() for base in (COURSE, LEGACY)):
         raise SystemExit('Archive paid source before building private assets.')
     assets = WORKER / 'assets'
     shutil.copytree(PRIVATE, assets, dirs_exist_ok=True)
+    for prefix in ('', 'ai-context/'):
+        old, new = assets / (prefix + LEGACY), assets / (prefix + COURSE)
+        if old.is_dir():
+            shutil.copytree(old, new, dirs_exist_ok=True)
+            shutil.rmtree(old)
+            if not any(old.parent.iterdir()): old.parent.rmdir()
     for path in assets.rglob('*'):
         if path.suffix in {'.html', '.json', '.js', '.vtt'}:
-            text = path.read_text().replace(PUBLIC_VIDEO, '/course-media/ethics/')
+            text = path.read_text().replace(PUBLIC_VIDEO, '/course-media/ethics/').replace('/' + LEGACY, '/' + COURSE)
             if path.suffix == '.html':
                 # No replay of private lessons; no offline copies after sign-out.
                 import re
                 text = re.sub(r'<script\b[^>]*>[^<]*www\.clarity\.ms/tag/[\s\S]*?</script>', '', text, flags=re.I)
                 text = text.replace('</head>', '<script defer src="/course-access/session-sync.js"></script></head>')
+                # The Pages publish step adds the colour theme to every other page.
+                if '/javascripts/site-palette.js' not in text:
+                    text = text.replace('</head>', '<script defer src="/javascripts/site-palette.js"></script></head>', 1)
             path.write_text(text)
     access = assets / 'course-access'
     access.mkdir(exist_ok=True)

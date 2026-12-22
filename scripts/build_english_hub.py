@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-OTHER = DOCS / "Academics" / "other-courses"
+OTHER = DOCS / "Academics" / "humanities"
 HUB = OTHER / "english" / "index.html"
 ENG101 = OTHER / "eng101" / "index.html"
 OTHER_INDEX = OTHER / "index.html"
@@ -104,20 +104,20 @@ HUB_STYLE = """
 MAIN = """
         <main class="english-hub-main">
             <div class="english-hub-shell">
-                <div class="english-kicker">ACADEMICS // OTHER COURSES // ENGLISH</div>
+                <div class="english-kicker">ACADEMICS // HUMANITIES // ENGLISH</div>
                 <h1 class="english-title">English Hub</h1>
                 <p class="english-lead">A shared workspace for academic writing, research writing, grammar, referencing, editing, and reusable English-language learning resources.</p>
 
                 <section class="english-section">
                     <div class="english-section-title">01 // Courses</div>
                     <div class="english-grid">
-                        <a class="english-card" href="/Academics/other-courses/eng101/">
+                        <a class="english-card" href="/Academics/humanities/eng101/">
                             <span class="english-card-code">ENG101</span>
                             <h2>Intensive Writing</h2>
                             <p>Essay structure, classification, argument, process analysis, punctuation, thesis statements, and transitions.</p>
                             <span class="english-card-action">Open course -&gt;</span>
                         </a>
-                        <a class="english-card" href="/Academics/other-courses/eng103/">
+                        <a class="english-card" href="/Academics/humanities/eng103/">
                             <span class="english-card-code">ENG103</span>
                             <h2>Research Writing Techniques</h2>
                             <p>Annotated bibliographies, research questions, methodology, survey design, ethics, results, and exam preparation.</p>
@@ -129,12 +129,12 @@ MAIN = """
                 <section class="english-section">
                     <div class="english-section-title">02 // Shared Learning Resources</div>
                     <div class="english-grid english-resources">
-                        <a class="english-card" href="/Academics/other-courses/eng101/extra-resources/writing-resources/"><span class="english-card-code">Writing Library</span><h3>Essay and Writing Guides</h3><p>Browse the complete writing-resource directory.</p><span class="english-card-action">Browse resources -&gt;</span></a>
-                        <a class="english-card" href="/Academics/other-courses/eng101/extra-resources/grammar-cheat-sheet.pdf" target="_blank" rel="noopener"><span class="english-card-code">PDF</span><h3>Grammar Cheat Sheet</h3><p>A quick reference for grammar rules and common corrections.</p><span class="english-card-action">Open PDF -&gt;</span></a>
-                        <a class="english-card" href="/Academics/other-courses/eng101/extra-resources/apa-referencing-cheat-sheet.pdf" target="_blank" rel="noopener"><span class="english-card-code">PDF</span><h3>APA Referencing</h3><p>A compact guide for academic citation and source use.</p><span class="english-card-action">Open PDF -&gt;</span></a>
-                        <a class="english-card" href="/Academics/other-courses/eng101/extra-resources/self-editing-checklist.pdf" target="_blank" rel="noopener"><span class="english-card-code">PDF</span><h3>Self-Editing Checklist</h3><p>Review structure, clarity, evidence, grammar, and formatting before submission.</p><span class="english-card-action">Open PDF -&gt;</span></a>
-                        <a class="english-card" href="/Academics/other-courses/eng101/slides/thesis-statement-guide/"><span class="english-card-code">Writing Skill</span><h3>Thesis Statements</h3><p>Build focused, arguable thesis statements for academic essays.</p><span class="english-card-action">Open guide -&gt;</span></a>
-                        <a class="english-card" href="/Academics/other-courses/eng103/"><span class="english-card-code">Research Skill</span><h3>Research Writing</h3><p>Move from source collection to methodology, results, and ethical research practice.</p><span class="english-card-action">Open ENG103 -&gt;</span></a>
+                        <a class="english-card" href="/Academics/humanities/eng101/extra-resources/writing-resources/"><span class="english-card-code">Writing Library</span><h3>Essay and Writing Guides</h3><p>Browse the complete writing-resource directory.</p><span class="english-card-action">Browse resources -&gt;</span></a>
+                        <a class="english-card" href="/Academics/humanities/eng101/extra-resources/grammar-cheat-sheet.pdf" target="_blank" rel="noopener"><span class="english-card-code">PDF</span><h3>Grammar Cheat Sheet</h3><p>A quick reference for grammar rules and common corrections.</p><span class="english-card-action">Open PDF -&gt;</span></a>
+                        <a class="english-card" href="/Academics/humanities/eng101/extra-resources/apa-referencing-cheat-sheet.pdf" target="_blank" rel="noopener"><span class="english-card-code">PDF</span><h3>APA Referencing</h3><p>A compact guide for academic citation and source use.</p><span class="english-card-action">Open PDF -&gt;</span></a>
+                        <a class="english-card" href="/Academics/humanities/eng101/extra-resources/self-editing-checklist.pdf" target="_blank" rel="noopener"><span class="english-card-code">PDF</span><h3>Self-Editing Checklist</h3><p>Review structure, clarity, evidence, grammar, and formatting before submission.</p><span class="english-card-action">Open PDF -&gt;</span></a>
+                        <a class="english-card" href="/Academics/humanities/eng101/slides/thesis-statement-guide/"><span class="english-card-code">Writing Skill</span><h3>Thesis Statements</h3><p>Build focused, arguable thesis statements for academic essays.</p><span class="english-card-action">Open guide -&gt;</span></a>
+                        <a class="english-card" href="/Academics/humanities/eng103/"><span class="english-card-code">Research Skill</span><h3>Research Writing</h3><p>Move from source collection to methodology, results, and ethical research practice.</p><span class="english-card-action">Open ENG103 -&gt;</span></a>
                     </div>
                 </section>
             </div>
@@ -180,29 +180,29 @@ def update_other_courses() -> None:
     text = text.replace("<span>4\n                            Courses</span>", "<span>6 Courses</span>")
     text = text.replace("<span>5\n                            Courses</span>", "<span>6 Courses</span>")
     text = text.replace("<span>5 Courses</span>", "<span>6 Courses</span>")
-    hub_row = '''<a class="course-row" href="/Academics/other-courses/english/">
+    hub_row = '''<a class="course-row" href="/Academics/humanities/english/">
                         <div class="course-code">ENGLISH</div>
                         <div class="course-name"><span>English Learning Hub</span></div>
                         <div class="course-status-area"><div class="status-tag status-complete">HUB</div><div class="row-arrow">-&gt;</div></div>
                     </a>'''
-    eng103_row = '''<a class="course-row" href="/Academics/other-courses/eng103/">
+    eng103_row = '''<a class="course-row" href="/Academics/humanities/eng103/">
                         <div class="course-code">ENG103</div>
                         <div class="course-name"><span>Research Writing Techniques</span></div>
                         <div class="course-status-area"><div class="status-tag status-complete">COMPLETE</div><div class="row-arrow">-&gt;</div></div>
                     </a>'''
-    if 'href="/Academics/other-courses/english/"' not in text:
+    if 'href="/Academics/humanities/english/"' not in text:
         text = text.replace('<div class="course-list">', f'<div class="course-list">{hub_row}', 1)
-    if 'class="course-row" href="/Academics/other-courses/eng103/"' not in text:
-        text = text.replace('<a class="course-row" href="/Academics/other-courses/eng101/">', f'{eng103_row}<a class="course-row" href="/Academics/other-courses/eng101/">', 1)
+    if 'class="course-row" href="/Academics/humanities/eng103/"' not in text:
+        text = text.replace('<a class="course-row" href="/Academics/humanities/eng101/">', f'{eng103_row}<a class="course-row" href="/Academics/humanities/eng101/">', 1)
     OTHER_INDEX.write_text(text, encoding="utf-8")
 
 
 def add_hub_to_sidebars() -> None:
-    marker = '<ul id="tree-other-courses" class="tree-children'
-    row = '<li class="tree-item"><a class="tree-file" href="/Academics/other-courses/english/">ENGLISH HUB</a></li>'
+    marker = '<ul id="tree-humanities" class="tree-children'
+    row = '<li class="tree-item"><a class="tree-file" href="/Academics/humanities/english/">ENGLISH HUB</a></li>'
     for path in DOCS.rglob("*.html"):
         text = path.read_text(encoding="utf-8")
-        if marker not in text or 'href="/Academics/other-courses/english/"' in text:
+        if marker not in text or 'href="/Academics/humanities/english/"' in text:
             continue
         start = text.find(marker)
         insert_at = text.find(">", start) + 1

@@ -13,7 +13,7 @@
   var el = T.el,
     t = T.t;
   var root = document.getElementById("ip-root");
-  var COURSE = "/academics/other-courses/ethcs303/";
+  var COURSE = "/academics/humanities/ethcs303/";
   var NOTE = "Access granted by the administrator (no payment).";
   var fb, db;
 

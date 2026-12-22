@@ -57,9 +57,107 @@
       });
   }
 
+  // ------------------------------------------------------ stats tracking --
+  // Reads the two Ethics progress trackers and the instructor course itself,
+  // so the admin home shows whether stats are really being written:
+  //   teachProgress (course == ethics)   /learn/?c=ethics player, learn.js
+  //   courseProgress/ethics/students     older study pages, course-tracking.js
+  var DAY = 86400000;
+  function ago(date) {
+    if (!date) return "never";
+    var ms = Date.now() - date.getTime();
+    if (ms < 3600000) return Math.max(1, Math.round(ms / 60000)) + " min ago";
+    if (ms < DAY) return Math.round(ms / 3600000) + " h ago";
+    return Math.round(ms / DAY) + " days ago";
+  }
+  function latest(list) {
+    var best = null;
+    list.forEach(function (d) {
+      var x = d.lastSeenAt && d.lastSeenAt.toDate ? d.lastSeenAt.toDate() : null;
+      if (x && (!best || x > best)) best = x;
+    });
+    return best;
+  }
+  function views(list) {
+    var sum = 0;
+    list.forEach(function (d) {
+      Object.keys(d.lessons || {}).forEach(function (id) {
+        sum += Number((d.lessons[id] || {}).views) || 0;
+      });
+    });
+    return sum;
+  }
+  function healthRow(state, title, text) {
+    return el("li", { class: "is-" + state }, [
+      el("i", { text: state === "ok" ? "✓" : state === "warn" ? "!" : "✕" }),
+      el("b", { text: title }),
+      el("span", { text: text }),
+    ]);
+  }
+  function trackerRow(title, list) {
+    var last = latest(list);
+    var fresh = last && Date.now() - last.getTime() < 14 * DAY;
+    return healthRow(
+      fresh ? "ok" : "warn",
+      title,
+      list.length + " student" + (list.length === 1 ? "" : "s") + " tracked · " +
+        views(list) + " lesson views · last write " + ago(last) +
+        (fresh ? "" : ". Nothing recorded in the last 14 days."),
+    );
+  }
+  function failRow(title, error) {
+    return healthRow(
+      "bad",
+      title,
+      "Couldn't read it (" + ((error && error.code) || (error && error.message) || "error") +
+        "). If it says permission-denied, the live Firestore rules are missing this collection: paste firebase/firestore.rules in the console.",
+    );
+  }
+  function loadHealth(db) {
+    var host = $("ah-health");
+    var badge = $("ah-lessons");
+    var lessons = db.collection("teachCourses").doc("ethics").collection("lessons").get();
+    var player = db.collection("teachProgress").where("course", "==", "ethics").get();
+    var pages = db.collection("courseProgress").doc("ethics").collection("students").get();
+    var data = function (snap) {
+      return snap.docs.map(function (d) {
+        return d.data();
+      });
+    };
+    var settle = function (p) {
+      return p.then(
+        function (v) { return { ok: true, value: v }; },
+        function (e) { return { ok: false, error: e }; },
+      );
+    };
+    Promise.all([settle(lessons), settle(player), settle(pages)]).then(function (r) {
+      var rows = [];
+      if (!r[0].ok) {
+        rows.push(failRow("Lessons in your instructor course", r[0].error));
+      } else {
+        var all = data(r[0].value);
+        var shown = all.filter(function (l) { return !l.hidden && l.video; }).length;
+        badge.textContent = shown ? shown + " lessons" : "No lessons yet";
+        badge.classList.toggle("has-items", !shown);
+        rows.push(
+          shown
+            ? healthRow("ok", "Lessons in your instructor course", shown + " visible lessons with video, so the player has something to track.")
+            : healthRow("bad", "Lessons in your instructor course", "None yet, so the course player has nothing to track. Open Instructors and click “Import Ethics lessons”."),
+        );
+      }
+      rows.push(r[1].ok ? trackerRow("Course player tracker (instructor portal stats)", data(r[1].value)) : failRow("Course player tracker (instructor portal stats)", r[1].error));
+      rows.push(r[2].ok ? trackerRow("Study pages tracker (Ethics pages panel)", data(r[2].value)) : failRow("Study pages tracker (Ethics pages panel)", r[2].error));
+      host.textContent = "";
+      rows.forEach(function (row) {
+        host.appendChild(row);
+      });
+    });
+  }
+
   // ---------------------------------------------------------------- home --
   function loadHome(fb) {
     var db = fb.firestore();
+    if ($("ah-health")) loadHealth(db);
     var pending = $("ah-pending");
     db.collection("courseTransfers")
       .where("status", "==", "pending")

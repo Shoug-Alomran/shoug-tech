@@ -6,7 +6,7 @@ import re
 from ethics_course_structure import CHAPTERS, chapter, clean_title, sort_key
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / '.private-courses/ethics/academics/other-courses/ethcs303'
+SOURCE = ROOT / '.private-courses/ethics/academics/humanities/ethcs303'
 GATE = ROOT / 'workers/course-access/src/gate.html'
 GROUPS = {'video-explanations': 'Video explanations', 'slide-breakdowns': 'Slide breakdowns',
           'slides': 'Lecture slides', 'extra-resources': 'Mindmaps & study resources', 'exams': 'Exams & practice'}

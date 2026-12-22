@@ -1,4 +1,4 @@
-const ROOT = "/academics/other-courses/ethcs303";
+const ROOT = "/academics/humanities/ethcs303";
 const COOKIE = "__Host-ethics_session";
 export function protectedPath(path) {
   return (

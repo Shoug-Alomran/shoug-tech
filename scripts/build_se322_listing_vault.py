@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "docs/academics/software-engineering/se322"
 VAULT = BASE / "extra-resources/listing-vault"
 
-STYLE_SOURCE = ROOT / "docs/academics/other-courses/ethcs303/extra-resources/final-exam-listing/final-exam-listing.html"
+STYLE_SOURCE = ROOT / "docs/academics/humanities/ethcs303/extra-resources/final-exam-listing/final-exam-listing.html"
 WRAPPER_SOURCE = BASE / "extra-resources/mindmaps/08-architecture-evaluation/index.html"
 HUB_SOURCE = BASE / "extra-resources/mindmaps/index.html"
 

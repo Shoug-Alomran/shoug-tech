@@ -45,7 +45,7 @@ There are no separate Arabic pages or `/ar/` URLs. Each page carries its Arabic 
 ### Pages that need sign-in (Firebase Auth)
 
 - **Signed in:** `/account/` and its sub-pages (`analytics`, `calendar`, `course`, `transcript`), `/bookmarks/`, `/community/` (and `profile`), `/checkout/ethics/`, `/admin/` (admin UID only).
-- **Paid:** the ETHCS303 lessons. The `course-access` Cloudflare Worker serves them only to buyers with an approved purchase (or the admin). The public `docs/academics/other-courses/ethcs303/` files are gate pages.
+- **Paid:** the ETHCS303 lessons. The `course-access` Cloudflare Worker serves them only to buyers with an approved purchase (or the admin). The public `docs/academics/humanities/ethcs303/` files are gate pages.
 - **Public, with optional sign-in features:** everything else, including all course material, the schedule planner (sign-in only to save a schedule to your calendar), the mock exam and the study pack. On these pages, signing in only adds progress tracking, ratings, bookmarks and sync.
 
 ## Part 2: The feed

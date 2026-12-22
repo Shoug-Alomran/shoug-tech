@@ -12,7 +12,7 @@ def lecture(key, count, lede, ann):
     return type(key, (), {
         'AUTO_SLIDES': True,
         'DECK': {'key': key, 'slug': slug, 'file': file, 'title': title, 'chapter': head,
-                 'pdf': '/academics/other-courses/isc113/slides/%s/' % folder, 'lede': lede},
+                 'pdf': '/academics/humanities/isc113/slides/%s/' % folder, 'lede': lede},
         'ANN': {n: dict(ann.get(n, {}), whole=True) for n in range(1, count + 1)},
     })
 

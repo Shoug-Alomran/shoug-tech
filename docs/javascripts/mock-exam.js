@@ -504,7 +504,7 @@
     );
     signIn.href =
       "/course-access/?next=" +
-      encodeURIComponent("/academics/other-courses/" + course + "/exams/");
+      encodeURIComponent("/academics/humanities/" + course + "/exams/");
     note.appendChild(signIn);
     note.appendChild(document.createTextNode(" · "));
     var buy = el("a", "", "Get access");

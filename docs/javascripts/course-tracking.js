@@ -20,7 +20,7 @@
   window.__shougCourseTracking = true;
 
   var COURSE = "ethics";
-  var BASE = "/academics/other-courses/ethcs303";
+  var BASE = "/academics/humanities/ethcs303";
   var path = location.pathname;
   if (path.indexOf(BASE) !== 0) return;
 

@@ -28,7 +28,7 @@ BASE = ROOT / "docs/academics/cybersecurity/cys401"
 MAPS = BASE / "extra-resources/mindmaps"
 WRAPPER_TEMPLATE = BASE / "exams/01-chapter-1-quiz/index.html"
 # The interactive map engine every course's mindmaps are rendered from.
-TEMPLATE = (ROOT / "docs/academics/other-courses/ethcs303/extra-resources/mindmap"
+TEMPLATE = (ROOT / "docs/academics/humanities/ethcs303/extra-resources/mindmap"
             / "01-moral-systems-ethical-concepts-and-theories"
             / "moral-systems-ethical-concepts-and-theories.html")
 SITE = "https://shoug-tech.com"

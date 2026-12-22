@@ -8,14 +8,14 @@
     if (!sectionList) return;
 
     var courseMatch = window.location.pathname.match(
-      /^\/academics\/(?:other-courses|math)\/([^/]+)\//i,
+      /^\/academics\/(?:humanities|math)\/([^/]+)\//i,
     );
     if (!courseMatch) return;
     var isMathCourse =
       window.location.pathname.indexOf("/academics/math/") === 0;
     var base =
       "/academics/" +
-      (isMathCourse ? "math" : "other-courses") +
+      (isMathCourse ? "math" : "humanities") +
       "/" +
       courseMatch[1].toLowerCase() +
       "/";
@@ -52,7 +52,7 @@
       if (nestedByRoute[route]) sectionList.appendChild(nestedByRoute[route]);
     });
 
-    if (base === "/academics/other-courses/math221/") {
+    if (base === "/academics/humanities/math221/") {
       nestedLists.forEach(function (list) {
         var items = Array.from(list.children).filter(function (node) {
           return node.matches("li.tree-viewer");
@@ -82,7 +82,7 @@
       });
     }
 
-    if (base !== "/academics/other-courses/com201/") return;
+    if (base !== "/academics/humanities/com201/") return;
     var studyList = nestedByRoute[base + "extra-resources/"];
     if (!studyList) return;
 

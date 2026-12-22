@@ -106,7 +106,7 @@ self.addEventListener("fetch", (event) => {
 
   // Never serve paid lessons or transfer information from an offline cache.
   if (
-    url.pathname.startsWith("/academics/other-courses/ethcs303") ||
+    url.pathname.startsWith("/academics/humanities/ethcs303") ||
     url.pathname.startsWith("/course-access") ||
     url.pathname.startsWith("/course-media/") ||
     url.pathname.startsWith("/checkout/") ||
@@ -114,7 +114,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/instructor") ||
     url.pathname.startsWith("/learn") ||
     url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/ai-context/academics/other-courses/ethcs303") ||
+    url.pathname.startsWith("/ai-context/academics/humanities/ethcs303") ||
     [
       "/javascripts/course-transfers.js",
       "/styles/course-transfers.css",

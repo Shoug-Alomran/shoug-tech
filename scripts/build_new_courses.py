@@ -34,7 +34,7 @@ IS_LABEL = "INFORMATION SYSTEMS/"
 SECTIONS = {
     "computer-science": ("Computer Science", "علوم الحاسب"),
     "information-system": ("Information Systems", "نظم المعلومات"),
-    "other-courses": ("Other Courses", "مواد أخرى"),
+    "humanities": ("Humanities", "العلوم الإنسانية"),
 }
 
 EXAM_PAGE_COUNTS = {
@@ -324,7 +324,7 @@ COURSES = [
     {
         "code": "ECON101",
         "url": "/academics/business/econ101/",
-        "section": "other-courses",
+        "section": "humanities",
         "name": "Principles of Microeconomics",
         "name_ar": "مبادئ الاقتصاد الجزئي",
         "prereqs": "None",
@@ -527,7 +527,7 @@ def update_sidebar_data():
         at = next(i for i, n in enumerate(data["tree"]) if n.get("id") == "tree-math")
         data["tree"].insert(at, {"type": "group", "id": IS_GROUP, "label": IS_LABEL, "children": [
             {"type": "course", "url": COURSES[1]["url"], "label": "IS321"}]})
-    insert_course(group_of(data, "tree-other-courses"), COURSES[2], "ISC113")
+    insert_course(group_of(data, "tree-humanities"), COURSES[2], "ISC113")
     for c in COURSES:
         add_course_entries(data, c)
     with open(DATA_FILE, "w", encoding="utf-8") as f:
@@ -539,7 +539,7 @@ def update_sidebar_data():
 SLIDE_ANCHORS = {
     "CS311": '  "/academics/computer-science/cs316/": {',
     "IS321": '  "/academics/math/stat101/": {',
-    "ECON101": '  "/academics/other-courses/isc113/": {',
+    "ECON101": '  "/academics/humanities/isc113/": {',
 }
 
 
@@ -795,7 +795,7 @@ IS_LI = (
     '<ul id="%s" class="tree-children">%s</ul>' % (IS_GROUP, IS_LABEL, IS_GROUP, course_li(COURSES[1]))
 )
 CS311_ANCHOR = re.compile(r'<li class="tree-item[^"]*">\s*<a class="tree-file[^"]*"[^>]*href="/academics/computer-science/cs316/"')
-ECON_ANCHOR = re.compile(r'<li class="tree-item[^"]*">\s*<a class="tree-file[^"]*"[^>]*href="/academics/other-courses/isc113/"')
+ECON_ANCHOR = re.compile(r'<li class="tree-item[^"]*">\s*<a class="tree-file[^"]*"[^>]*href="/academics/humanities/isc113/"')
 IS_ANCHOR = re.compile(r'<li class="tree-item[^"]*">\s*<button[^>]*data-tree-toggle="tree-math"')
 
 
@@ -858,8 +858,8 @@ def update_cs_hub():
 
 
 def update_other_hub():
-    path = os.path.join(DOCS, "academics/other-courses/index.html")
-    t = add_hub_row(path, COURSES[2], '<a class="course-row" href="/academics/other-courses/isc113/"')
+    path = os.path.join(DOCS, "academics/humanities/index.html")
+    t = add_hub_row(path, COURSES[2], '<a class="course-row" href="/academics/humanities/isc113/"')
     # The listing shows 7 rows with ECON101; the old 3 and 4 counts were already stale.
     t = t.replace("4 courses.<br />One English hub", "7 courses.<br />One English hub")
     t = re.sub(r'(?:3|4) courses\.<br>One English hub', "7 courses.<br>One English hub", t)
@@ -940,10 +940,10 @@ def update_academics_hub():
         t = t[: match.start()] + card + "\n\n          " + t[match.start() :]
     t = re.sub(r'("computer science":\s*")8 courses\.', r"\g<1>9 courses.", t)
     t = re.sub(r'("computer science":\s*\[\s*"CS Track",\s*")8 Courses"', r'\g<1>9 Courses"', t)
-    t = re.sub(r'("other courses":\s*")\d courses\.', r"\g<1>8 courses.", t)
-    t = re.sub(r'("other courses":\s*\[\s*"General Track",\s*")\d Courses"', r'\g<1>8 Courses"', t)
+    t = re.sub(r'("humanities":\s*")\d courses\.', r"\g<1>8 courses.", t)
+    t = re.sub(r'("humanities":\s*\[\s*"General Track",\s*")\d Courses"', r'\g<1>8 Courses"', t)
     t = re.sub(r'(href="/academics/computer-science/" class="track-card".*?<div class="card-count mono"[^>]*>)\d+', r"\g<1>09", t, count=1, flags=re.S)
-    t = re.sub(r'(href="/academics/other-courses/" class="track-card".*?<div class="card-count mono"[^>]*>)\d+', r"\g<1>08", t, count=1, flags=re.S)
+    t = re.sub(r'(href="/academics/humanities/" class="track-card".*?<div class="card-count mono"[^>]*>)\d+', r"\g<1>08", t, count=1, flags=re.S)
     write(path, t)
 
 
@@ -963,7 +963,7 @@ def update_arabic():
     path = os.path.join(DOCS, "javascripts/arabic-localization.js")
     t = read(path)
     if '"%s"' % IS_LABEL not in t:
-        anchor = '    "OTHER COURSES/": "مواد أخرى/",\n'
+        anchor = '    "HUMANITIES/": "العلوم الإنسانية/",\n'
         if anchor not in t:
             raise SystemExit("arabic-localization.js lost its sidebar table")
         t = t.replace(anchor, '    "%s": "نظم المعلومات/",\n    "Information Systems": "نظم المعلومات",\n' % IS_LABEL + anchor, 1)

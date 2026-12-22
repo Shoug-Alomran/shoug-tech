@@ -26,7 +26,7 @@ COURSE = annotated_slides.Course(
     track='cybersecurity',
     package='cys402_annotated',
     # Decks with annotation content, in course order: Dr. Ali's chapters, then Dr. Mona's.
-    built=['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'mona01'],
+    built=['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'mona01', 'mona02'],
     read_deck=pdftext.read_deck,
     template=('02-chapter-2-security-requirements-engineering', 'chapter-2-security-requirements-engineering'),
     after=('slides/', 'Slides'),

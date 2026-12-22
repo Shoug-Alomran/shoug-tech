@@ -15,7 +15,7 @@
     document
       .querySelector("[data-lesson-base]")
       ?.getAttribute("data-lesson-base") ||
-    "/academics/other-courses/ethcs303/video-explanations/";
+    "/academics/humanities/ethcs303/video-explanations/";
   const path = location.pathname.replace(/index\.html$/, "");
   const ar =
     document.documentElement.lang.startsWith("ar") ||

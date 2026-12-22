@@ -882,7 +882,7 @@ def build_shell(ch, prev_ch, next_ch, template):
     out = re.sub(r'<script\s+type="application/ld\+json"\s*>.*?</script>', '', out, flags=re.S)
     out = re.sub(r'<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*>', '', out, flags=re.S)
     out = out.replace('ethcs303', 'se371').replace('ETHCS303', 'SE371')
-    out = out.replace('/academics/other-courses/se371/', '/academics/software-engineering/se371/')
+    out = out.replace('/academics/humanities/se371/', '/academics/software-engineering/se371/')
 
     # standalone-theme.js inside the iframe reads the parent for its theme. With
     # no stored preference the shell renders its dark chrome but exposes nothing,

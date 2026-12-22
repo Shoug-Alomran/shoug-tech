@@ -17,7 +17,7 @@ credentials may need scope for that bucket before future uploads.
 ## Local source and updates
 
 The original paid source is preserved at `.private-courses/ethics/` (ignored by
-Git). Public `docs/academics/other-courses/ethcs303/` files are access gates; they
+Git). Public `docs/academics/humanities/ethcs303/` files are access gates; they
 are **not** the lesson source. The archived source is also in deployed Worker
 assets. Back up the private source separately before cleaning ignored files.
 
@@ -32,7 +32,7 @@ wrangler deploy --config workers/course-access/wrangler.jsonc
 ```
 
 The first command writes the Mock Exam question bank to the private source
-(`.private-courses/ethics/academics/other-courses/ethcs303/mock-exam-bank.json`),
+(`.private-courses/ethics/academics/humanities/ethcs303/mock-exam-bank.json`),
 so the Worker serves it only to approved buyers, and lists ETHCS303 in the public
 `docs/academics/mock-exam/banks/index.json` (name and question count only). Commit
 that index change after the Worker is deployed, so the course isn't listed before

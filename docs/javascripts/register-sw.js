@@ -66,3 +66,19 @@
       });
   });
 })();
+
+// Load the site's colour theme on pages whose HTML doesn't link it. The paid
+// ETHCS303 pages come from the course-access Worker, not the publish step that
+// adds site-palette.js everywhere else, but they load this file from the main
+// site. site-palette.js ignores a second copy, so pages that have it are fine.
+(function () {
+  if (
+    window.__shougSitePalette ||
+    document.querySelector('script[src*="/javascripts/site-palette.js"]')
+  )
+    return;
+  var s = document.createElement("script");
+  s.src = "/javascripts/site-palette.js";
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();

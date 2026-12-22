@@ -2,7 +2,7 @@
 """Render the ISC213 standalone study pages.
 
 Emits the midterm cheat sheet, nine lesson mindmaps, and six practice exams into
-docs/academics/other-courses/isc213/. Each page is a single self-contained file
+docs/academics/humanities/isc213/. Each page is a single self-contained file
 in the same visual language as the lecture slide-breakdowns, sharing
 docs/styles/isc213.css so the course reads as one design.
 
@@ -21,7 +21,7 @@ import re
 import isc213_content as C
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-COURSE = os.path.join(REPO, 'docs', 'academics', 'other-courses', 'isc213')
+COURSE = os.path.join(REPO, 'docs', 'academics', 'humanities', 'isc213')
 
 SITE = 'https://shoug-tech.com'
 OG_IMAGE = f'{SITE}/assets/og-banner.png'
@@ -177,7 +177,7 @@ MAP_JS = '''
 
 def head_meta(out_rel, page_title, description):
     """Favicons, canonical, social cards, hreflang and analytics for one page."""
-    url = SITE + '/academics/other-courses/isc213/' + WRAPPER.get(out_rel, out_rel.rsplit('/', 1)[0] + '/')
+    url = SITE + '/academics/humanities/isc213/' + WRAPPER.get(out_rel, out_rel.rsplit('/', 1)[0] + '/')
     name = plain(page_title)
     jsonld = json.dumps({
         '@context': 'https://schema.org', '@type': 'WebPage', 'url': url,
@@ -340,7 +340,7 @@ def render_nodes(children, depth=0):
 
 def build_mindmap(n, out_rel):
     """Reuse ETHCS303's interactive canvas, details panel and print layout."""
-    template = os.path.join(REPO, 'docs/academics/other-courses/ethcs303/extra-resources/mindmap/03-utilitarianism/utilitarianism.html')
+    template = os.path.join(REPO, 'docs/academics/humanities/ethcs303/extra-resources/mindmap/03-utilitarianism/utilitarianism.html')
     with open(template, encoding='utf-8') as fh:
         page = fh.read()
     def node(item, key):

@@ -18,12 +18,12 @@
   window.__shougCourseRatings = true;
 
   var TRACKS =
-    "computer-science|software-engineering|cybersecurity|math|information-system|business|other-courses";
+    "computer-science|software-engineering|cybersecurity|math|information-system|business|humanities";
   var COURSE_PATH = new RegExp(
     "^/academics/(?:" + TRACKS + ")/(?:english/)?([a-z]+\\d{3})/$",
   );
   var TRACK_PATH = new RegExp(
-    "^/academics/(?:(?:" + TRACKS + ")|other-courses/english)/$",
+    "^/academics/(?:(?:" + TRACKS + ")|humanities/english)/$",
   );
   var MAX_EXAMS = 10;
   var path = location.pathname.replace(/index\.html$/, "");

@@ -38,7 +38,7 @@ DEPT_NAMES = {
     "software-engineering": "Software Engineering",
     "information-system": "Information Systems",
     "business": "Business",
-    "other-courses": "Other Courses",
+    "humanities": "Humanities",
 }
 WRAPPER_TEMPLATE = SCRIPTS / "annotated_review_wrapper.html"
 PAGE_TEMPLATE = SCRIPTS / "annotated_review_page.html"

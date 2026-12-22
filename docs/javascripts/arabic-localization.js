@@ -22,8 +22,8 @@
     "Information Systems": "نظم المعلومات",
     "BUSINESS/": "إدارة الأعمال/",
     Business: "إدارة الأعمال",
-    "OTHER COURSES/": "مواد أخرى/",
-    "OTHER COURSES": "مواد أخرى",
+    "HUMANITIES/": "العلوم الإنسانية/",
+    "HUMANITIES": "العلوم الإنسانية",
     OVERVIEW: "نظرة عامة",
     "SLIDE BREAKDOWNS": "تفكيك الشرائح",
     SLIDES: "الشرائح",
@@ -69,7 +69,7 @@
     "Computer Science": "علوم الحاسب",
     "Software Engineering": "هندسة البرمجيات",
     Cybersecurity: "الأمن السيبراني",
-    "Other Courses": "مواد أخرى",
+    "Humanities": "العلوم الإنسانية",
     "[ OPEN IN NEW TAB -> ]": "[ فتح في تبويب جديد ← ]",
     "[ VIEW CONTENT -> ]": "[ عرض المحتوى ← ]",
     "[ <- BACK TO INDEX ]": "[ العودة إلى القائمة → ]",
@@ -1019,4 +1019,20 @@
   window.__shougTranslateArabic = translate;
   window.__shougArabicGlossary = { exact: exact, words: words };
   document.documentElement.setAttribute("data-ar-localization-ready", "true");
+})();
+
+// Load the site's colour theme on pages whose HTML doesn't link it. The paid
+// ETHCS303 pages come from the course-access Worker, not the publish step that
+// adds site-palette.js everywhere else, but they load this file from the main
+// site. site-palette.js ignores a second copy, so pages that have it are fine.
+(function () {
+  if (
+    window.__shougSitePalette ||
+    document.querySelector('script[src*="/javascripts/site-palette.js"]')
+  )
+    return;
+  var s = document.createElement("script");
+  s.src = "/javascripts/site-palette.js";
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
 })();

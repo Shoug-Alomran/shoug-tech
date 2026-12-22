@@ -44,8 +44,8 @@ REF_BREAKDOWN = REF / "slide-breakdowns/03-chapter-3-scanning/chapter-3-scanning
 REF_BREAKDOWN_WRAPPER = REF / "slide-breakdowns/03-chapter-3-scanning/index.html"
 REF_MAP_WRAPPER = REF / "extra-resources/mindmaps/03-scanning/index.html"
 REF_QUIZ_WRAPPER = REF / "exams/03-scanning-quiz/index.html"
-QUIZ_TEMPLATE = ROOT / "docs/academics/other-courses/ethcs303/exams/16-business-ethics-quiz/business-ethics.html"
-QUIZ_TEMPLATE_URL = f"{SITE}/academics/other-courses/ethcs303/exams/16-business-ethics-quiz/"
+QUIZ_TEMPLATE = ROOT / "docs/academics/humanities/ethcs303/exams/16-business-ethics-quiz/business-ethics.html"
+QUIZ_TEMPLATE_URL = f"{SITE}/academics/humanities/ethcs303/exams/16-business-ethics-quiz/"
 REF_BREAKDOWN_URL = f"{SITE}/academics/cybersecurity/cys405/slide-breakdowns/03-chapter-3-scanning/chapter-3-scanning.html"
 
 # CYS402 had only "coming soon" placeholders before this builder.

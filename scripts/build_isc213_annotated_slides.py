@@ -12,7 +12,7 @@ from isc213_annotated import pdftext
 COURSE = annotated_slides.Course(
     code='ISC213',
     name='Islamic Financial Transactions',
-    track='other-courses',
+    track='humanities',
     package='isc213_annotated',
     # Decks with annotation content, in course order.
     built=['decks:transactions', 'decks:rights', 'decks:incorporeal', 'decks:insurance', 'decks:securities', 'decks:shares', 'decks:bonds', 'decks:lease', 'decks:murabaha'],

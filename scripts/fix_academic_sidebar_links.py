@@ -20,7 +20,7 @@ def course_base(code: str) -> str:
     elif code.startswith(("phy", "sci", "stat", "math")):
         track = "math"
     else:
-        track = "other-courses"
+        track = "humanities"
     return f"/academics/{track}/{code}/"
 
 
@@ -35,9 +35,9 @@ def normalize(href: str) -> str:
         href = course_base(match.group(1)) + match.group(2)
     href = re.sub(r"^/Academics/", "/academics/", href)
     href = re.sub(r"^/academics/cyber-security/", "/academics/cybersecurity/", href, flags=re.I)
-    href = re.sub(r"^/academics/other/", "/academics/other-courses/", href, flags=re.I)
-    href = re.sub(r"^/academics/other-courses/((?:phy|sci|stat|math)[a-z0-9]*)/", r"/academics/math/\1/", href, flags=re.I)
-    href = re.sub(r"^/academics/(computer-science|software-engineering|cybersecurity|math|other-courses)/([A-Z0-9]+)", lambda m: f"/academics/{m.group(1).lower()}/{m.group(2).lower()}", href)
+    href = re.sub(r"^/academics/other/", "/academics/humanities/", href, flags=re.I)
+    href = re.sub(r"^/academics/humanities/((?:phy|sci|stat|math)[a-z0-9]*)/", r"/academics/math/\1/", href, flags=re.I)
+    href = re.sub(r"^/academics/(computer-science|software-engineering|cybersecurity|math|humanities)/([A-Z0-9]+)", lambda m: f"/academics/{m.group(1).lower()}/{m.group(2).lower()}", href)
     href = href.replace("/study-material/", "/extra-resources/")
     href = href.replace("/quizzes/", "/exams/").replace("/quizez/", "/exams/")
     path_only = href.split("?", 1)[0].split("#", 1)[0]

@@ -12,7 +12,7 @@ from isc113_annotated import pdftext
 COURSE = annotated_slides.Course(
     code='ISC113',
     name='Islamic Economy',
-    track='other-courses',
+    track='humanities',
     package='isc113_annotated',
     # Decks with annotation content, in course order.
     built=['decks:concept', 'decks:systems', 'decks:terms', 'decks:budget', 'decks:revenues', 'decks:dilemma', 'decks:production', 'decks:consumption', 'decks:market', 'decks:pricing', 'decks:money', 'decks:banks'],

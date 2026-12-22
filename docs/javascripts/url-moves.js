@@ -28,77 +28,77 @@ var SHOUG_URL_MOVES = {
   "/academics/cybersecurity/cys402/slides/chapter-7-ai-assisted-secure-development/":
     "/academics/cybersecurity/cys402/slides/alis-slides/chapter-7-ai-assisted-secure-development/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/01-business-ethics/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/12-business-ethics/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/12-business-ethics/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/02-cloud-computing-privacy-and-security/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/07-cloud-computing-privacy-and-security/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/07-cloud-computing-privacy-and-security/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/03-cyber-laws/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/14-cyber-laws/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/14-cyber-laws/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/04-ethical-issues-in-systems-analysis-and-software-engineering/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/05-ethical-issues-in-systems-analysis-and-software-engineering/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/05-ethical-issues-in-systems-analysis-and-software-engineering/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/05-intellectual-property-laws/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/13-intellectual-property-laws/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/13-intellectual-property-laws/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/07-kantianism/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/02-kantianism/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/02-kantianism/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/08-moral-systems-ethical-concepts-and-theories/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/09-network-security-and-privacy/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/06-network-security-and-privacy/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/06-network-security-and-privacy/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/10-privacy-in-cyberspace/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/08-privacy-in-cyberspace/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/08-privacy-in-cyberspace/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/11-social-contract-theory/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/04-social-contract-theory/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/04-social-contract-theory/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/12-social-engineering/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/10-social-engineering/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/10-social-engineering/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/13-social-media-ethical-legal-and-security-issues/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/09-social-media-ethical-legal-and-security-issues/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/09-social-media-ethical-legal-and-security-issues/",
   "/academics/other-courses/ethcs303/extra-resources/mindmap/14-utilitarianism/":
-    "/academics/other-courses/ethcs303/extra-resources/mindmap/03-utilitarianism/",
+    "/academics/humanities/ethcs303/extra-resources/mindmap/03-utilitarianism/",
   "/academics/other-courses/ethcs303/slide-breakdowns/01-business-ethics/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/13-business-ethics/",
+    "/academics/humanities/ethcs303/slide-breakdowns/13-business-ethics/",
   "/academics/other-courses/ethcs303/slide-breakdowns/02-cyber-laws-in-saudi-arabia/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/15-cyber-laws-in-saudi-arabia/",
+    "/academics/humanities/ethcs303/slide-breakdowns/15-cyber-laws-in-saudi-arabia/",
   "/academics/other-courses/ethcs303/slide-breakdowns/03-ethical-issues-in-systems-analysis-and-software-engineering/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/06-ethical-issues-in-systems-analysis-and-software-engineering/",
+    "/academics/humanities/ethcs303/slide-breakdowns/06-ethical-issues-in-systems-analysis-and-software-engineering/",
   "/academics/other-courses/ethcs303/slide-breakdowns/04-kantianism/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/02-kantianism/",
+    "/academics/humanities/ethcs303/slide-breakdowns/02-kantianism/",
   "/academics/other-courses/ethcs303/slide-breakdowns/05-ethical-issues-in-systems-analysis-and-software-engineering/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/06-ethical-issues-in-systems-analysis-and-software-engineering/",
+    "/academics/humanities/ethcs303/slide-breakdowns/06-ethical-issues-in-systems-analysis-and-software-engineering/",
   "/academics/other-courses/ethcs303/slide-breakdowns/05-moral-systems-ethical-concepts-and-theories/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/01-moral-systems-ethical-concepts-and-theories/",
+    "/academics/humanities/ethcs303/slide-breakdowns/01-moral-systems-ethical-concepts-and-theories/",
   "/academics/other-courses/ethcs303/slide-breakdowns/06-network-security-and-privacy-in-the-cloud/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/08-network-security-and-privacy-in-the-cloud/",
+    "/academics/humanities/ethcs303/slide-breakdowns/08-network-security-and-privacy-in-the-cloud/",
   "/academics/other-courses/ethcs303/slide-breakdowns/07-network-security-and-privacy-in-the-cloud/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/08-network-security-and-privacy-in-the-cloud/",
+    "/academics/humanities/ethcs303/slide-breakdowns/08-network-security-and-privacy-in-the-cloud/",
   "/academics/other-courses/ethcs303/slide-breakdowns/08-privacy-issues-in-cyberspace/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/09-privacy-issues-in-cyberspace/",
+    "/academics/humanities/ethcs303/slide-breakdowns/09-privacy-issues-in-cyberspace/",
   "/academics/other-courses/ethcs303/slide-breakdowns/09-social-contract-theory/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/04-social-contract-theory/",
+    "/academics/humanities/ethcs303/slide-breakdowns/04-social-contract-theory/",
   "/academics/other-courses/ethcs303/slide-breakdowns/09-social-media-ethical-legal-and-security-issues/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/10-social-media-ethical-legal-and-security-issues/",
+    "/academics/humanities/ethcs303/slide-breakdowns/10-social-media-ethical-legal-and-security-issues/",
   "/academics/other-courses/ethcs303/slide-breakdowns/10-social-engineering/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/11-social-engineering/",
+    "/academics/humanities/ethcs303/slide-breakdowns/11-social-engineering/",
   "/academics/other-courses/ethcs303/slide-breakdowns/11-business-ethics/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/13-business-ethics/",
+    "/academics/humanities/ethcs303/slide-breakdowns/13-business-ethics/",
   "/academics/other-courses/ethcs303/slide-breakdowns/11-social-media-ethical-legal-and-security-issues/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/10-social-media-ethical-legal-and-security-issues/",
+    "/academics/humanities/ethcs303/slide-breakdowns/10-social-media-ethical-legal-and-security-issues/",
   "/academics/other-courses/ethcs303/slide-breakdowns/12-cyber-laws-in-saudi-arabia/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/15-cyber-laws-in-saudi-arabia/",
+    "/academics/humanities/ethcs303/slide-breakdowns/15-cyber-laws-in-saudi-arabia/",
   "/academics/other-courses/ethcs303/slide-breakdowns/12-utilitarianism/":
-    "/academics/other-courses/ethcs303/slide-breakdowns/03-utilitarianism/",
+    "/academics/humanities/ethcs303/slide-breakdowns/03-utilitarianism/",
   "/academics/other-courses/ethcs303/video-explanations/cyber-laws-in-saudi-arabia/":
-    "/academics/other-courses/ethcs303/video-explanations/slides/cyber-laws-in-saudi-arabia/",
+    "/academics/humanities/ethcs303/video-explanations/slides/cyber-laws-in-saudi-arabia/",
   "/academics/other-courses/ethcs303/video-explanations/impersonation/":
-    "/academics/other-courses/ethcs303/video-explanations/slides/impersonation/",
+    "/academics/humanities/ethcs303/video-explanations/slides/impersonation/",
   "/academics/other-courses/ethcs303/video-explanations/moral-systems-and-ethical-theories/":
-    "/academics/other-courses/ethcs303/video-explanations/slide-breakdowns/moral-systems-and-ethical-theories/",
+    "/academics/humanities/ethcs303/video-explanations/slide-breakdowns/moral-systems-and-ethical-theories/",
   "/academics/other-courses/ethcs303/video-explanations/smishing/":
-    "/academics/other-courses/ethcs303/video-explanations/slides/smishing/",
+    "/academics/humanities/ethcs303/video-explanations/slides/smishing/",
   "/academics/other-courses/ethcs303/video-explanations/social-contract-theory/":
-    "/academics/other-courses/ethcs303/video-explanations/slide-breakdowns/social-contract-theory/",
+    "/academics/humanities/ethcs303/video-explanations/slide-breakdowns/social-contract-theory/",
   "/academics/other-courses/ethcs303/video-explanations/trade-secrets/":
-    "/academics/other-courses/ethcs303/video-explanations/slides/trade-secrets/",
+    "/academics/humanities/ethcs303/video-explanations/slides/trade-secrets/",
   "/academics/other-courses/ethcs303/video-explanations/vishing/":
-    "/academics/other-courses/ethcs303/video-explanations/slides/vishing/",
+    "/academics/humanities/ethcs303/video-explanations/slides/vishing/",
   "/academics/software-engineering/se322/slide-breakdowns/17-chapter-8-architecture-evaluation/":
     "/academics/software-engineering/se322/slide-breakdowns/18-chapter-8-architecture-evaluation/",
   "/academics/software-engineering/se322/slide-breakdowns/18-chapter-9-documentation/":

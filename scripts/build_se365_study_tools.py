@@ -44,9 +44,9 @@ EXAMS = BASE / "exams"
 # Chrome donors. The breakdown shell borrows an ETHCS303 page (same layout family
 # as every other course's breakdown wrapper); the mindmap borrows the Ethics
 # node-canvas map, which is the interaction model Shoug settled on.
-SHELL_SRC = (ROOT / "docs/academics/other-courses/ethcs303/slide-breakdowns"
+SHELL_SRC = (ROOT / "docs/academics/humanities/ethcs303/slide-breakdowns"
              / "02-kantianism/index.html")
-ETHICS_MAP_TEMPLATE = (ROOT / "docs/academics/other-courses/ethcs303/extra-resources/mindmap"
+ETHICS_MAP_TEMPLATE = (ROOT / "docs/academics/humanities/ethcs303/extra-resources/mindmap"
                        / "01-moral-systems-ethical-concepts-and-theories"
                        / "moral-systems-ethical-concepts-and-theories.html")
 

@@ -1310,7 +1310,7 @@
               "computer-science": "Computer Science",
               cybersecurity: "Cybersecurity",
               "software-engineering": "Software Engineering",
-              "other-courses": "Other Courses",
+              "humanities": "Humanities",
             },
             pagesCompleted: "Pages Completed",
             totalPages: "Total Pages",
@@ -1376,7 +1376,7 @@
               "computer-science": "علوم الحاسب",
               cybersecurity: "الأمن السيبراني",
               "software-engineering": "هندسة البرمجيات",
-              "other-courses": "مواد أخرى",
+              "humanities": "العلوم الإنسانية",
             },
             pagesCompleted: "الصفحات المكتملة",
             totalPages: "إجمالي الصفحات",
@@ -1495,8 +1495,8 @@
             color: "#b829ea",
             abbr: "SE",
           },
-          "other-courses": {
-            label: "Other Courses",
+          "humanities": {
+            label: "Humanities",
             color: "#f59e0b",
             abbr: "OTHER",
           },
@@ -1706,7 +1706,7 @@
             "computer-science",
             "software-engineering",
             "cybersecurity",
-            "other-courses",
+            "humanities",
           ];
           var angles = [-90, 0, 90, 180]; // degrees: top, right, bottom, left
 
@@ -2553,7 +2553,9 @@
                 // A completion saved under a page's old URL counts for the page
                 // it was renamed to, and is copied there once (below) so the
                 // page's own Done button shows it too.
-                var movedTo = d.completed && moves[d.url];
+                // Humanities pages lived under other-courses/ until 2026-12-22.
+                var renamed = String(d.url || "").replace(/^\/academics\/other-courses\//, "/academics/humanities/");
+                var movedTo = d.completed && (moves[d.url] || (renamed !== d.url && renamed));
                 if (movedTo && validPageUrls[movedTo]) {
                   migrations.push({
                     url: movedTo,
@@ -2565,11 +2567,12 @@
                   });
                   d.url = movedTo;
                 }
-                // STAT101 lived under other-courses/ until 2026-07-30; count those completions too.
+                // Humanities lived under other-courses/ until 2026-12-22, and STAT101 before 2026-07-30; count those completions too.
                 d.url = String(d.url || "")
-                  .replace(/other-courses(\/|%2F)stat101/gi, "math$1stat101")
+                  .replace(/other-courses(\/|%2F)/gi, "humanities$1")
+                  .replace(/humanities(\/|%2F)stat101/gi, "math$1stat101")
                   .replace(
-                    /other-courses(\/|%2F)econ101/gi,
+                    /humanities(\/|%2F)econ101/gi,
                     "business$1econ101",
                   );
                 var dt = null;

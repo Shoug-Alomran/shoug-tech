@@ -18,8 +18,8 @@ import os
 import re
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(REPO, 'docs', 'academics', 'other-courses', 'isc113')
-DST = os.path.join(REPO, 'docs', 'academics', 'other-courses', 'isc213')
+SRC = os.path.join(REPO, 'docs', 'academics', 'humanities', 'isc113')
+DST = os.path.join(REPO, 'docs', 'academics', 'humanities', 'isc213')
 
 COURSE_NAME = 'Islamic Financial Transactions'
 COURSE_NAME_AR = 'المعاملات المالية في الإسلام'
@@ -89,13 +89,13 @@ SECTION_LABEL = {
 }
 
 SUB_NAV = '''<nav class="sub-nav">
-                <a href="/academics/other-courses/isc213/" class="sub-nav-item active"
+                <a href="/academics/humanities/isc213/" class="sub-nav-item active"
                   data-en-text="[ OVERVIEW ]" data-ar-text="[ نظرة عامة ]">[ OVERVIEW ]</a>
-                <a href="/academics/other-courses/isc213/exams/" class="sub-nav-item"
+                <a href="/academics/humanities/isc213/exams/" class="sub-nav-item"
                   data-en-text="[ EXAMS ]" data-ar-text="[ الاختبارات ]">[ EXAMS ]</a>
-                <a href="/academics/other-courses/isc213/slides/" class="sub-nav-item"
+                <a href="/academics/humanities/isc213/slides/" class="sub-nav-item"
                   data-en-text="[ SLIDES ]" data-ar-text="[ الشرائح ]">[ SLIDES ]</a>
-                <a href="/academics/other-courses/isc213/extra-resources/" class="sub-nav-item"
+                <a href="/academics/humanities/isc213/extra-resources/" class="sub-nav-item"
                   data-en-text="[ STUDY MATERIAL ]" data-ar-text="[ المواد الدراسية ]">[ STUDY MATERIAL ]</a>
             </nav>'''
 
@@ -264,7 +264,7 @@ def reorder_nav(html, nav_class, item_class):
     block = html[start:end]
 
     links = re.findall(rf'<a [^>]*class="{item_class}[^"]*"[^>]*>.*?</a>', block, re.S)
-    base = '/academics/other-courses/isc213/'
+    base = '/academics/humanities/isc213/'
 
     def rank(link):
         href = re.search(r'href="([^"]*)"', link).group(1)
@@ -297,7 +297,7 @@ def dir_rows(section):
         if section == 'extra-resources' and slug == '03-mindmap':
             title_html = f'<div class="dir-title">{FOLDER_ICON}<span class="dir-title-text"{attrs}>{title}</span></div>'
         rows.append(
-            f'                <a href="/academics/other-courses/isc213/{section}/{slug}/" class="dir-row">\n'
+            f'                <a href="/academics/humanities/isc213/{section}/{slug}/" class="dir-row">\n'
             f'                    <div class="dir-num">{n:02d}</div>\n'
             f'                    {title_html}\n'
             f'                    <div class="dir-status"><span class="status-tag available">AVAILABLE</span></div>\n'
@@ -341,7 +341,7 @@ def build_section_index(section):
 def nav_strip(section, idx, style):
     """Previous/next strip; `style` picks the ISC113 markup variant used."""
     items = SECTIONS[section]
-    base = f'/academics/other-courses/isc213/{section}/'
+    base = f'/academics/humanities/isc213/{section}/'
     prev_html = '<span class="nav-link prev disabled">&lt;- PREVIOUS</span>'
     next_html = '<span class="nav-link next disabled">NEXT -&gt;</span>'
     if style == 'embed':
@@ -503,8 +503,8 @@ def exam_page_counts_html():
         items = []
         for num, title, slug, count in rows:
             href = (
-                f'/academics/other-courses/isc213/slides/{slug}/'
-                if slug else '/academics/other-courses/isc213/slides/'
+                f'/academics/humanities/isc213/slides/{slug}/'
+                if slug else '/academics/humanities/isc213/slides/'
             )
             items.append(
                 f'<div class="topic-item"><span class="topic-num">{num}</span>'
@@ -512,7 +512,7 @@ def exam_page_counts_html():
                 f'data-ar-text="{title}">{title}</a><span class="topic-meta">{count}</span></div>')
         items.append(
             f'<div class="topic-item exam-total"><span class="topic-num">&Sigma;</span>'
-            f'<a class="topic-name topic-name-link" href="/academics/other-courses/isc213/slides/" '
+            f'<a class="topic-name topic-name-link" href="/academics/humanities/isc213/slides/" '
             f'data-ar-text="المجموع">Total</a><span class="topic-meta">{total}</span></div>')
         groups.append(
             f'<div class="exam-count-group"><div class="exam-count-heading">'
@@ -540,7 +540,7 @@ def build_mindmap_directory():
     # Insert the lesson rows immediately after the directory header.
     page = re.sub(r'(<div class="dir-header">.*?</div>)', lambda m: m.group(1) + '\n' + dir_rows(section), page, count=1, flags=re.S)
     page = page.replace('Extra Resources', 'Lesson Mindmaps').replace('الموارد الإضافية', 'الخرائط الذهنية للمحاضرات')
-    page = page.replace('https://shoug-tech.com/academics/other-courses/isc213/extra-resources/', 'https://shoug-tech.com/academics/other-courses/isc213/extra-resources/03-mindmap/')
+    page = page.replace('https://shoug-tech.com/academics/humanities/isc213/extra-resources/', 'https://shoug-tech.com/academics/humanities/isc213/extra-resources/03-mindmap/')
     write(section + '/index.html', '\n'.join(line.rstrip() for line in page.splitlines()) + '\n')
     for idx, (slug, title, ar) in enumerate(SECTIONS[section]):
         build_embed_wrapper(section, idx, slug, title, ar)
@@ -558,7 +558,7 @@ def build_legacy_redirects():
         'extra-resources/02-cheat-sheet-2/index.html': 'extra-resources/01-cheat-sheet/',
         'extra-resources/02-cheat-sheet-2/cheat-sheet-2.html': 'extra-resources/01-cheat-sheet/',
     }.items():
-        url = '/academics/other-courses/isc213/' + target
+        url = '/academics/humanities/isc213/' + target
         write(old, f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>ISC213 — Resource moved</title><meta http-equiv="refresh" content="0;url={url}"><link rel="canonical" href="https://shoug-tech.com{url}"></head><body><p>This resource has moved. <a href="{url}">Open the updated resource</a>.</p></body></html>')
 
 

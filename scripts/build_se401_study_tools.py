@@ -21,7 +21,7 @@ EXAMS = BASE / "exams"
 # Optional {chapter_no: {"mcq": [...], "short": [...]}} of hand-written questions.
 QUIZ_BANK = None
 REF = ROOT / "docs/academics/software-engineering/se423"
-ETHICS_MAP_TEMPLATE = ROOT / "docs/academics/other-courses/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/moral-systems-ethical-concepts-and-theories.html"
+ETHICS_MAP_TEMPLATE = ROOT / "docs/academics/humanities/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/moral-systems-ethical-concepts-and-theories.html"
 
 CHAPTERS = [
     ("advanced-topics", "Advanced Topics", [

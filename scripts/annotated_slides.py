@@ -832,8 +832,9 @@ def page_slides(deck, mod):
     out = {}
     for s in deck_slides(mod):
         texts = [unmark(t) for t in s['notes']]
-        notes = list(texts)
-        notes += [{'text': unmark(t), 'kind': 'prof'} for t in s['prof']]
+        prof = [{'text': unmark(t), 'kind': 'prof'} for t in s['prof']]
+        # PROF_FIRST: a deck built from the instructor's speaker notes shows them before the study notes.
+        notes = prof + list(texts) if getattr(mod, 'PROF_FIRST', False) else list(texts) + prof
         notes += [{'text': unmark(t), 'kind': k} for k, t in s['tips']]
         for ref in s['seen']:
             if ref['deck'] == deck['key']:
@@ -919,9 +920,11 @@ def build_page(deck, mod, out):
         slide = dict(spec['slides'].get(n, {}))
         slide['exam'] = list(slide.get('exam', ())) + questions
         spec['slides'][n] = slide
-    spec['head_title'] = '%s · %s · Annotated Slides' % (C.code, deck['chapter'])
-    spec['description'] = ('%s %s annotated slides: every original slide with numbered study notes linked to the highlighted '
-                           'words, past-exam links and practice questions.' % (C.code, deck['chapter']))
+    # A deck may name its own <title> and description (CYS405's new decks do); otherwise they come from its chapter.
+    spec['head_title'] = deck.get('head_title') or '%s · %s · Annotated Slides' % (C.code, deck['chapter'])
+    spec['description'] = deck.get('description') or (
+        '%s %s annotated slides: every original slide with numbered study notes linked to the highlighted '
+        'words, past-exam links and practice questions.' % (C.code, deck['chapter']))
     report = annotated_page.build(spec)
     print('  %s: %d slides, %d highlights%s' % (deck['slug'], report['slides'], report['highlights'],
                                                 ', %d marks not found on the slide' % len(report['missing']) if report['missing'] else ''))

@@ -38,9 +38,9 @@ MAPS = STUDY / "mindmap"
 MAPS_URL = f"{STUDY_URL}mindmap/"
 SIDEBAR = ROOT / "scripts/academic-sidebar.json"
 
-TEMPLATE = ROOT / "docs/academics/other-courses/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/moral-systems-ethical-concepts-and-theories.html"
+TEMPLATE = ROOT / "docs/academics/humanities/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/moral-systems-ethical-concepts-and-theories.html"
 TEMPLATE_TITLE = "Moral Systems, Ethical Concepts, and Theories"
-TEMPLATE_URL = f"{SITE}/academics/other-courses/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/moral-systems-ethical-concepts-and-theories.html"
+TEMPLATE_URL = f"{SITE}/academics/humanities/ethcs303/extra-resources/mindmap/01-moral-systems-ethical-concepts-and-theories/moral-systems-ethical-concepts-and-theories.html"
 TEMPLATE_DESC = f"Reset Expand All Collapse All Export Node Title 100% Made by Shoug Alomran · {TEMPLATE_TITLE} Mindmap //."
 WRAPPER_TEMPLATE = STUDY / "04-final-mindmap/index.html"
 

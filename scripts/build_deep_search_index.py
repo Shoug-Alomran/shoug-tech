@@ -55,7 +55,7 @@ CACHE = ROOT / ".search-cache" / "pdf"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # Never indexed. The paid course must not leak through search.
-PAID = "academics/other-courses/ethcs303"
+PAID = "academics/humanities/ethcs303"
 SKIP_TOP = {
     "assets", "javascripts", "styles", "stylesheets", "fonts", "data", "search",
     "admin", "account", "checkout", "course-access", "bookmarks", "ai-context",

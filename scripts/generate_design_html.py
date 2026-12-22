@@ -296,7 +296,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "prereq": "TBD",
     },
     "ETHCS303": {
-        "track": "Other Courses",
+        "track": "Humanities",
         "path": "docs/Academics/other/ethc303/overview.md",
         "url": "/course-ethcs303.html",
         "sections": {
@@ -311,23 +311,23 @@ COURSES: dict[str, dict[str, Any]] = {
         "prereq": "Junior level",
     },
     "PHY205": {
-        "track": "Other Courses",
+        "track": "Humanities",
         "path": "docs/Academics/other/phy205/overview.md",
         "url": "/course-phy205.html",
         "sections": {"Overview": "/Academics/other/phy205/overview/", "Slides": "/Academics/other/phy205/slides/overview/"},
         "status": "available",
     },
     "PHY105": {
-        "track": "Other Courses",
-        "path": "docs/academics/other-courses/phy105/",
-        "url": "/academics/other-courses/phy105/",
+        "track": "Humanities",
+        "path": "docs/academics/humanities/phy105/",
+        "url": "/academics/humanities/phy105/",
         "sections": {
-            "Overview": "/academics/other-courses/phy105/",
-            "Slide Breakdowns": "/academics/other-courses/phy105/slide-breakdowns/",
-            "Syllabus": "/academics/other-courses/phy105/syllabus/",
-            "Slides": "/academics/other-courses/phy105/slides/",
-            "Study Material": "/academics/other-courses/phy105/extra-resources/",
-            "Quizzes": "/academics/other-courses/phy105/exams/",
+            "Overview": "/academics/humanities/phy105/",
+            "Slide Breakdowns": "/academics/humanities/phy105/slide-breakdowns/",
+            "Syllabus": "/academics/humanities/phy105/syllabus/",
+            "Slides": "/academics/humanities/phy105/slides/",
+            "Study Material": "/academics/humanities/phy105/extra-resources/",
+            "Quizzes": "/academics/humanities/phy105/exams/",
         },
         "title_override": "Physics I",
         "credits": "4",
@@ -335,15 +335,15 @@ COURSES: dict[str, dict[str, Any]] = {
         "status": "available",
     },
     "SCI101": {
-        "track": "Other Courses",
-        "path": "docs/academics/other-courses/sci101/",
-        "url": "/academics/other-courses/sci101/",
+        "track": "Humanities",
+        "path": "docs/academics/humanities/sci101/",
+        "url": "/academics/humanities/sci101/",
         "sections": {
-            "Overview": "/academics/other-courses/sci101/",
-            "Syllabus": "/academics/other-courses/sci101/syllabus/",
-            "Slides": "/academics/other-courses/sci101/slides/",
-            "Study Material": "/academics/other-courses/sci101/extra-resources/",
-            "Quizzes": "/academics/other-courses/sci101/exams/",
+            "Overview": "/academics/humanities/sci101/",
+            "Syllabus": "/academics/humanities/sci101/syllabus/",
+            "Slides": "/academics/humanities/sci101/slides/",
+            "Study Material": "/academics/humanities/sci101/extra-resources/",
+            "Quizzes": "/academics/humanities/sci101/exams/",
         },
         "title_override": "Introduction to Physical Science",
         "credits": "3",
@@ -351,15 +351,15 @@ COURSES: dict[str, dict[str, Any]] = {
         "status": "available",
     },
     "STAT101": {
-        "track": "Other Courses",
-        "path": "docs/academics/other-courses/stat101/",
-        "url": "/academics/other-courses/stat101/",
+        "track": "Humanities",
+        "path": "docs/academics/humanities/stat101/",
+        "url": "/academics/humanities/stat101/",
         "sections": {
-            "Overview": "/academics/other-courses/stat101/",
-            "Slide Breakdowns": "/academics/other-courses/stat101/slide-breakdowns/",
-            "Slides": "/academics/other-courses/stat101/slides/",
-            "Study Material": "/academics/other-courses/stat101/extra-resources/",
-            "Quizzes": "/academics/other-courses/stat101/exams/",
+            "Overview": "/academics/humanities/stat101/",
+            "Slide Breakdowns": "/academics/humanities/stat101/slide-breakdowns/",
+            "Slides": "/academics/humanities/stat101/slides/",
+            "Study Material": "/academics/humanities/stat101/extra-resources/",
+            "Quizzes": "/academics/humanities/stat101/exams/",
         },
         "title_override": "Introduction to Probability Theory and Statistics",
         "description": "An introductory course in descriptive statistics, probability, probability distributions, sampling, and estimation, with spreadsheet-based analysis of real-world data.",
@@ -368,15 +368,15 @@ COURSES: dict[str, dict[str, Any]] = {
         "status": "available",
     },
     "MATH221": {
-        "track": "Other Courses",
-        "path": "docs/academics/other-courses/math221/",
-        "url": "/academics/other-courses/math221/",
+        "track": "Humanities",
+        "path": "docs/academics/humanities/math221/",
+        "url": "/academics/humanities/math221/",
         "sections": {
-            "Overview": "/academics/other-courses/math221/",
-            "Slide Breakdowns": "/academics/other-courses/math221/slide-breakdowns/",
-            "Slides": "/academics/other-courses/math221/slides/",
-            "Study Material": "/academics/other-courses/math221/extra-resources/",
-            "Quizzes": "/academics/other-courses/math221/exams/",
+            "Overview": "/academics/humanities/math221/",
+            "Slide Breakdowns": "/academics/humanities/math221/slide-breakdowns/",
+            "Slides": "/academics/humanities/math221/slides/",
+            "Study Material": "/academics/humanities/math221/extra-resources/",
+            "Quizzes": "/academics/humanities/math221/exams/",
         },
         "title_override": "Linear Algebra",
         "description": "A linear algebra course supported by chapter summaries, worked material, matrix methods, pivoting strategies, and matrix inversion resources.",
@@ -385,15 +385,15 @@ COURSES: dict[str, dict[str, Any]] = {
         "status": "available",
     },
     "COM201": {
-        "track": "Other Courses",
-        "path": "docs/academics/other-courses/com201/",
-        "url": "/academics/other-courses/com201/",
+        "track": "Humanities",
+        "path": "docs/academics/humanities/com201/",
+        "url": "/academics/humanities/com201/",
         "sections": {
-            "Overview": "/academics/other-courses/com201/",
-            "Slide Breakdowns": "/academics/other-courses/com201/slide-breakdowns/",
-            "Slides": "/academics/other-courses/com201/slides/",
-            "Study Material": "/academics/other-courses/com201/extra-resources/",
-            "Exams": "/academics/other-courses/com201/exams/",
+            "Overview": "/academics/humanities/com201/",
+            "Slide Breakdowns": "/academics/humanities/com201/slide-breakdowns/",
+            "Slides": "/academics/humanities/com201/slides/",
+            "Study Material": "/academics/humanities/com201/extra-resources/",
+            "Exams": "/academics/humanities/com201/exams/",
         },
         "title_override": "Introduction to Communication Skills",
         "description": "An introduction to communication in interpersonal, organizational, mass, and intercultural contexts, including verbal, nonverbal, technological, and cultural communication.",
@@ -402,42 +402,42 @@ COURSES: dict[str, dict[str, Any]] = {
         "status": "available",
     },
     "ENG101": {
-        "track": "Other Courses",
+        "track": "Humanities",
         "path": "docs/Academics/other/english/ENG101/overview.md",
         "url": "/course-eng101.html",
         "sections": {
-            "Overview": "/Academics/other-courses/eng101/",
-            "Slide Breakdowns": "/Academics/other-courses/eng101/slide-breakdowns/",
-            "Slides": "/Academics/other-courses/eng101/slides/",
-            "Study Material": "/Academics/other-courses/eng101/extra-resources/",
-            "Quizzes": "/Academics/other-courses/eng101/exams/",
+            "Overview": "/Academics/humanities/eng101/",
+            "Slide Breakdowns": "/Academics/humanities/eng101/slide-breakdowns/",
+            "Slides": "/Academics/humanities/eng101/slides/",
+            "Study Material": "/Academics/humanities/eng101/extra-resources/",
+            "Quizzes": "/Academics/humanities/eng101/exams/",
         },
         "title_override": "Intensive Writing",
         "code_override": "ENG101",
         "prereq": "None",
     },
     "ENG103": {
-        "track": "Other Courses",
+        "track": "Humanities",
         "path": "",
-        "url": "/Academics/other-courses/eng103/",
+        "url": "/Academics/humanities/eng103/",
         "sections": {
-            "Overview": "/Academics/other-courses/eng103/",
-            "Study Material": "/Academics/other-courses/eng103/extra-resources/",
-            "Quizzes": "/Academics/other-courses/eng103/exams/",
+            "Overview": "/Academics/humanities/eng103/",
+            "Study Material": "/Academics/humanities/eng103/extra-resources/",
+            "Quizzes": "/Academics/humanities/eng103/exams/",
         },
         "title_override": "Research Writing Techniques",
         "credits": "3",
         "prereq": "ENG101",
     },
     "ISC113": {
-        "track": "Other Courses",
+        "track": "Humanities",
         "path": "",
-        "url": "/Academics/other-courses/isc113/",
+        "url": "/Academics/humanities/isc113/",
         "sections": {
-            "Overview": "/Academics/other-courses/isc113/",
-            "Slide Breakdowns": "/Academics/other-courses/isc113/slide-breakdowns/",
-            "Study Material": "/Academics/other-courses/isc113/extra-resources/",
-            "Quizzes": "/Academics/other-courses/isc113/exams/",
+            "Overview": "/Academics/humanities/isc113/",
+            "Slide Breakdowns": "/Academics/humanities/isc113/slide-breakdowns/",
+            "Study Material": "/Academics/humanities/isc113/extra-resources/",
+            "Quizzes": "/Academics/humanities/isc113/exams/",
         },
         "credits": "2",
         "prereq": "None",
@@ -467,12 +467,12 @@ TRACKS: dict[str, dict[str, Any]] = {
         "courses": ["CYS401", "CYS402", "CYS403", "CYS405", "CYS406"],
         "url": "/track-cybersecurity.html",
     },
-    "other-courses": {
-        "label": "OTHER COURSES",
+    "humanities": {
+        "label": "HUMANITIES",
         "title": "8 courses.<br>One English hub,<br>and shared resources.",
         "meta": ["General Track", "8 Courses + English Hub", "Writing", "Ethics", "Science"],
         "courses": ["ETHCS303", "PHY105", "PHY205", "SCI101", "STAT101", "MATH221", "COM201", "ISC113"],
-        "url": "/track-other-courses.html",
+        "url": "/track-humanities.html",
     },
 }
 
@@ -1869,19 +1869,19 @@ COMMON_SCRIPT = """
                         'computer science': 'COMPUTER SCIENCE',
                         'software engineering': 'SOFTWARE ENGINEERING',
                         cybersecurity: 'CYBERSECURITY',
-                        'other courses': 'OTHER COURSES'
+                        'humanities': 'HUMANITIES'
                     },
                     trackTitles: {
                         'computer science': '7 courses.<br>Structured, documented,<br>and ready to use.',
                         'software engineering': '2 courses.<br>Requirements, design,<br>and engineering practice.',
                         cybersecurity: '1 course.<br>Security foundations,<br>threats, and defense.',
-                        'other courses': '5 courses.<br>One English hub,<br>and shared resources.'
+                        'humanities': '5 courses.<br>One English hub,<br>and shared resources.'
                     },
                     trackMeta: {
                         'computer science': ['CS Track', '7 Courses', 'Programming', 'Networks', 'Databases'],
                         'software engineering': ['SE Track', '2 Courses', 'Process', 'Requirements', 'Design'],
                         cybersecurity: ['Cyber Track', '1 Course', 'Security', 'Risk', 'Defense'],
-                        'other courses': ['General Track', '5 Courses + English Hub', 'Writing', 'Ethics', 'Science']
+                        'humanities': ['General Track', '5 Courses + English Hub', 'Writing', 'Ethics', 'Science']
                     }
                 },
                 ar: {
@@ -1947,19 +1947,19 @@ COMMON_SCRIPT = """
                         'computer science': 'علوم الحاسب',
                         'software engineering': 'هندسة البرمجيات',
                         cybersecurity: 'الأمن السيبراني',
-                        'other courses': 'مواد ثانية'
+                        'humanities': 'العلوم الإنسانية'
                     },
                     trackTitles: {
                         'computer science': '7 مواد.<br>مرتبة، موثقة،<br>وجاهزة للاستخدام.',
                         'software engineering': 'مادتين.<br>المتطلبات، التصميم،<br>وممارسة الهندسة.',
                         cybersecurity: 'مادة وحدة.<br>أساسيات الأمن،<br>والتهديدات، والدفاع.',
-                        'other courses': '5 مواد.<br>مركز لغة إنجليزية واحد،<br>وموارد مشتركة.'
+                        'humanities': '5 مواد.<br>مركز لغة إنجليزية واحد،<br>وموارد مشتركة.'
                     },
                     trackMeta: {
                         'computer science': ['مسار علوم الحاسب', '7 مواد', 'برمجة', 'شبكات', 'قواعد بيانات'],
                         'software engineering': ['مسار هندسة البرمجيات', 'مادتين', 'العمليات', 'المتطلبات', 'التصميم'],
                         cybersecurity: ['مسار الأمن السيبراني', 'مادة وحدة', 'الأمن', 'المخاطر', 'الدفاع'],
-                        'other courses': ['مسار عام', '5 مواد + مركز اللغة الإنجليزية', 'الكتابة', 'الأخلاقيات', 'العلوم']
+                        'humanities': ['مسار عام', '5 مواد + مركز اللغة الإنجليزية', 'الكتابة', 'الأخلاقيات', 'العلوم']
                     }
                 }
             };
@@ -2087,9 +2087,9 @@ def read_template(name: str) -> str:
     if template.exists():
         return template.read_text()
     fallbacks = {
-        "course": ROOT / "docs/academics/other-courses/stat101/index.html",
-        "chapter_index": ROOT / "docs/academics/other-courses/stat101/slides/index.html",
-        "content_viewer": ROOT / "docs/academics/other-courses/phy105/slides/chapter-9-momentum/index.html",
+        "course": ROOT / "docs/academics/humanities/stat101/index.html",
+        "chapter_index": ROOT / "docs/academics/humanities/stat101/slides/index.html",
+        "content_viewer": ROOT / "docs/academics/humanities/phy105/slides/chapter-9-momentum/index.html",
     }
     fallback = fallbacks.get(name)
     if fallback and fallback.exists():
@@ -2434,7 +2434,7 @@ def canonical_course_url(code: str) -> str:
     elif code.startswith(("PHY", "SCI", "STAT", "MATH")):
         track = "math"
     else:
-        track = "other-courses"
+        track = "humanities"
     return f"/academics/{track}/{lower}/"
 
 
@@ -2493,10 +2493,10 @@ def academic_sidebar(active_code: str | None = None, active_section: str | None 
             track_modifier += " cyber-track"
         children: list[str] = []
         child_id = f"tree-{slug}"
-        if slug == "other-courses":
+        if slug == "humanities":
             children.append(
                 '<li class="tree-item"><a class="tree-file" '
-                'href="/academics/other-courses/english/">ENGLISH HUB</a></li>'
+                'href="/academics/humanities/english/">ENGLISH HUB</a></li>'
             )
         for code in track["courses"]:
             config = COURSES[code]
@@ -3648,9 +3648,9 @@ def track_page(slug: str) -> str:
     meta_html += "".join(f'<span>{html.escape(m)}</span><span class="meta-sep">·</span>' for m in meta[2:]).removesuffix('<span class="meta-sep">·</span>')
     text = replace_first(r'<div class="hero-metadata-strip"[^>]*>.*?</div>', f'<div class="hero-metadata-strip">{meta_html}</div>', text)
     rows = []
-    if slug == "other-courses":
+    if slug == "humanities":
         rows.append(
-            '<a class="course-row" href="/academics/other-courses/english/">'
+            '<a class="course-row" href="/academics/humanities/english/">'
             '<div class="course-code">ENGLISH</div>'
             '<div class="course-name"><span data-ar-text="مركز تعلم اللغة الإنجليزية">English Learning Hub</span></div>'
             '<div class="course-status-area"><div class="status-tag status-complete">HUB</div>'

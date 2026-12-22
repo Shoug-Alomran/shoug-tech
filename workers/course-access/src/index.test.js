@@ -62,7 +62,7 @@ function fixture({ state = "approved", identity = true, admin = false } = {}) {
   };
 }
 const root = "https://shoug-tech.com";
-const course = "/academics/other-courses/ethcs303/";
+const course = "/academics/humanities/ethcs303/";
 const withToken = { headers: { Cookie: "__Host-ethics_session=valid-token" } };
 test("signed-out direct lesson, PDF, quiz data and video requests never read paid assets", async () => {
   const f = fixture();

@@ -18,10 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from normalize_page_urls import normalize  # noqa: E402
 
-COURSE = ROOT / "docs/academics/other-courses/ethcs303/extra-resources"
+COURSE = ROOT / "docs/academics/humanities/ethcs303/extra-resources"
 FOLDER = COURSE / "chatgpt-notes"
 CHROME = COURSE / "important-people/index.html"
-BASE = "/academics/other-courses/ethcs303/extra-resources/"
+BASE = "/academics/humanities/ethcs303/extra-resources/"
 
 TITLE = "ChatGPT Notes"
 TITLE_AR = "ملاحظات ChatGPT"
@@ -205,8 +205,8 @@ def gallery_main() -> str:
         '        <div class="content-topbar">',
         '          <div class="breadcrumb">',
         '            <a class="breadcrumb-link" href="/academics/">Academics</a> /',
-        '            <a class="breadcrumb-link" href="/academics/other-courses/">Other Courses</a> /',
-        '            <a class="breadcrumb-link" href="/academics/other-courses/ethcs303/">ETHCS303</a> /',
+        '            <a class="breadcrumb-link" href="/academics/humanities/">Humanities</a> /',
+        '            <a class="breadcrumb-link" href="/academics/humanities/ethcs303/">ETHCS303</a> /',
         f'            <a class="breadcrumb-link" href="{BASE}">Study Material</a>',
         f'            / <span class="current">{TITLE}</span>',
         '          </div>',

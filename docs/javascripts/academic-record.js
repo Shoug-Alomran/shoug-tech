@@ -402,14 +402,14 @@
   // ── Course overview: private "MY GRADE" row in the info panel ────────────
 
   var TRACKS =
-    "computer-science|software-engineering|cybersecurity|math|other-courses";
+    "computer-science|software-engineering|cybersecurity|math|humanities";
   var COURSE_PATH = new RegExp(
     "^/academics/(?:" + TRACKS + ")/(?:english/)?([a-z]+\\d{3})/$",
   );
   var path = location.pathname.replace(/index\.html$/, "");
   var match = path.match(COURSE_PATH);
   var TRACK_PATH = new RegExp(
-    "^/academics/(?:(?:" + TRACKS + ")|other-courses/english)/$",
+    "^/academics/(?:(?:" + TRACKS + ")|humanities/english)/$",
   );
   var trackPage = !match && TRACK_PATH.test(path);
   if (!match && !trackPage) return;

@@ -11,7 +11,7 @@ def handout(key, count, lede, ann):
     return type(key, (), {
         'AUTO_SLIDES': True,
         'DECK': {'key': key, 'slug': slug, 'file': file, 'title': label, 'chapter': 'ENG101',
-                 'pdf': '/academics/other-courses/english/eng101/slides/%s/' % folder, 'lede': lede},
+                 'pdf': '/academics/humanities/english/eng101/slides/%s/' % folder, 'lede': lede},
         'ANN': {n: dict(ann.get(n, {}), whole=True) for n in range(1, count + 1)},
     })
 

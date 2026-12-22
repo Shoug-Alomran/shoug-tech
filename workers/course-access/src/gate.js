@@ -5,7 +5,7 @@
   const check = document.getElementById("access-check");
   let firebase,
     generation = 0;
-  const ROOT = "/academics/other-courses/ethcs303/";
+  const ROOT = "/academics/humanities/ethcs303/";
   const next = new URLSearchParams(location.search).get("next");
   let destination = location.pathname.startsWith("/course-access")
     ? ROOT

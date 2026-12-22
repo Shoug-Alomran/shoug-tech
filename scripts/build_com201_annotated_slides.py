@@ -12,7 +12,7 @@ from com201_annotated import pdftext
 COURSE = annotated_slides.Course(
     code='COM201',
     name='Introduction to Communication Skills',
-    track='other-courses',
+    track='humanities',
     package='com201_annotated',
     # Decks with annotation content, in course order.
     built=['decks:intro', 'decks:perception', 'decks:language', 'decks:nonverbal', 'decks:listening', 'decks:interpersonal', 'decks:inclusive', 'decks:groups'],

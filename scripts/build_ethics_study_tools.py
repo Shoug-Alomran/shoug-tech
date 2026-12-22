@@ -7,7 +7,7 @@ from validate_video_captions import read_cues,seconds
 ROOT=Path(__file__).resolve().parent.parent
 s=importlib.util.spec_from_file_location('pages',ROOT/'scripts/build_ethics_video_pages.py')
 p=importlib.util.module_from_spec(s);s.loader.exec_module(p)
-BASE='/academics/other-courses/ethcs303/'
+BASE='/academics/humanities/ethcs303/'
 # Chapter links point to an actual mention in the transcript, never an invented
 # evenly spaced timestamp. These automatic topic markers can be curated later.
 TOPICS=[

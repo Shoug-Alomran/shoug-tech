@@ -377,6 +377,9 @@
       ]),
       nav,
       el("div", { class: "ip-side-foot" }, [
+        isAdmin
+          ? el("a", { class: "ip-preview-link", href: "/admin/" }, [icon("gear"), el("span", { text: t("لوحة الإدارة", "Admin") })])
+          : null,
         el("a", { class: "ip-preview-link", id: "ip-preview", href: "/learn/?c=" + encodeURIComponent(courseId), target: "_blank", rel: "noopener" }, [
           icon("video"),
           el("span", { text: t("معاينة الكورس", "Preview course") }),
@@ -1029,7 +1032,13 @@
     D.chapters.forEach(function (ch, index) {
       list.appendChild(chapterRow(ch, index));
     });
-    if (!D.chapters.length)
+    if (!D.chapters.length && courseId === "ethics" && isAdmin)
+      // The ETHCS303 recordings are already in storage; the admin page writes them in slide order.
+      list.appendChild(el("div", { class: "ip-empty" }, [
+        el("p", { text: t("دروس الأخلاقيات المسجّلة جاهزة. استوردها مرة وحدة وتظهر هنا بترتيب الشرائح.", "The recorded Ethics lessons are ready. Import them once and they appear here in slide order.") }),
+        el("a", { class: "ip-btn ip-btn-primary", href: "/admin/instructors/" }, [icon("upload"), t("استيراد دروس الأخلاقيات", "Import Ethics lessons")]),
+      ]));
+    else if (!D.chapters.length)
       list.appendChild(el("div", { class: "ip-empty", text: t("ابدأ بإضافة فصل، ثم أضف الدروس وارفع فيديوهاتها.", "Start by adding a chapter, then add lessons and upload their videos.") }));
     host.appendChild(
       panel(

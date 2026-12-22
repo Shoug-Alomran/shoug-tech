@@ -6,7 +6,7 @@
   // Eye button on password fields (sign-in and update-email modals).
   if (!document.querySelector('script[src^="/javascripts/password-toggle.js"]')) {
     var pwToggle = document.createElement("script");
-    pwToggle.src = "/javascripts/password-toggle.js?v=1";
+    pwToggle.src = "/javascripts/password-toggle.js?v=2";
     pwToggle.defer = true;
     (document.head || document.documentElement).appendChild(pwToggle);
   }
@@ -2068,8 +2068,9 @@
           snap.forEach(function (doc) {
             var url = (doc.data().url || "")
               .replace(/^\/+/, "")
-              .replace(/other-courses(\/|%2F)stat101/gi, "math$1stat101")
-              .replace(/other-courses(\/|%2F)econ101/gi, "business$1econ101"); // moved 2026-07-30
+              .replace(/other-courses(\/|%2F)/gi, "humanities$1")
+              .replace(/humanities(\/|%2F)stat101/gi, "math$1stat101")
+              .replace(/humanities(\/|%2F)econ101/gi, "business$1econ101"); // moved 2026-07-30
             var parts = url.split("/").filter(Boolean);
             if (parts.length >= 3)
               seen[parts[0] + "/" + parts[1] + "/" + parts[2]] = true;
@@ -2673,7 +2674,7 @@
           position: "top",
           tag: "Step 4 of 4 | Subject Tracks",
           title: "Six Subject Tracks",
-          body: "Choose Computer Science, Software Engineering, Cybersecurity, Information Systems, Math, Business, or Other Courses to find material for each course.",
+          body: "Choose Computer Science, Software Engineering, Cybersecurity, Information Systems, Math, Business, or Humanities to find material for each course.",
         },
       ];
     } else if (context === "academics-subject") {

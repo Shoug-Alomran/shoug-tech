@@ -410,7 +410,7 @@ TRACKS = {
     "computer-science": "Computer Science",
     "cybersecurity": "Cybersecurity",
     "software-engineering": "Software Engineering",
-    "other-courses": "Other Courses",
+    "humanities": "Humanities",
     "information-system": "Information Systems",
     "business": "Business",
 }

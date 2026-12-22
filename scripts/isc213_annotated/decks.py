@@ -15,7 +15,7 @@ def lecture(key, count, lede, ann, exams):
     return type(key, (), {
         'AUTO_SLIDES': True,
         'DECK': {'key': key, 'slug': slug, 'file': file, 'title': title, 'chapter': head,
-                 'pdf': '/academics/other-courses/isc213/slides/%s/' % folder, 'lede': lede},
+                 'pdf': '/academics/humanities/isc213/slides/%s/' % folder, 'lede': lede},
         'ANN': {n: ann.get(n, {'whole': True}) for n in range(1, count + 1)},
     })
 

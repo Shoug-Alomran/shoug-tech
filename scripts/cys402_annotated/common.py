@@ -19,6 +19,7 @@ DECKS = {
     'd06': ('06-secure-deployment-and-maturity-models', 'secure-deployment-and-maturity-models', _ALI + '6-secure-deployment-and-maturity-models', 'Chapter 6: Secure Deployment and Maturity Models'),
     'd07': ('07-ai-assisted-secure-development', 'ai-assisted-secure-development', _ALI + '7-ai-assisted-secure-development', 'Chapter 7: AI-Assisted Secure Development'),
     'm01': ('08-mona-chapter-1-introduction-to-software-security', 'mona-introduction-to-software-security', 'slides/monas-slides/chapter-1-' + _INTRO, "Mona's Chapter 1: Introduction to Software Security and the Secure SDLC"),
+    'm02': ('09-mona-chapter-2-security-requirements-engineering', 'mona-security-requirements-engineering', 'slides/monas-slides/chapter-2-security-requirements-engineering', "Mona's Chapter 2: Security Requirements Engineering"),
 }
 
 # CYS402 has no real past papers on the site yet, so every question is a prediction.

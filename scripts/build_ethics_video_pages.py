@@ -42,11 +42,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 DOCS = Path(os.environ.get('ETHICS_CONTENT_ROOT', str(REPO / 'docs')))
-SECTION = DOCS / 'academics/other-courses/ethcs303/video-explanations'
-SECTION_URL = '/academics/other-courses/ethcs303/video-explanations/'
+SECTION = DOCS / 'academics/humanities/ethcs303/video-explanations'
+SECTION_URL = '/academics/humanities/ethcs303/video-explanations/'
 SITE = 'https://shoug-tech.com'
 R2 = 'https://shoug-tech.com/course-media'
-BREAKDOWNS = '/academics/other-courses/ethcs303/slide-breakdowns/'
+BREAKDOWNS = '/academics/humanities/ethcs303/slide-breakdowns/'
 
 # Folder -> the title the slide breakdown page itself carries.
 BREAKDOWN_LABELS = {

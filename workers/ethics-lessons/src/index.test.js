@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { handle, SLIDES } from "./index.js";
+import { handle, SLIDES, COURSE } from "./index.js";
 import { LESSONS } from "./lessons.js";
 import { handle as course } from "../../course-access/src/index.js";
 
@@ -74,4 +74,64 @@ test("chapter totals add up the card runtimes", async () => {
   const sum = (p) => Math.ceil(LESSONS.filter((l) => l.slug.startsWith(p)).reduce((a, l) => a + l.seconds, 0) / 60);
   const text = (n) => (n >= 60 ? `${Math.floor(n / 60)} hr ${n % 60} min` : `${n} min`);
   assert.deepEqual(totals, ["2|1 hr 12 min", "8|" + text(sum("network-")), "12|" + text(sum("cloud-")), "4|" + text(sum("social-media-"))]);
+});
+
+// The course Worker that is live today: it only knows the Other Courses address.
+const OLD = "/academics/other-courses/ethcs303/";
+const back = (s) => s.replaceAll(COURSE, OLD);
+const oldEnv = {
+  COURSE: {
+    fetch: async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/sw.js")
+        return new Response('if (\n    url.pathname.startsWith("' + OLD.slice(0, -1) + '") ||\n    url.pathname.startsWith("/ai-context' + OLD.slice(0, -1) + '") ||\n x) {}', { headers: { "Content-Type": "text/javascript" } });
+      if (url.pathname.startsWith(COURSE)) return Response.json({ error: "Not found" }, { status: 404 });
+      if (!url.pathname.startsWith(OLD)) return env.COURSE.fetch(request);
+      url.pathname = url.pathname.replace(OLD, COURSE);
+      const r = await env.COURSE.fetch(new Request(url, request));
+      return new Response(back(await r.text()) + `<a href="${OLD}exams/">x</a><a href="/academics/other-courses/stat101/">s</a> OTHER COURSES/`, { status: r.status, headers: r.headers });
+    },
+  },
+};
+const getOld = (path, who) => handle(new Request("https://shoug-tech.com" + path, { headers: { Accept: "text/html", ...(who && { Cookie: "__Host-ethics_session=" + who }) } }), oldEnv);
+
+test("with today's course Worker, the Humanities address serves the course with Humanities links", async () => {
+  const page = await getOld(SLIDES + "phishing/", "buyer"), body = await page.text();
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("Cache-Control"), /no-store/);
+  assert.ok(body.includes("OLD-PHISHING") && body.includes(`href="${COURSE}exams/"`) && body.includes("HUMANITIES/"));
+  assert.doesNotMatch(body, /other-courses\/ethcs303|OTHER COURSES/);
+  assert.ok(body.includes('href="/academics/other-courses/stat101/"'), "STAT101 moved to Math, not Humanities");
+  const lesson = await (await getOld(SLIDES + LESSONS[0].slug + "/", "buyer")).text();
+  assert.ok(lesson.includes(`src="${LESSONS[0].video}"`) && !lesson.includes(OLD));
+  const list = await (await getOld(SLIDES, "buyer")).text();
+  assert.ok(LESSONS.every((l) => list.includes(`href="${SLIDES}${l.slug}/"`)));
+});
+test("with today's course Worker, visitors without access still only see the gate", async () => {
+  for (const who of [null, "bad", "pending"])
+    for (const path of [COURSE, SLIDES, SLIDES + "phishing/", SLIDES + LESSONS[0].slug + "/"]) {
+      const body = await (await getOld(path, who)).text();
+      assert.match(body, /data-course-locked="true"/);
+      assert.doesNotMatch(body, /course-media|OLD-/);
+    }
+});
+test("old Other Courses addresses redirect to Humanities", async () => {
+  for (const [from, to] of [
+    [OLD + "exams/?q=1", COURSE + "exams/?q=1"],
+    [OLD.slice(0, -1) + "/", COURSE],
+    ["/ai-context" + OLD + "index.md", "/ai-context" + COURSE + "index.md"],
+  ]) {
+    const r = await getOld(from, "buyer");
+    assert.equal(r.status, 301);
+    assert.equal(r.headers.get("Location"), "https://shoug-tech.com" + to);
+  }
+});
+test("the bundled service worker also keeps the Humanities address out of the offline cache", async () => {
+  const body = await (await getOld("/sw.js")).text();
+  for (const base of ["", "/ai-context"]) {
+    assert.ok(body.includes(`startsWith("${base}${OLD.slice(0, -1)}")`));
+    assert.ok(body.includes(`startsWith("${base}${COURSE.slice(0, -1)}")`));
+  }
+  const again = await (await handle(new Request("https://shoug-tech.com/sw.js"), { COURSE: { fetch: async () => new Response(body) } })).text();
+  assert.equal(again, body, "a service worker that already has it is left alone");
 });

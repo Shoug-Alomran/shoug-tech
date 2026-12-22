@@ -52,11 +52,11 @@ const MIN_QUESTIONS = 10;
 // ETHCS303 is paid: its pages in docs/ are access gates. The real exams live in
 // the private source (git-ignored), and its bank is written there too, next to
 // the lessons, so the course-access Worker serves it only to approved buyers at
-// /academics/other-courses/ethcs303/mock-exam-bank.json. It never goes in docs/.
+// /academics/humanities/ethcs303/mock-exam-bank.json. It never goes in docs/.
 // Without the private source (e.g. in CI) the existing index entry is kept.
 const ETHICS_COURSE = "ethcs303";
-const ETHICS_REL = path.join("academics", "other-courses", "ethcs303");
-const ETHICS_BANK_URL = "/academics/other-courses/ethcs303/mock-exam-bank.json";
+const ETHICS_REL = path.join("academics", "humanities", "ethcs303");
+const ETHICS_BANK_URL = "/academics/humanities/ethcs303/mock-exam-bank.json";
 // Chapters and matching rules from scripts/ethics_course_structure.py (CHAPTERS, chapter()).
 const ETHICS_CHAPTERS = [
   "Introduction · Moral Systems & Ethical Concepts",
@@ -1716,7 +1716,7 @@ function buildEthics(previous, update) {
   let built;
   try {
     built = buildCourse({
-      track: "other-courses",
+      track: "humanities",
       course: ETHICS_COURSE,
       exams,
     });
@@ -1735,7 +1735,7 @@ function buildEthics(previous, update) {
   const entry = Object.assign(
     summary(bank, " (private: served by the course-access Worker)"),
     {
-      track: "other-courses",
+      track: "humanities",
       locked: true,
       bank: ETHICS_BANK_URL,
     },

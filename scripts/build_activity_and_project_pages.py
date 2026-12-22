@@ -22,13 +22,13 @@ import re
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(REPO, 'docs')
 
-ENG103 = os.path.join(DOCS, 'academics/other-courses/english/eng103/extra-resources',
+ENG103 = os.path.join(DOCS, 'academics/humanities/english/eng103/extra-resources',
                       'assignment-1-annotated-bibliography')
 LIST_TEMPLATE = os.path.join(ENG103, 'index.html')
 VIEW_TEMPLATE = os.path.join(ENG103, 'group-work-log', 'index.html')
 
 TPL_TITLE = 'ENG103 | Assignment 1: Annotated Bibliography'
-TPL_URL = ('https://shoug-tech.com/academics/other-courses/english/eng103/extra-resources/'
+TPL_URL = ('https://shoug-tech.com/academics/humanities/english/eng103/extra-resources/'
            'assignment-1-annotated-bibliography/')
 TPL_VIEW_TITLE = 'ENG103 // Group Work Log & Deadlines'
 TPL_VIEW_URL = TPL_URL + 'group-work-log/'

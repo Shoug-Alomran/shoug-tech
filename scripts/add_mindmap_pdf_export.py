@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULT_TARGETS = [
-    ROOT / "docs/academics/other-courses/ethcs303/extra-resources/mindmap",
+    ROOT / "docs/academics/humanities/ethcs303/extra-resources/mindmap",
     ROOT / "docs/academics",
 ]
 

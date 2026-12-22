@@ -92,6 +92,16 @@ def build():
     for old, new in legacy.items():
         if as_file(new) in committed and as_file(old) not in committed:
             redirects.setdefault(old, new)
+    # Other Courses became Humanities (2026-12-22). ETHCS303's old address is
+    # redirected by the shoug-ethics-lessons Worker: it never reaches Pages.
+    for name in sorted(committed):
+        if not name.startswith('academics/humanities/') or name.startswith('academics/humanities/ethcs303/'):
+            continue
+        rest = name[len('academics/humanities/'):]
+        if rest == 'index.html' or rest.endswith('/index.html'):
+            rest = rest[:-len('index.html')]
+        if 'academics/other-courses/' + rest not in committed:
+            redirects.setdefault('/academics/other-courses/' + rest, quote('/academics/humanities/' + rest, safe='/'))
     for destination in redirects.values():
         target = DOCS / unquote(destination).lstrip('/')
         if destination.endswith('/'):

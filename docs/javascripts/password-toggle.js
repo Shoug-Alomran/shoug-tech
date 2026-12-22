@@ -32,7 +32,7 @@
       ".pw-toggle-wrap{position:relative;display:block;width:100%}",
       ".pw-toggle-wrap>input{width:100%;box-sizing:border-box;padding-inline-end:40px!important}",
       ".pw-toggle-btn{position:absolute;top:0;bottom:0;inset-inline-end:0;width:38px;display:flex;align-items:center;justify-content:center;",
-      "background:transparent;border:none;padding:0;margin:0;cursor:pointer;color:inherit;opacity:.55;transition:opacity 120ms}",
+      "background:transparent;border:none;padding:0;margin:0;cursor:pointer;color:inherit;opacity:.75;transition:opacity 120ms}",
       ".pw-toggle-btn:hover,.pw-toggle-btn:focus-visible{opacity:1}",
       ".pw-toggle-btn:focus-visible{outline:2px solid currentColor;outline-offset:-4px}",
     ].join("");
@@ -77,9 +77,20 @@
     var syncColor = function () {
       btn.style.color = window.getComputedStyle(input).color;
     };
+    // Fields are often enhanced before their box's styles apply, so read the
+    // colour again once laid out, and whenever the page switches theme.
     syncColor();
+    requestAnimationFrame(syncColor);
+    setTimeout(syncColor, 300);
     wrap.addEventListener("mouseenter", syncColor);
     input.addEventListener("focus", syncColor);
+    input.addEventListener("input", syncColor);
+    if (window.MutationObserver) {
+      var watch = new MutationObserver(syncColor);
+      [document.documentElement, document.body].forEach(function (el) {
+        if (el) watch.observe(el, { attributes: true, attributeFilter: ["class", "data-theme"] });
+      });
+    }
 
     // Keep focus (and the caret) in the field while clicking the eye.
     btn.addEventListener("mousedown", function (e) {

@@ -10,7 +10,7 @@ const ACADEMICS = path.join(DOCS, "academics");
 const OUT = path.join(DOCS, "javascripts", "course-manifest.js");
 
 const ORDER_OVERRIDES = {
-  "other-courses/ethcs303/slides": [
+  "humanities/ethcs303/slides": [
     "moral-systems-ethical-concepts-and-theories",
     "kantianism",
     "utilitarianism",
@@ -121,14 +121,14 @@ function courseInfo(parts) {
   const track = parts[1];
   if (!track) return null;
 
-  if (track === "other-courses" && parts[2] === "english") {
+  if (track === "humanities" && parts[2] === "english") {
     const course = parts[3];
     if (!course) return null;
     return {
       track,
       course,
       section: parts[4] || "",
-      courseUrl: "/academics/other-courses/english/" + course + "/",
+      courseUrl: "/academics/humanities/english/" + course + "/",
       minContentParts: 6,
     };
   }
