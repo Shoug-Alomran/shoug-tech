@@ -48,6 +48,20 @@ service cloud.firestore {
       return !('avatarColor' in d)
         || (d.avatarColor is string && d.avatarColor.matches('#[0-9a-fA-F]{3,8}'));
     }
+    // Community pages show these to other students, so a profile may not hold
+    // any other type: HTML in a "number" would run in every viewer's browser.
+    function textOrUnset(d, key, max) {
+      return d.get(key, null) == null || (d[key] is string && d[key].size() <= max);
+    }
+    function countOrUnset(d, key) {
+      return d.get(key, null) == null || (d[key] is int && d[key] >= 0 && d[key] <= 100000);
+    }
+    function validPublicProfile(d) {
+      return validColor(d)
+        && textOrUnset(d, 'username', 60) && textOrUnset(d, 'displayName', 120)
+        && textOrUnset(d, 'bio', 1000) && textOrUnset(d, 'major', 120) && textOrUnset(d, 'track', 120)
+        && countOrUnset(d, 'totalCompleted') && countOrUnset(d, 'coursesActive');
+    }
     // A comment carries its author's name for display. It must be the author's
     // own profile name, so nobody can post as someone else.
     function validComment() {
@@ -137,8 +151,8 @@ service cloud.firestore {
         || resource.data.get('privateAccount', false) != true
         || exists(/databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid)));
       allow list: if signedIn();
-      allow create: if owns(uid) && profileKeepsPrivateOut() && validColor(request.resource.data);
-      allow update: if owns(uid) && profileKeepsPrivateOut() && validColor(request.resource.data);
+      allow create: if owns(uid) && profileKeepsPrivateOut() && validPublicProfile(request.resource.data);
+      allow update: if owns(uid) && profileKeepsPrivateOut() && validPublicProfile(request.resource.data);
       // data: the academic record. mock and mistakes: Mock exam results and
       // Review mistakes, synced from this browser's copy (study-sync.js), each
       // in its own document so they can't crowd the record's 1 MB limit.
