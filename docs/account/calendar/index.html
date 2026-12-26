@@ -2021,6 +2021,32 @@
         color: var(--text);
       }
 
+      .ex-course {
+        min-width: 0;
+      }
+
+      .ex-course-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .ex-type-tag {
+        display: inline-flex;
+        align-items: center;
+        min-height: 20px;
+        padding: 2px 7px;
+        border: 1px solid hsl(var(--ch) 70% 58% / 0.45);
+        border-radius: 999px;
+        background: hsl(var(--ch) 75% 60% / 0.14);
+        color: hsl(var(--ch) 55% 42%);
+        font:
+          800 0.68rem/1 "JetBrains Mono",
+          monospace;
+        text-transform: uppercase;
+      }
+
       .ex-when {
         justify-self: start;
         padding: 3px 8px;
@@ -6014,6 +6040,12 @@
               </select>
             </div>
           </div>
+          <div class="field" id="exam-number-field" hidden>
+            <label>Number</label
+            ><select id="exam-edit-number">
+              <option value="">No number</option>
+            </select>
+          </div>
           <div class="field">
             <label>Date</label><input id="exam-edit-date" type="hidden" />
             <div class="mini-date" id="exam-date-picker">
@@ -7080,14 +7112,45 @@
           if (t.indexOf("final") > -1) return "final";
           return "midterm";
         }
-        function examTypeLabel(type) {
-          return canonicalExamType(type).replace("-", " ").toUpperCase();
+        function examTypeLabel(type, number) {
+          var canonical = canonicalExamType(type),
+            label = canonical.replace("-", " ").toUpperCase();
+          if (
+            number &&
+            (canonical === "quiz" ||
+              canonical === "bonus-quiz" ||
+              canonical === "midterm")
+          ) {
+            label += " " + number;
+          }
+          return label;
+        }
+        function updateExamNumberField(type, selectedNumber) {
+          var canonical = canonicalExamType(type),
+            field = $("exam-number-field"),
+            select = $("exam-edit-number"),
+            allowNumber = canonical === "quiz" ||
+              canonical === "bonus-quiz" ||
+              canonical === "midterm";
+          field.hidden = !allowNumber;
+          if (!allowNumber) {
+            select.value = "";
+            return;
+          }
+          var max = canonical === "midterm" ? 2 : 12,
+            current = String(selectedNumber || "");
+          select.innerHTML = '<option value="">No number</option>';
+          for (var i = 1; i <= max; i++) {
+            select.add(new Option(String(i), String(i)));
+          }
+          select.value = current;
         }
         function normalizeExam(id, e) {
           var exam = Object.assign({}, e || {});
           exam.id = id;
           exam.course = exam.course || "Exam";
           exam.type = canonicalExamType(exam.type);
+          exam.number = exam.number ? String(exam.number) : "";
           exam.date = exam.date || "";
           return exam;
         }
@@ -7429,7 +7492,7 @@
             .reduce(function (out, e) {
               var existingMajor = isMajorExamType(e.type),
                 existingWindow = examTimeWindow(e),
-                title = e.course + " " + examTypeLabel(e.type);
+                title = e.course + " " + examTypeLabel(e.type, e.number);
               if (
                 candidateWindow &&
                 existingWindow &&
@@ -7714,7 +7777,7 @@
                 start: start,
                 end: Math.max(start + 1, end),
                 typeClass: typeClass,
-                title: e.course + " " + examTypeLabel(e.type),
+                title: e.course + " " + examTypeLabel(e.type, e.number),
               };
             })
             .sort(function (a, b) {
@@ -8222,7 +8285,7 @@
                 examType: examTypeClass(e.type),
                 examId: e.id,
                 course: e.course || "",
-                title: e.course + " " + examTypeLabel(e.type),
+                title: e.course + " " + examTypeLabel(e.type, e.number),
                 meta: examMeta(e),
                 date: e.date,
                 endDate: e.date,
@@ -9034,10 +9097,11 @@
               esc(e.id) +
               '" style="--ch:' +
               courseHue(courseLabel(e.course)) +
-              '"><div class="ex-course"><b>' +
+              '"><div class="ex-course"><div class="ex-course-line"><b>' +
               esc(courseLabel(e.course)) +
-              (canonicalExamType(e.type) === "bonus-quiz" ? " · Bonus" : "") +
-              "</b>" +
+              '</b><span class="ex-type-tag">' +
+              esc(examTypeLabel(e.type, e.number)) +
+              "</span></div>" +
               (m
                 ? '<div class="course-check">Not a registered course' +
                   (m.suggest
@@ -9265,7 +9329,7 @@
                 '<option value="' +
                 esc(e.id) +
                 '">' +
-                esc(e.course + " " + examTypeLabel(e.type) + " · " + e.date) +
+                esc(e.course + " " + examTypeLabel(e.type, e.number) + " · " + e.date) +
                 "</option>"
               );
             })
@@ -9286,7 +9350,7 @@
               " for " +
               exam.course +
               " " +
-              examTypeLabel(exam.type)
+              examTypeLabel(exam.type, exam.number)
             : template.title;
           if (forceTitle || !$("study-title").value.trim())
             $("study-title").value = title;
@@ -12619,6 +12683,7 @@
                 .trim()
                 .toUpperCase() &&
             canonicalExamType(a.type) === canonicalExamType(b.type) &&
+            String(a.number || "") === String(b.number || "") &&
             String(a.date || "") === String(b.date || "") &&
             String(a.start || "") === String(b.start || "") &&
             String(a.end || "") === String(b.end || "") &&
@@ -13915,6 +13980,10 @@
           $("exam-edit-type").value = e
             ? canonicalExamType(e.type)
             : (prefill && prefill.type) || "midterm";
+          updateExamNumberField(
+            $("exam-edit-type").value,
+            e ? e.number : "",
+          );
           var selectedDate = e ? e.date || "" : date || activeDayKey || "";
           examPickerMonth = selectedDate
             ? fromKey(selectedDate)
@@ -13952,6 +14021,9 @@
           }
           var course = $("exam-edit-course").value.trim().toUpperCase(),
             type = canonicalExamType($("exam-edit-type").value),
+            number = $("exam-number-field").hidden
+              ? ""
+              : $("exam-edit-number").value,
             date = $("exam-edit-date").value,
             start = $("exam-edit-start").value,
             end = $("exam-edit-end").value,
@@ -13979,6 +14051,7 @@
             duplicateExam({
               course: course,
               type: type,
+              number: number,
               date: date,
               start: start,
               end: end,
@@ -13995,6 +14068,7 @@
             nextExams = Object.assign({}, examMap);
           current.course = course;
           current.type = type;
+          current.number = number;
           current.date = date;
           current.start = start;
           current.end = end;
@@ -14676,7 +14750,7 @@
           var date = $("study-date").value,
             title =
               $("study-title").value.trim() ||
-              "Study for " + exam.course + " " + examTypeLabel(exam.type);
+              "Study for " + exam.course + " " + examTypeLabel(exam.type, exam.number);
           if (!date) {
             toast("Choose a study date");
             return;
@@ -15325,6 +15399,9 @@
           $(id).addEventListener("input", updateExamConflictWarning);
           $(id).addEventListener("change", updateExamConflictWarning);
         });
+        $("exam-edit-type").addEventListener("change", function () {
+          updateExamNumberField(this.value, "");
+        });
         $("save-exam-btn").addEventListener("click", saveExam);
         $("delete-exam-btn").addEventListener("click", deleteExam);
         $("event-editor-close").addEventListener("click", closeEventEditor);
@@ -15864,7 +15941,7 @@
               return {
                 id: e.id,
                 course: e.course,
-                type: examTypeLabel(e.type),
+                type: examTypeLabel(e.type, e.number),
                 date: e.date,
                 start: e.start || "",
               };
@@ -15896,6 +15973,7 @@
             var candidate = {
               course: course,
               type: canonicalExamType(proposal.examType || "exam"),
+              number: proposal.number ? String(proposal.number) : "",
               date: proposal.date,
               start: proposal.start || "",
               end: proposal.end || "",

@@ -393,9 +393,11 @@
     "Getting to uni": "الذهاب إلى الجامعة",
     "Set a normal day once. Days you leave off are worked out from your classes.":
       "حددي يوما عاديا مرة واحدة. الأيام غير المحددة تحسب من محاضراتك.",
-    "Drive each way": "مدة القيادة لكل اتجاه",
+    "Drive to uni": "مدة القيادة إلى الجامعة",
+    "Drive back": "مدة القيادة للعودة",
     minutes: "دقيقة",
-    "Minutes of driving each way": "دقائق القيادة لكل اتجاه",
+    "Drive to uni in minutes": "مدة القيادة إلى الجامعة بالدقائق",
+    "Drive back from uni in minutes": "مدة القيادة للعودة من الجامعة بالدقائق",
     "Leave home": "مغادرة المنزل",
     "Leave uni": "مغادرة الجامعة",
     "Days you go in": "أيام الذهاب",

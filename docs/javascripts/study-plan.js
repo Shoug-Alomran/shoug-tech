@@ -207,6 +207,7 @@
       revealed: {},
       open: {},
       readyOpen: {},
+      readinessGroupOpen: {},
       fmtEdit: {},
       fmtCustom: {},
     };
@@ -1090,10 +1091,22 @@
       startToday = Math.max(DAY_START, Math.ceil((nowMin + 30) / 15) * 15);
     return startToday > DAY_END - MIN_SESSION ? C.addDays(today, 1) : today;
   }
-  // Minutes of driving each way to campus (plan.commute, 30 if never set).
+  // Older plans used one commute value for both directions.
   function commute() {
     var v = Number(plan().commute);
     return plan().commute === undefined || !isFinite(v) || v < 0 ? 30 : v;
+  }
+  function commuteTo() {
+    var value = plan().commuteTo;
+    if (value === undefined) return commute();
+    var v = Number(value);
+    return isFinite(v) && v >= 0 ? v : commute();
+  }
+  function commuteBack() {
+    var value = plan().commuteBack;
+    if (value === undefined) return commute();
+    var v = Number(value);
+    return isFinite(v) && v >= 0 ? v : commute();
   }
   // When you're on campus: the first in-person class or exam to the end of
   // the last one. Online classes don't count.
@@ -1131,7 +1144,8 @@
   function uniTrip(day) {
     var span = campusSpan(day),
       t = uniTimes(day),
-      drive = commute(),
+      driveTo = commuteTo(),
+      driveBack = commuteBack(),
       leave = t.leave ? C.minutes(t.leave) : null,
       back = t.back ? C.minutes(t.back) : null;
     if (!span) {
@@ -1142,15 +1156,16 @@
       });
       if (!anyClass || leave === null || back === null) return null;
     }
-    if (leave === null || (span && leave + drive > span[0]))
-      leave = span[0] - drive;
+    if (leave === null || (span && leave + driveTo > span[0]))
+      leave = span[0] - driveTo;
     if (back === null || (span && back < span[1])) back = span[1];
     return {
       leave: leave,
-      arrive: leave + drive,
+      arrive: leave + driveTo,
       back: back,
-      home: back + drive,
-      drive: drive,
+      home: back + driveBack,
+      driveTo: driveTo,
+      driveBack: driveBack,
       set: Boolean(t.leave || t.back),
     };
   }
@@ -1929,6 +1944,15 @@
   function esc(v) {
     return C.esc(v);
   }
+  function examTypeLabel(exam) {
+    var label = C.canonicalExamType(exam.type)
+      .replace("-", " ")
+      .toUpperCase();
+    return label + (exam.number ? " " + String(exam.number) : "");
+  }
+  function examTypeTagHtml(exam) {
+    return '<span class="sp-exam-tag">' + esc(examTypeLabel(exam)) + "</span>";
+  }
   function examLabel(e) {
     return (
       C.prettyDate(e.date).replace(/, \d{4}$/, "") +
@@ -2312,9 +2336,11 @@
     var all = plan().uni || {},
       u = uniUsual();
     return (
-      '<div class="sp-uni"><div class="sp-wk-q"><span class="sp-wk-label">Drive each way</span><label class="sp-commute"><input type="number" min="0" max="240" step="5" data-sp-commute value="' +
-      commute() +
-      '" aria-label="Minutes of driving each way" /><span>minutes</span></label></div><div class="sp-uni-usual"><label>Leave home<input type="time" data-sp-uni-usual="leave" value="' +
+      '<div class="sp-uni"><div class="sp-drive-times"><label class="sp-drive-field"><span class="sp-wk-label">Drive to uni</span><span class="sp-commute"><input type="number" min="0" max="240" step="5" data-sp-commute="to" value="' +
+      commuteTo() +
+      '" aria-label="Drive to uni in minutes" /><span>minutes</span></span></label><label class="sp-drive-field"><span class="sp-wk-label">Drive back</span><span class="sp-commute"><input type="number" min="0" max="240" step="5" data-sp-commute="back" value="' +
+      commuteBack() +
+      '" aria-label="Drive back from uni in minutes" /><span>minutes</span></span></label></div><div class="sp-uni-usual"><label>Leave home<input type="time" data-sp-uni-usual="leave" value="' +
       esc(u.leave) +
       '" /></label><label>Leave uni<input type="time" data-sp-uni-usual="back" value="' +
       esc(u.back) +
@@ -2437,7 +2463,7 @@
   // Back to no uni days or times of your own, with an Undo for a slip.
   function resetUni() {
     var p = plan(),
-      fields = ["uni", "commute", "uniHome"],
+      fields = ["uni", "commute", "commuteTo", "commuteBack", "uniHome"],
       saved = {},
       before = planSnapshot(),
       any = false;
@@ -2788,7 +2814,7 @@
                       esc(C.timeLabel(C.toTime(trip.leave))) +
                       " · leave uni " +
                       esc(C.timeLabel(C.toTime(trip.back))) +
-                      (trip.drive
+                      (trip.driveBack
                         ? " · home " + esc(C.timeLabel(C.toTime(trip.home)))
                         : "") +
                       "</div>"
@@ -4090,57 +4116,98 @@
   function formatSkipped(key) {
     return Boolean((plan().formatSkip || {})[key]);
   }
+  function readinessExamHtml(r, n, sid) {
+    var a = analysis(r.course, sid);
+    if (!a)
+      return (
+        '<div class="sp-note">No topic analysis is available for ' +
+        esc(r.course) +
+        "; it cannot be rated here.</div>"
+      );
+    var key = sid + ":" + n,
+      opened = Boolean(ui.readyOpen[key]),
+      prog = courseProgress(r.course, a, r.exam);
+    return (
+      '<section class="sp-course sp-readiness-course' +
+      (opened ? " open" : "") +
+      '"' +
+      hue(r.course) +
+      '><button class="sp-course-head sp-readiness-toggle" type="button" data-sp-readiness="' +
+      key +
+      '" aria-expanded="' +
+      opened +
+      '">' +
+      ring(prog ? prog.ready : 0, undefined, "sm") +
+      '<span class="sp-course-title"><span class="sp-eyebrow">' +
+      esc(examLabel(r.exam)) +
+      "</span><b>" +
+      esc(r.course) +
+      "</b>" +
+      examTypeTagHtml(r.exam) +
+      "<small>" +
+      (prog
+        ? Math.round(prog.ready) + "% topic readiness"
+        : "Readiness not available") +
+      '</small></span><span class="sp-readiness-chevron" aria-hidden="true">' +
+      (opened ? "−" : "+") +
+      "</span></button>" +
+      (opened
+        ? '<div class="sp-readiness-content">' +
+          chaptersHtml(r.course, a, r.exam, true) +
+          "</div>"
+        : "") +
+      "</section>"
+    );
+  }
+  function readinessGroupsHtml(rows, sid) {
+    var groups = [
+      { id: "quiz", label: "Quizzes", rows: [] },
+      { id: "midterm", label: "Midterms", rows: [] },
+      { id: "final", label: "Finals", rows: [] },
+    ];
+    rows.forEach(function (r, index) {
+      var type = C.canonicalExamType(r.exam.type);
+      if (type === "bonus-quiz") type = "quiz";
+      var group = groups.find(function (g) {
+        return g.id === type;
+      });
+      if (group) group.rows.push({ exam: r, index: index });
+    });
+    return groups
+      .filter(function (group) {
+        return group.rows.length > 0;
+      })
+      .map(function (group) {
+        return (
+          '<details class="sp-readiness-group" data-sp-readiness-group="' +
+          group.id +
+          '"' +
+          (ui.readinessGroupOpen[group.id] === false ? "" : " open") +
+          "><summary><b>" +
+          group.label +
+          '</b><span class="sp-readiness-count">' +
+          group.rows.length +
+          '</span></summary><div class="sp-readiness-items">' +
+          group.rows
+            .map(function (entry) {
+              return readinessExamHtml(entry.exam, entry.index, sid);
+            })
+            .join("") +
+          "</div></details>"
+        );
+      })
+      .join("");
+  }
   function readinessBodyHtml(sid, st) {
-    var rows = st.rows,
-      ratings = readinessProgress(sid);
+    var ratings = readinessProgress(sid);
     return (
       '<p class="sp-wiz-lead"></p>' +
       '<div class="sp-note"><b>Estimated minimum: ' +
       hours(recommendedMinutes(sid)) +
       "</b> to cover the analyzed exam scope. Unchanged topics count as New. Previously studied is for material you learned before and need to refresh; it gets less time than New or Shaky, so most of your time goes to what you haven't covered. If you've forgotten a topic, rate it Shaky or New. Solid topics count as 100% ready, and the schedule still reserves a short check. Use this as a planning estimate, not a 40/40 guarantee.</div>" +
-      rows
-        .map(function (r, n) {
-          var a = analysis(r.course, sid);
-          if (!a)
-            return (
-              '<div class="sp-note">No topic analysis is available for ' +
-              esc(r.course) +
-              "; it cannot be rated here.</div>"
-            );
-          var key = sid + ":" + n,
-            opened = Boolean(ui.readyOpen[key]),
-            prog = courseProgress(r.course, a, r.exam);
-          return (
-            '<section class="sp-course sp-readiness-course' +
-            (opened ? " open" : "") +
-            '"' +
-            hue(r.course) +
-            '><button class="sp-course-head sp-readiness-toggle" type="button" data-sp-readiness="' +
-            key +
-            '" aria-expanded="' +
-            opened +
-            '">' +
-            ring(prog ? prog.ready : 0, undefined, "sm") +
-            '<span class="sp-course-title"><span class="sp-eyebrow">' +
-            esc(examLabel(r.exam)) +
-            "</span><b>" +
-            esc(r.course) +
-            "</b><small>" +
-            (prog
-              ? Math.round(prog.ready) + "% topic readiness"
-              : "Readiness not available") +
-            '</small></span><span class="sp-readiness-chevron" aria-hidden="true">' +
-            (opened ? "−" : "+") +
-            "</span></button>" +
-            (opened
-              ? '<div class="sp-readiness-content">' +
-                chaptersHtml(r.course, a, r.exam, true) +
-                "</div>"
-              : "") +
-            "</section>"
-          );
-        })
-        .join("") +
+      '<div class="sp-readiness-groups">' +
+      readinessGroupsHtml(st.rows, sid) +
+      "</div>" +
       '<div class="sp-wiz-foot"><button class="btn muted" type="button" data-sp-step="2">Back</button><span>' +
       ratings.marked +
       " of " +
@@ -4173,7 +4240,9 @@
     return Boolean((plan().setup || {}).week) || hasAnyPlan();
   }
   function weekSummary() {
-    var parts = ["Drive " + commute() + " min each way"],
+    var parts = [
+        "Drive to " + commuteTo() + " min · back " + commuteBack() + " min",
+      ],
       uni = uniSummary(),
       n = blocks().length;
     if (uni) parts.push(uni);
@@ -4182,14 +4251,14 @@
   }
   function weekBodyHtml() {
     return (
-      '<div class="sp-wk"><div class="sp-wk-part sp-study-limits"><h4>Study time limits</h4><p class="sp-muted">Set your maximum study time. Leave the weekly limit empty for no weekly cap.</p><div class="sp-limit-fields"><label>Hours per day<input type="number" min="1" max="10" step="0.5" data-sp-study-daily value="' +
+      '<div class="sp-wk"><div class="sp-wk-stack"><div class="sp-wk-part sp-study-limits"><h4>Study time limits</h4><p class="sp-muted">Set your maximum study time. Leave the weekly limit empty for no weekly cap.</p><div class="sp-limit-fields"><label>Hours per day<input type="number" min="1" max="10" step="0.5" data-sp-study-daily value="' +
       studyLimits().daily +
       '" /></label><label>Hours per week<input type="number" min="0.5" max="70" step="0.5" data-sp-study-weekly value="' +
       (studyLimits().weekly || "") +
-      '" placeholder="No limit" /></label></div></div><div class="sp-wk-part"><div class="sp-wk-head"><h4>Getting to uni</h4><button type="button" class="sp-chip-btn" data-sp-uni-reset>Reset</button></div><p class="sp-muted">Set a normal day once. Days you leave off are worked out from your classes.</p>' +
-      uniTimesHtml() +
-      '</div><div class="sp-wk-part"><h4>Times you can\'t study</h4><p class="sp-muted">Work, gym, family. No study is planned in these.</p>' +
+      '" placeholder="No limit" /></label></div></div><div class="sp-wk-part"><h4>Times you can\'t study</h4><p class="sp-muted">Work, gym, family. No study is planned in these.</p>' +
       blockedHtml() +
+      '</div></div><div class="sp-wk-part"><div class="sp-wk-head"><h4>Getting to uni</h4><button type="button" class="sp-chip-btn" data-sp-uni-reset>Reset</button></div><p class="sp-muted">Set a normal day once. Days you leave off are worked out from your classes.</p>' +
+      uniTimesHtml() +
       '</div></div><div class="sp-wiz-foot"><span></span><button class="btn solid" type="button" data-sp-week-done>Next: exam formats</button></div>'
     );
   }
@@ -4235,7 +4304,9 @@
             hue(r.course) +
             '><span class="sp-fmt-dot"></span><span class="sp-fmt-exam-text"><b>' +
             esc(r.course) +
-            "</b><span>" +
+            "</b>" +
+            examTypeTagHtml(r.exam) +
+            "<span>" +
             esc(formatStatus(r)) +
             "</span></span></button>"
           );
@@ -4243,9 +4314,11 @@
         .join("") +
       '</div><div class="sp-fmt-detail"' +
       hue(sel.course) +
-      '><div class="sp-fmt-detail-head"><div><h4>' +
+      '><div class="sp-fmt-detail-head"><div><div class="sp-fmt-title-row"><h4>' +
       esc(sel.course) +
-      '</h4><p class="sp-muted">' +
+      "</h4>" +
+      examTypeTagHtml(sel.exam) +
+      '</div><p class="sp-muted">' +
       esc(examLabel(sel.exam)) +
       "</p></div>" +
       (sel.format || sel.skipped
@@ -4509,7 +4582,9 @@
             (prog ? ring(prog.ready, undefined, "sm") : ring(0, "–", "sm")) +
             '<span class="sp-plan-exam-text"><b>' +
             esc(r.course) +
-            "</b><span>" +
+            "</b>" +
+            examTypeTagHtml(r.exam) +
+            "<span>" +
             esc(examLabel(r.exam)) +
             '</span></span><span class="sp-days' +
             (d <= 7 ? " soon" : "") +
@@ -5903,6 +5978,9 @@
         if (!ev.target.classList) return;
         if (ev.target.classList.contains("sp-uni-except"))
           ui.uniExceptOpen = ev.target.open;
+        if (ev.target.classList.contains("sp-readiness-group"))
+          ui.readinessGroupOpen[ev.target.dataset.spReadinessGroup] =
+            ev.target.open;
       },
       true,
     );
@@ -5972,11 +6050,14 @@
       var v = Math.round(Number(ev.target.value));
       if (!isFinite(v) || v < 0 || v > 240) {
         C.toast("Enter the drive in minutes, 0 to 240");
-        ev.target.value = commute();
+        ev.target.value =
+          ev.target.dataset.spCommute === "back" ? commuteBack() : commuteTo();
         return;
       }
       updatePlan(function (p) {
-        p.commute = v;
+        p[
+          ev.target.dataset.spCommute === "back" ? "commuteBack" : "commuteTo"
+        ] = v;
       }, true);
       refreshAfterUni("Drive time changed");
     });
