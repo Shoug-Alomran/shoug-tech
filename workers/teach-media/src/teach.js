@@ -29,7 +29,8 @@ const TYPES = {
 };
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const COURSE = /^[a-z0-9-]{2,40}$/;
-const KEY = /^teach\/([a-z0-9-]{2,40})\/([A-Za-z0-9_-]{1,64})\/[A-Za-z0-9_-]{8,64}\.(mp4|webm|mov)$/;
+const KEY =
+  /^teach\/([a-z0-9-]{2,40})\/([A-Za-z0-9_-]{1,64})\/[A-Za-z0-9_-]{8,64}\.(mp4|webm|mov)$/;
 const CACHE_MS = 60 * 1000;
 const cache = new Map();
 
@@ -56,7 +57,8 @@ export function parseKey(key) {
 }
 // A lesson's captions, put in the bucket by the administrator. Playback only:
 // nothing here can upload one.
-const CAPTIONS = /^teach\/([a-z0-9-]{2,40})\/([A-Za-z0-9_-]{1,64})\/captions\.vtt$/;
+const CAPTIONS =
+  /^teach\/([a-z0-9-]{2,40})\/([A-Za-z0-9_-]{1,64})\/captions\.vtt$/;
 export function parseCaptionKey(key) {
   const match = CAPTIONS.exec(String(key || ""));
   return match ? { course: match[1], lessonId: match[2] } : null;
@@ -196,7 +198,9 @@ async function stream(request, env, key) {
   const metadata = await env.VIDEOS.head(key);
   if (!metadata) return json({ error: "Not found" }, 404);
   const rangeHeader = request.headers.get("Range");
-  const range = rangeHeader ? parseRange(rangeHeader, metadata.size) : undefined;
+  const range = rangeHeader
+    ? parseRange(rangeHeader, metadata.size)
+    : undefined;
   if (rangeHeader && !range)
     return new Response(null, {
       status: 416,
@@ -223,7 +227,9 @@ async function stream(request, env, key) {
 }
 
 export function isTeachPath(path) {
-  return path.startsWith("/api/teach/") || path.startsWith("/course-media/teach/");
+  return (
+    path.startsWith("/api/teach/") || path.startsWith("/course-media/teach/")
+  );
 }
 
 export async function handleTeach(request, env, path, fetcher = fetch) {
@@ -236,8 +242,14 @@ export async function handleTeach(request, env, path, fetcher = fetch) {
     const key = path.slice("/course-media/".length);
     const parsed = parseKey(key) || parseCaptionKey(key);
     if (!parsed) return json({ error: "Not found" }, 404);
-    const access = await teachAccess(tokenOf(request), parsed.course, env, fetcher);
-    if (access.status) return json({ error: "Sign in required" }, access.status);
+    const access = await teachAccess(
+      tokenOf(request),
+      parsed.course,
+      env,
+      fetcher,
+    );
+    if (access.status)
+      return json({ error: "Sign in required" }, access.status);
     if (!canWatch(access)) return json({ error: "Enrollment required" }, 403);
     return stream(request, env, key);
   }
@@ -250,7 +262,8 @@ export async function handleTeach(request, env, path, fetcher = fetch) {
     if (request.method === "DELETE")
       return json({ cleared: true }, 200, {
         "Set-Cookie":
-          TEACH_COOKIE + "=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0",
+          TEACH_COOKIE +
+          "=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0",
       });
     if (request.method !== "POST")
       return json({ error: "Method not allowed" }, 405);
@@ -263,9 +276,11 @@ export async function handleTeach(request, env, path, fetcher = fetch) {
     const { idToken, course } = input || {};
     if (typeof idToken !== "string" || /[\s;]/.test(idToken))
       return json({ error: "Invalid token" }, 400);
-    if (!COURSE.test(course || "")) return json({ error: "Invalid course" }, 400);
+    if (!COURSE.test(course || ""))
+      return json({ error: "Invalid course" }, 400);
     const access = await teachAccess(idToken, course, env, fetcher);
-    if (access.status) return json({ error: "Unable to verify" }, access.status);
+    if (access.status)
+      return json({ error: "Unable to verify" }, access.status);
     return json(
       {
         watch: canWatch(access),
@@ -290,7 +305,8 @@ export async function handleTeach(request, env, path, fetcher = fetch) {
 
   const guard = async (course) => {
     const access = await teachAccess(token, course, env, fetcher);
-    if (access.status) return json({ error: "Sign in required" }, access.status);
+    if (access.status)
+      return json({ error: "Sign in required" }, access.status);
     if (!canEdit(access))
       return json({ error: "Only this course's instructors can do that" }, 403);
     return null;
@@ -319,7 +335,13 @@ export async function handleTeach(request, env, path, fetcher = fetch) {
       const uploadId = url.searchParams.get("uploadId") || "";
       const part = Number(url.searchParams.get("part"));
       const parsed = parseKey(key);
-      if (!parsed || !uploadId || !Number.isInteger(part) || part < 1 || part > 10000)
+      if (
+        !parsed ||
+        !uploadId ||
+        !Number.isInteger(part) ||
+        part < 1 ||
+        part > 10000
+      )
         return json({ error: "Invalid part" }, 400);
       const length = Number(request.headers.get("Content-Length"));
       if (!request.body || !(length > 0) || length > PART_SIZE)

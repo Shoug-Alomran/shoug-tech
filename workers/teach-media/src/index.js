@@ -21,7 +21,10 @@ export async function handle(request, env, fetcher = fetch) {
   } catch {
     return json({ error: "Invalid path" }, 400);
   }
-  if (path.includes("\\") || path.split("/").some((p) => p === ".." || p === "."))
+  if (
+    path.includes("\\") ||
+    path.split("/").some((p) => p === ".." || p === ".")
+  )
     return json({ error: "Invalid path" }, 400);
   if (!isTeachPath(path)) return json({ error: "Not found" }, 404);
   try {

@@ -67,14 +67,19 @@
       else if (k === "style") node.style.cssText = v;
       else if (k.slice(0, 2) === "on" && typeof v === "function")
         node.addEventListener(k.slice(2), v);
-      else if (k === "html") node.innerHTML = v; // only ever trusted markup (icons)
+      else if (k === "html")
+        node.innerHTML = v; // only ever trusted markup (icons)
       else node.setAttribute(k, v === true ? "" : v);
     });
     (Array.isArray(children) ? children : children == null ? [] : [children])
       .flat(Infinity)
       .forEach(function (c) {
         if (c == null || c === false) return;
-        node.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
+        node.appendChild(
+          typeof c === "string" || typeof c === "number"
+            ? document.createTextNode(String(c))
+            : c,
+        );
       });
     return node;
   }
@@ -85,17 +90,22 @@
 
   var ICONS = {
     home: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
-    wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/><path d="M6 6V5a2 2 0 0 1 2-2h9"/>',
-    video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/>',
-    users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"/>',
+    wallet:
+      '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/><path d="M6 6V5a2 2 0 0 1 2-2h9"/>',
+    video:
+      '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/>',
+    users:
+      '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"/>',
     book: '<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z"/><path d="M5 17a2 2 0 0 1 2-2h12"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+    calendar:
+      '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    eyeOff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    eyeOff:
+      '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
     lines: '<path d="M4 6h16M4 12h16M4 18h10"/>',
     grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
@@ -104,13 +114,18 @@
     upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
     chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
     out: '<path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>',
-    external: '<path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
-    thumbUp: '<path d="M7 10v11H3V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/>',
-    thumbDown: '<path d="M17 14V3h4v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2l2-7a2 2 0 0 1 2-2h10"/>',
+    external:
+      '<path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
+    thumbUp:
+      '<path d="M7 10v11H3V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/>',
+    thumbDown:
+      '<path d="M17 14V3h4v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2l2-7a2 2 0 0 1 2-2h10"/>',
     check: '<path d="m5 12 5 5L20 7"/>',
-    checkBox: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+    checkBox:
+      '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
-    megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8"/>',
+    megaphone:
+      '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     play: '<path d="M7 4v16l13-8z"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
@@ -139,7 +154,10 @@
   function money(halalas) {
     var n = (Number(halalas) || 0) / 100;
     return (
-      n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+      n.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }) +
       " " +
       t("ر.س", "SAR")
     );
@@ -187,7 +205,10 @@
     return h ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
   }
   function parseDuration(text) {
-    var parts = String(text || "").trim().split(":").map(Number);
+    var parts = String(text || "")
+      .trim()
+      .split(":")
+      .map(Number);
     if (!parts.length || parts.some(isNaN)) return null;
     return parts.reduce(function (acc, p) {
       return acc * 60 + p;
@@ -241,17 +262,28 @@
   }
   function termWeek(term) {
     if (!term) return 0;
-    return Math.max(1, Math.floor((Date.now() - term.start) / (7 * 86400000)) + 1);
+    return Math.max(
+      1,
+      Math.floor((Date.now() - term.start) / (7 * 86400000)) + 1,
+    );
   }
 
   // ---------------------------------------------------------------- toast --
   function toast(text, kind) {
     var host = document.getElementById("ip-toasts");
     if (!host) {
-      host = el("div", { id: "ip-toasts", class: "ip-toasts", role: "status", "aria-live": "polite" });
+      host = el("div", {
+        id: "ip-toasts",
+        class: "ip-toasts",
+        role: "status",
+        "aria-live": "polite",
+      });
       document.body.appendChild(host);
     }
-    var item = el("div", { class: "ip-toast" + (kind ? " ip-toast-" + kind : ""), text: text });
+    var item = el("div", {
+      class: "ip-toast" + (kind ? " ip-toast-" + kind : ""),
+      text: text,
+    });
     host.appendChild(item);
     setTimeout(function () {
       item.classList.add("ip-toast-out");
@@ -266,13 +298,24 @@
         "ما عندك صلاحية لهذا الإجراء. تأكد إنك داخل بالحساب الصحيح.",
         "You don't have permission for that. Check you're signed in with the right account.",
       );
-    if (error && error.message && /^[^\s]+:/.test(error.message) === false && error.userMessage)
+    if (
+      error &&
+      error.message &&
+      /^[^\s]+:/.test(error.message) === false &&
+      error.userMessage
+    )
       return error.userMessage;
-    return t("صار خطأ. تأكد من الاتصال وحاول مرة ثانية.", "Something went wrong. Check your connection and try again.");
+    return t(
+      "صار خطأ. تأكد من الاتصال وحاول مرة ثانية.",
+      "Something went wrong. Check your connection and try again.",
+    );
   }
   function fail(error) {
     console.error(error);
-    toast(error && error.userMessage ? error.userMessage : errorText(error), "error");
+    toast(
+      error && error.userMessage ? error.userMessage : errorText(error),
+      "error",
+    );
   }
 
   // ---------------------------------------------------------------- modal --
@@ -302,7 +345,10 @@
       (opts.actions || []).map(function (a) {
         var b = el("button", {
           type: "button",
-          class: "ip-btn" + (a.primary ? " ip-btn-primary" : "") + (a.danger ? " ip-btn-danger" : ""),
+          class:
+            "ip-btn" +
+            (a.primary ? " ip-btn-primary" : "") +
+            (a.danger ? " ip-btn-danger" : ""),
           text: a.label,
         });
         b.addEventListener("click", function () {
@@ -324,7 +370,16 @@
     box.append(
       el("div", { class: "ip-modal-head" }, [
         el("h2", { text: opts.title }),
-        el("button", { type: "button", class: "ip-icon-btn", "aria-label": t("إغلاق", "Close"), onclick: close }, icon("close")),
+        el(
+          "button",
+          {
+            type: "button",
+            class: "ip-icon-btn",
+            "aria-label": t("إغلاق", "Close"),
+            onclick: close,
+          },
+          icon("close"),
+        ),
       ]),
       el("div", { class: "ip-modal-body" }, opts.body),
       footer,
@@ -335,7 +390,9 @@
     });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(backdrop);
-    var first = box.querySelector("input, textarea, select, .ip-modal-body button");
+    var first = box.querySelector(
+      "input, textarea, select, .ip-modal-body button",
+    );
     (first || box.querySelector(".ip-modal-actions button") || box).focus();
     return { close: close, box: box };
   }
@@ -377,17 +434,25 @@
     return fetch(path, {
       method: method || "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
       body: body == null ? undefined : JSON.stringify(body),
     }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (data) {
-        if (!r.ok) {
-          var e = new Error("http-" + r.status);
-          e.userMessage = data.error;
-          throw e;
-        }
-        return data;
-      });
+      return r
+        .json()
+        .catch(function () {
+          return {};
+        })
+        .then(function (data) {
+          if (!r.ok) {
+            var e = new Error("http-" + r.status);
+            e.userMessage = data.error;
+            throw e;
+          }
+          return data;
+        });
     });
   }
   function uploadVideo(user, course, lessonId, file, onProgress, signal) {
@@ -410,8 +475,12 @@
         var parts = [];
         var sent = 0;
         function send(n, attempt) {
-          if (signal && signal.aborted) return Promise.reject(new DOMException("aborted", "AbortError"));
-          var chunk = file.slice((n - 1) * s.partSize, Math.min(file.size, n * s.partSize));
+          if (signal && signal.aborted)
+            return Promise.reject(new DOMException("aborted", "AbortError"));
+          var chunk = file.slice(
+            (n - 1) * s.partSize,
+            Math.min(file.size, n * s.partSize),
+          );
           return user
             .getIdToken()
             .then(function (tk) {
@@ -419,11 +488,17 @@
                 var xhr = new XMLHttpRequest();
                 xhr.open(
                   "PUT",
-                  "/api/teach/upload/part?key=" + encodeURIComponent(s.key) + "&uploadId=" + encodeURIComponent(s.uploadId) + "&part=" + n,
+                  "/api/teach/upload/part?key=" +
+                    encodeURIComponent(s.key) +
+                    "&uploadId=" +
+                    encodeURIComponent(s.uploadId) +
+                    "&part=" +
+                    n,
                 );
                 xhr.setRequestHeader("Authorization", "Bearer " + tk);
                 xhr.upload.onprogress = function (e) {
-                  if (onProgress) onProgress(Math.min(0.99, (sent + e.loaded) / file.size));
+                  if (onProgress)
+                    onProgress(Math.min(0.99, (sent + e.loaded) / file.size));
                 };
                 xhr.onload = function () {
                   if (xhr.status === 200) {
@@ -434,13 +509,23 @@
                 xhr.onerror = function () {
                   reject(new Error("network"));
                 };
-                if (signal) signal.addEventListener("abort", function () { xhr.abort(); reject(new DOMException("aborted", "AbortError")); }, { once: true });
+                if (signal)
+                  signal.addEventListener(
+                    "abort",
+                    function () {
+                      xhr.abort();
+                      reject(new DOMException("aborted", "AbortError"));
+                    },
+                    { once: true },
+                  );
                 xhr.send(chunk);
               });
             })
             .catch(function (e) {
               if (e.name === "AbortError" || attempt >= 3) throw e;
-              return new Promise(function (r) { setTimeout(r, 1500 * (attempt + 1)); }).then(function () {
+              return new Promise(function (r) {
+                setTimeout(r, 1500 * (attempt + 1));
+              }).then(function () {
                 return send(n, attempt + 1);
               });
             });
@@ -455,7 +540,11 @@
             });
           })(n);
         return chain.then(function () {
-          return api("/api/teach/upload/complete", token, { key: s.key, uploadId: s.uploadId, parts: parts });
+          return api("/api/teach/upload/complete", token, {
+            key: s.key,
+            uploadId: s.uploadId,
+            parts: parts,
+          });
         });
       })
       .then(function (done) {
@@ -463,7 +552,11 @@
         return done;
       })
       .catch(function (e) {
-        if (start) api("/api/teach/upload/abort", token, { key: start.key, uploadId: start.uploadId }).catch(function () {});
+        if (start)
+          api("/api/teach/upload/abort", token, {
+            key: start.key,
+            uploadId: start.uploadId,
+          }).catch(function () {});
         throw e;
       });
   }

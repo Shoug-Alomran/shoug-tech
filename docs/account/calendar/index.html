@@ -8763,10 +8763,27 @@
                 });
               return;
             }
+            // A note typed before this course had a chapter list still counts.
             var chosen =
-              exam.chapters && exam.chapters.length
+              exam.chapters && (exam.chapters.length || exam.chapterLabels)
                 ? exam.chapters
-                : info.defaults;
+                : exam.chapterNote
+                  ? []
+                  : info.defaults;
+            function saveChosen(ids) {
+              var on = info.chapters.filter(function (c) {
+                return ids.indexOf(c.id) > -1;
+              });
+              setExamChapters(exam.id, {
+                chapters: on.map(function (c) {
+                  return c.id;
+                }),
+                chapterLabels: on.map(function (c) {
+                  return c.label;
+                }),
+                chapterNote: "",
+              });
+            }
             box.innerHTML =
               '<div class="ex-more-title">Which chapters are on this exam?</div><div class="ex-chips">' +
               info.chapters
@@ -8785,20 +8802,20 @@
               "</div>";
             box.querySelectorAll("input").forEach(function (input) {
               input.addEventListener("change", function () {
-                var on = info.chapters.filter(function (c) {
-                  return box.querySelector('input[value="' + c.id + '"]')
-                    .checked;
-                });
-                setExamChapters(exam.id, {
-                  chapters: on.map(function (c) {
-                    return c.id;
-                  }),
-                  chapterLabels: on.map(function (c) {
-                    return c.label;
-                  }),
-                });
+                saveChosen(
+                  Array.from(box.querySelectorAll("input:checked")).map(
+                    function (i) {
+                      return i.value;
+                    },
+                  ),
+                );
               });
             });
+            // The suggested chapters are already ticked, so save them as shown:
+            // otherwise closing the exam without a click loses them. An exam
+            // whose chapters were all unticked keeps its empty list.
+            if (!exam.chapters && !exam.chapterNote && chosen.length)
+              saveChosen(chosen);
           });
         }
         var classEventsOpen = false,
@@ -10479,10 +10496,7 @@
           // Transcript-recorded final grades are authoritative for their
           // selected term; show each such course even without calendar work.
           Object.keys(academicRecord.courses || {}).forEach(function (course) {
-            var rec = AR.attemptIn(
-              academicRecord.courses[course],
-              gradeTerm(),
-            );
+            var rec = AR.attemptIn(academicRecord.courses[course], gradeTerm());
             if (rec && rec.letter) activeCourses.push(course);
           });
           activeCourses = Array.from(new Set(activeCourses));
@@ -15956,7 +15970,11 @@
                 maybeImportPlan();
                 // Runs on load and after every save: keeps the copy of these
                 // classes that friends see current (friend-share.js).
-                if (doc.exists && !doc.metadata.fromCache && window.ShougFriendShare)
+                if (
+                  doc.exists &&
+                  !doc.metadata.fromCache &&
+                  window.ShougFriendShare
+                )
                   window.ShougFriendShare.sync(firebase, uid, classes).catch(
                     function (err) {
                       console.warn("[friend-share]", err);
@@ -15994,7 +16012,7 @@
     <script src="/javascripts/calendar-views.js?v=20261109d" defer></script>
     <script src="/javascripts/calendar-arabic.js?v=20261220b" defer></script>
     <script src="/javascripts/study-sync.js" defer></script>
-    <script src="/javascripts/study-plan.js?v=20261126n" defer></script>
+    <script src="/javascripts/study-plan.js?v=20261226a" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>
     <script src="/javascripts/account-nav.js?v=4" defer></script>
   </body>

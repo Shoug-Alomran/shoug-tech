@@ -24,7 +24,9 @@ function world(people) {
     if (!person) return reply({}, 403);
     if (url.includes("courseCommerce/ethics"))
       return reply({
-        fields: { adminUid: { stringValue: person.admin ? person.uid : "owner" } },
+        fields: {
+          adminUid: { stringValue: person.admin ? person.uid : "owner" },
+        },
       });
     if (url.includes("/instructors/")) {
       if (!person.instructorOf) return reply({}, 404);
@@ -40,7 +42,9 @@ function world(people) {
       });
     }
     if (url.includes("/teachEnrollments/")) {
-      const id = decodeURIComponent(url.split("/teachEnrollments/")[1].split("?")[0]);
+      const id = decodeURIComponent(
+        url.split("/teachEnrollments/")[1].split("?")[0],
+      );
       return (person.enrolledIn || []).some((c) => id === c + "__" + person.uid)
         ? reply({ fields: { active: { booleanValue: true } } })
         : reply({}, 404);
@@ -61,7 +65,9 @@ function world(people) {
   const VIDEOS = {
     async head(key) {
       const o = objects.get(key);
-      return o ? { size: o.length, httpMetadata: { contentType: "video/mp4" } } : null;
+      return o
+        ? { size: o.length, httpMetadata: { contentType: "video/mp4" } }
+        : null;
     },
     async get(key, options = {}) {
       const o = objects.get(key);
@@ -81,7 +87,9 @@ function world(people) {
       const u = uploads.get(uploadId);
       return {
         async uploadPart(n, stream) {
-          const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+          const bytes = new Uint8Array(
+            await new Response(stream).arrayBuffer(),
+          );
           u.parts.set(n, bytes);
           return { partNumber: n, etag: "e" + n };
         },
@@ -108,7 +116,10 @@ function world(people) {
   return { fetcher, env, objects, calls };
 }
 
-const api = (path, { token, method = "POST", body, origin = ORIGIN, headers = {} } = {}) =>
+const api = (
+  path,
+  { token, method = "POST", body, origin = ORIGIN, headers = {} } = {},
+) =>
   new Request(ORIGIN + path, {
     method,
     headers: {
@@ -116,7 +127,10 @@ const api = (path, { token, method = "POST", body, origin = ORIGIN, headers = {}
       ...(token ? { Authorization: "Bearer " + token } : {}),
       ...headers,
     },
-    body: typeof body === "string" || body instanceof Uint8Array ? body : body && JSON.stringify(body),
+    body:
+      typeof body === "string" || body instanceof Uint8Array
+        ? body
+        : body && JSON.stringify(body),
   });
 
 test("keys are scoped to course and lesson", () => {
@@ -155,7 +169,12 @@ test("an instructor uploads a video in parts and an enrolled student streams it"
   const part = await handle(
     api(
       `/api/teach/upload/part?key=${encodeURIComponent(key)}&uploadId=${uploadId}&part=1`,
-      { token: "t1", method: "PUT", body: bytes, headers: { "Content-Length": "10" } },
+      {
+        token: "t1",
+        method: "PUT",
+        body: bytes,
+        headers: { "Content-Length": "10" },
+      },
     ),
     w.env,
     w.fetcher,
@@ -180,7 +199,10 @@ test("an instructor uploads a video in parts and an enrolled student streams it"
   );
   assert.equal(watch.status, 206);
   assert.equal(watch.headers.get("Content-Range"), "bytes 2-4/10");
-  assert.equal(watch.headers.get("Cache-Control"), "private, no-store, max-age=0");
+  assert.equal(
+    watch.headers.get("Cache-Control"),
+    "private, no-store, max-age=0",
+  );
   assert.deepEqual([...new Uint8Array(await watch.arrayBuffer())], [3, 4, 5]);
 });
 
@@ -209,11 +231,23 @@ test("strangers, signed-out visitors and forged tokens cannot watch", async () =
   const path = ORIGIN + "/course-media/teach/psy101/L1/abcdef0123456789.mp4";
   assert.equal((await handle(new Request(path), w.env, w.fetcher)).status, 401);
   assert.equal(
-    (await handle(new Request(path, { headers: { Authorization: "Bearer forged" } }), w.env, w.fetcher)).status,
+    (
+      await handle(
+        new Request(path, { headers: { Authorization: "Bearer forged" } }),
+        w.env,
+        w.fetcher,
+      )
+    ).status,
     401,
   );
   assert.equal(
-    (await handle(new Request(path, { headers: { Authorization: "Bearer x" } }), w.env, w.fetcher)).status,
+    (
+      await handle(
+        new Request(path, { headers: { Authorization: "Bearer x" } }),
+        w.env,
+        w.fetcher,
+      )
+    ).status,
     403,
   );
 });
@@ -232,15 +266,30 @@ test("approved Ethics buyers can watch Ethics instructor videos", async () => {
 });
 
 test("lesson captions play under the same access check, and only by their exact name", async () => {
-  const w = world({ b: { uid: "buyer", ethicsApproved: true }, x: { uid: "stranger" } });
+  const w = world({
+    b: { uid: "buyer", ethicsApproved: true },
+    x: { uid: "stranger" },
+  });
   w.objects.set("teach/ethics/L1/captions.vtt", new Uint8Array(4));
   const path = ORIGIN + "/course-media/teach/ethics/L1/captions.vtt";
-  const as = (who) => handle(new Request(path, { headers: { Cookie: "__Host-teach_session=" + who } }), w.env, w.fetcher);
+  const as = (who) =>
+    handle(
+      new Request(path, { headers: { Cookie: "__Host-teach_session=" + who } }),
+      w.env,
+      w.fetcher,
+    );
   assert.equal((await as("b")).status, 200);
   assert.equal((await as("x")).status, 403);
   assert.equal((await handle(new Request(path), w.env, w.fetcher)).status, 401);
-  assert.deepEqual(parseCaptionKey("teach/ethics/L1/captions.vtt"), { course: "ethics", lessonId: "L1" });
-  for (const bad of ["teach/ethics/L1/other.vtt", "teach/ethics/L1/captions.vtt.mp4", "teach/ethics/../captions.vtt"])
+  assert.deepEqual(parseCaptionKey("teach/ethics/L1/captions.vtt"), {
+    course: "ethics",
+    lessonId: "L1",
+  });
+  for (const bad of [
+    "teach/ethics/L1/other.vtt",
+    "teach/ethics/L1/captions.vtt.mp4",
+    "teach/ethics/../captions.vtt",
+  ])
     assert.equal(parseCaptionKey(bad), null, bad);
   assert.equal(parseKey("teach/ethics/L1/captions.vtt"), null);
 });
@@ -248,7 +297,11 @@ test("lesson captions play under the same access check, and only by their exact 
 test("the API rejects cross-origin calls, bad types and oversized videos", async () => {
   const w = world({ t1: { uid: "teacher", instructorOf: ["psy101"] } });
   const cross = await handle(
-    api("/api/teach/upload/start", { token: "t1", origin: "https://evil.example", body: {} }),
+    api("/api/teach/upload/start", {
+      token: "t1",
+      origin: "https://evil.example",
+      body: {},
+    }),
     w.env,
     w.fetcher,
   );
@@ -256,7 +309,12 @@ test("the API rejects cross-origin calls, bad types and oversized videos", async
   const exe = await handle(
     api("/api/teach/upload/start", {
       token: "t1",
-      body: { course: "psy101", lessonId: "L1", type: "application/x-msdownload", size: 10 },
+      body: {
+        course: "psy101",
+        lessonId: "L1",
+        type: "application/x-msdownload",
+        size: 10,
+      },
     }),
     w.env,
     w.fetcher,
@@ -265,7 +323,12 @@ test("the API rejects cross-origin calls, bad types and oversized videos", async
   const huge = await handle(
     api("/api/teach/upload/start", {
       token: "t1",
-      body: { course: "psy101", lessonId: "L1", type: "video/mp4", size: 6 * 1024 ** 3 },
+      body: {
+        course: "psy101",
+        lessonId: "L1",
+        type: "video/mp4",
+        size: 6 * 1024 ** 3,
+      },
     }),
     w.env,
     w.fetcher,
@@ -278,13 +341,19 @@ test("an instructor can delete only their own course's videos", async () => {
   w.objects.set("teach/psy101/L1/abcdef0123456789.mp4", new Uint8Array(4));
   w.objects.set("teach/cs101/L1/abcdef0123456789.mp4", new Uint8Array(4));
   const other = await handle(
-    api("/api/teach/video/delete", { token: "t1", body: { key: "teach/cs101/L1/abcdef0123456789.mp4" } }),
+    api("/api/teach/video/delete", {
+      token: "t1",
+      body: { key: "teach/cs101/L1/abcdef0123456789.mp4" },
+    }),
     w.env,
     w.fetcher,
   );
   assert.equal(other.status, 403);
   const own = await handle(
-    api("/api/teach/video/delete", { token: "t1", body: { key: "teach/psy101/L1/abcdef0123456789.mp4" } }),
+    api("/api/teach/video/delete", {
+      token: "t1",
+      body: { key: "teach/psy101/L1/abcdef0123456789.mp4" },
+    }),
     w.env,
     w.fetcher,
   );
@@ -304,5 +373,8 @@ test("the playback session reports what the caller may do", async () => {
   const result = await r.json();
   assert.equal(result.watch, true);
   assert.equal(result.edit, false);
-  assert.match(r.headers.get("Set-Cookie"), /^__Host-teach_session=s1; Path=\/; Secure; HttpOnly; SameSite=Strict/);
+  assert.match(
+    r.headers.get("Set-Cookie"),
+    /^__Host-teach_session=s1; Path=\/; Secure; HttpOnly; SameSite=Strict/,
+  );
 });

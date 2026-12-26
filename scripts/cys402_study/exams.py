@@ -1,7 +1,9 @@
 """Cumulative CYS402 practice exam, built by scripts/build_cys402_study_tools.py.
 
 The syllabus (Term 261) lists one Major Exam (20%) and a comprehensive Final (40%) but no weekly
-schedule, so the Major's scope is unknown; this is a practice final over Chapters 1–7. Questions are new, not copies of the chapter quizzes,
+schedule, so the Major's scope is unknown; this is a practice final over Chapters 1–7.
+The live page also holds questions from Dr. Mona's Chapters 1–2 (tagged "Mona Ch…"), spliced in on 2026-12-26
+because the live page has edits this data does not; mirror any change here by hand. Questions are new, not copies of the chapter quizzes,
 and every one is grounded in the slide decks.
 """
 
@@ -124,6 +126,6 @@ FINAL = {
 }
 
 EXAMS = [
-    {"slug": "practice-final", "label": "Practice Final Exam", "short": "Practice Final", "scope": "Chapters 1–7 (comprehensive)",
+    {"slug": "practice-final", "label": "Practice Final Exam", "short": "Practice Final", "scope": "Chapters 1–7 (comprehensive, with Dr. Mona's Chapters 1–2)",
      "heading": "Practice final exam (Chapters 1–7, comprehensive)", "quiz": FINAL},
 ]

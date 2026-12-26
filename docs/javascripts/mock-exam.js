@@ -42,6 +42,8 @@
       "Written answer",
       "Marked from key words; you can change the mark",
     ],
+    // Handled by mock-exam-code.js (window.MockCode).
+    ["code", "Write code", "VS Code-style editor, every line checked, worth 5 marks"],
   ];
   // Suggested minutes per question type, close to PSU exam pacing.
   var PACE = {
@@ -52,7 +54,11 @@
     match: 2,
     num: 2,
     written: 4,
+    code: 15,
   };
+  function pace(q) {
+    return q.min || PACE[q.t];
+  }
   var LETTERS = "ABCDEFGHIJ";
 
   /* ------------------------------------------------------------ storage */
@@ -359,6 +365,8 @@
       synced();
       renderHistory();
       renderChapters();
+      renderVersions();
+      renderWeakSpots();
     });
     renderResume();
     show("setup");
@@ -382,6 +390,8 @@
     $("chapters").appendChild(el("p", "muted", "Choose a course first."));
     $("types").innerHTML = "";
     $("history-panel").hidden = true;
+    $("versions-panel").hidden = true;
+    $("weak-panel").hidden = true;
     renderSummary();
   }
 
@@ -458,6 +468,8 @@
         renderTypes();
         setChapters(ids, scope);
         renderHistory();
+        renderVersions();
+        renderWeakSpots();
         $("start").disabled = false;
       },
       function (err) {
@@ -681,23 +693,43 @@
       return setup.types[q.t] && (noChapters || setup.chapters[chKey(q)]);
     });
   }
+  function isCode(q) {
+    return q.t === "code";
+  }
+  // A coding question takes many times longer than the others, so in a mixed exam
+  // about one question in four is coding (more only when the others run out).
+  function codeShare(p, n) {
+    var code = p.filter(isCode).length,
+      rest = p.length - code;
+    return rest ? Math.min(code, Math.max(Math.ceil(n / 4), n - rest)) : n;
+  }
   function suggestedMinutes(qs) {
     var p = pool(),
       n = Math.min(setup.count, p.length);
     if (!qs) {
       // Average pace of the questions you'd get.
-      var avg = p.length
-        ? p.reduce(function (s, q) {
-            return s + PACE[q.t];
-          }, 0) / p.length
-        : 1;
-      return Math.max(5, Math.ceil((avg * n) / 5) * 5);
+      var code = p.filter(isCode),
+        rest = p.filter(function (q) {
+          return !isCode(q);
+        }),
+        nc = codeShare(p, n);
+      var avg = function (list) {
+        return list.length
+          ? list.reduce(function (s, q) {
+              return s + pace(q);
+            }, 0) / list.length
+          : 0;
+      };
+      return Math.max(
+        5,
+        Math.ceil((avg(code) * nc + avg(rest) * (n - nc)) / 5) * 5,
+      );
     }
     return Math.max(
       5,
       Math.ceil(
         qs.reduce(function (s, q) {
-          return s + PACE[q.t];
+          return s + pace(q);
         }, 0) / 5,
       ) * 5,
     );
@@ -792,9 +824,500 @@
       row.appendChild(el("span", "muted", dateText(h.at)));
       row.appendChild(bar(p));
       row.appendChild(el("span", "score-pill", p + "%"));
-      row.title = h.score + " of " + h.max + " · " + h.n + " questions";
+      row.title =
+        (h.scope ? h.scope + " · " : "") +
+        h.score +
+        " of " +
+        h.max +
+        " · " +
+        h.n +
+        " questions";
       host.appendChild(row);
     });
+  }
+
+  /* ---------------------------------------------------- practice versions */
+
+  // Fixed papers for each exam preset, built like the course's real past papers
+  // of that kind (same length and question mix), spread over the exam's chapters
+  // and never sharing a question: Version A, B, C… are each a fresh sitting of
+  // the exam. Seeded, so a version is the same paper every time you open it.
+  var MAX_VERSIONS = 8;
+  var KIND_RE = {
+    final: /\bfinal\b/i,
+    midterm: /\b(major|midterm|mid-term)\b/i,
+    quiz: /\bquiz\b/i,
+  };
+  var TYPE_SHORT = {
+    mcq: "MCQ",
+    tf: "true/false",
+    multi: "select-all",
+    fill: "fill-in",
+    match: "matching",
+    num: "calculation",
+    written: "written",
+    code: "coding",
+  };
+  function seeded(seed) {
+    var h = parseInt(hash(seed), 36) || 1;
+    return function () {
+      h = (h + 0x6d2b79f5) | 0;
+      var t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function seededShuffle(a, rnd) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1)),
+        t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  }
+  function scopeKind(s) {
+    if (!s) return "final";
+    if (s.type === "final" || /final|comprehensive/i.test(s.label))
+      return "final";
+    if (s.type === "midterm" || /mid|major/i.test(s.label)) return "midterm";
+    if (s.type === "quiz" || /quiz/i.test(s.label)) return "quiz";
+    return "";
+  }
+  // Questions per type in the course's real papers of this kind, averaged.
+  // Without such a paper: a usual length, in the pool's own mix.
+  function blueprint(kind, qs) {
+    var counts = {},
+      papers = 0;
+    if (KIND_RE[kind])
+      bank.sources.forEach(function (src, i) {
+        var t = src.title || "";
+        if (!/past paper/i.test(t) || !KIND_RE[kind].test(t)) return;
+        papers++;
+        bank.questions.forEach(function (q) {
+          if (q.s === i) counts[q.t] = (counts[q.t] || 0) + 1;
+        });
+      });
+    var types = {};
+    if (papers) {
+      Object.keys(counts).forEach(function (t) {
+        types[t] = Math.max(1, Math.round(counts[t] / papers));
+      });
+      return { types: types, papers: papers };
+    }
+    if (qs.some(isCode)) {
+      // One sitting's worth of coding, with short questions around it.
+      var plan = kind === "quiz" ? [5, 2] : kind === "midterm" ? [8, 3] : [10, 4];
+      types.code = plan[1];
+      if (!qs.every(isCode)) types.mcq = plan[0];
+      return { types: types, papers: 0 };
+    }
+    var n = kind === "quiz" ? 10 : kind === "midterm" ? 25 : 40;
+    var byT = {};
+    qs.forEach(function (q) {
+      byT[q.t] = (byT[q.t] || 0) + 1;
+    });
+    Object.keys(byT).forEach(function (t) {
+      var k = Math.round((n * byT[t]) / qs.length);
+      if (k) types[t] = k;
+    });
+    return { types: types, papers: 0 };
+  }
+  function typeRank(t) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0] === t) return i;
+    return TYPES.length;
+  }
+  function versionKey(scopeIndex) {
+    return (
+      bank.course +
+      "|" +
+      (scopeIndex == null ? "all" : bank.scopes[scopeIndex].label)
+    );
+  }
+  function buildVersions(scopeIndex) {
+    var key = versionKey(scopeIndex);
+    bank._versions = bank._versions || {};
+    if (bank._versions[key]) return bank._versions[key];
+    var s = scopeIndex == null ? null : bank.scopes[scopeIndex];
+    var inScope = null;
+    if (s) {
+      inScope = {};
+      scopeIds(scopeIndex).forEach(function (id) {
+        inScope[id] = 1;
+      });
+    }
+    var qs = bank.questions.filter(function (q) {
+      return !inScope || inScope[chKey(q)];
+    });
+    var bp = blueprint(scopeKind(s), qs);
+    var target = Object.keys(bp.types).reduce(function (n, t) {
+      return n + bp.types[t];
+    }, 0);
+    var rnd = seeded(key);
+    var order = seededShuffle(
+      qs.slice().sort(function (a, b) {
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      }),
+      rnd,
+    );
+    // Each chapter's share of the paper follows its share of the questions.
+    var weight = {};
+    qs.forEach(function (q) {
+      weight[chKey(q)] = (weight[chKey(q)] || 0) + 1 / qs.length;
+    });
+    var used = {},
+      list = [];
+    while (list.length < MAX_VERSIONS && target) {
+      var picked = [],
+        perCh = {},
+        groups = {},
+        words = [],
+        tie = {};
+      Object.keys(weight).forEach(function (c) {
+        tie[c] = rnd();
+      });
+      var fits = function (q) {
+        if (used[q.id] || (q.g && groups[q.g])) return false;
+        var w = coreWords(q);
+        return !words.some(function (o) {
+          return similar(o, w);
+        });
+      };
+      var take = function (q) {
+        picked.push(q);
+        used[q.id] = 2; // 2: in this version (1 once it's kept)
+        if (q.g) groups[q.g] = 1;
+        words.push(coreWords(q));
+        perCh[chKey(q)] = (perCh[chKey(q)] || 0) + 1;
+      };
+      var fill = function (want, n) {
+        var buckets = {};
+        order.forEach(function (q) {
+          if (!used[q.id] && want(q))
+            (buckets[chKey(q)] = buckets[chKey(q)] || []).push(q);
+        });
+        while (n > 0) {
+          var chs = Object.keys(buckets).filter(function (c) {
+            return buckets[c].length;
+          });
+          if (!chs.length) break;
+          chs.sort(function (a, b) {
+            return (
+              (perCh[a] || 0) / weight[a] - (perCh[b] || 0) / weight[b] ||
+              tie[a] - tie[b]
+            );
+          });
+          var q = buckets[chs[0]].shift();
+          if (fits(q)) {
+            take(q);
+            n--;
+          }
+        }
+        return n;
+      };
+      var short = 0;
+      Object.keys(bp.types)
+        .sort(function (a, b) {
+          return typeRank(a) - typeRank(b);
+        })
+        .forEach(function (t) {
+          short += fill(function (q) {
+            return q.t === t;
+          }, bp.types[t]);
+        });
+      // A type that ran out is made up from the others.
+      if (short)
+        fill(function (q) {
+          return !isCode(q);
+        }, short);
+      if (picked.length < Math.max(3, Math.ceil(target * 0.9))) {
+        picked.forEach(function (q) {
+          delete used[q.id];
+        });
+        break;
+      }
+      picked.forEach(function (q) {
+        used[q.id] = 1;
+      });
+      picked.sort(function (a, b) {
+        return typeRank(a.t) - typeRank(b.t);
+      });
+      var letter = LETTERS[list.length];
+      list.push({
+        letter: letter,
+        key: key + "|" + letter,
+        ids: picked.map(function (q) {
+          return q.id;
+        }),
+        minutes: suggestedMinutes(picked),
+      });
+    }
+    return (bank._versions[key] = { list: list, bp: bp, pool: qs.length });
+  }
+  function mixText(bp) {
+    return Object.keys(bp.types)
+      .sort(function (a, b) {
+        return typeRank(a) - typeRank(b);
+      })
+      .map(function (t) {
+        return bp.types[t] + " " + (TYPE_SHORT[t] || t);
+      })
+      .join(", ");
+  }
+  function renderVersions() {
+    var host = $("versions");
+    host.innerHTML = "";
+    if (!bank) {
+      $("versions-panel").hidden = true;
+      return;
+    }
+    var rows = bank.scopes.map(function (s, i) {
+      return [s.label, i];
+    });
+    // "Everything" is the final when the course has no final preset.
+    if (
+      !bank.scopes.some(function (s) {
+        return scopeKind(s) === "final";
+      })
+    )
+      rows.push(["Whole course", null]);
+    var hist = load(K.history, []).filter(function (h) {
+      return h.course === bank.course && h.ver;
+    });
+    rows.forEach(function (r) {
+      var vs = buildVersions(r[1]);
+      if (!vs.list.length) return;
+      var row = el("div", "ver-row");
+      var head = el("div", "ver-head");
+      head.appendChild(el("b", "", r[0]));
+      var n = vs.list[0].ids.length;
+      head.appendChild(
+        el(
+          "small",
+          "",
+          n +
+            " questions (" +
+            mixText(vs.bp) +
+            ") · about " +
+            minutesText(vs.list[0].minutes) +
+            " · " +
+            (vs.bp.papers
+              ? "built like the " +
+                (vs.bp.papers === 1
+                  ? "past paper"
+                  : vs.bp.papers + " past papers")
+              : "no past paper of this kind, so a usual length") +
+            " · " +
+            vs.list.length +
+            " version" +
+            (vs.list.length === 1 ? "" : "s"),
+        ),
+      );
+      var chips = el("div", "chips");
+      vs.list.forEach(function (v) {
+        var b = el("button", "chip ver-chip");
+        b.type = "button";
+        b.appendChild(document.createTextNode("Version " + v.letter));
+        var tries = hist.filter(function (h) {
+          return h.ver === v.key;
+        });
+        if (tries.length) {
+          var best = Math.max.apply(
+            null,
+            tries.map(function (h) {
+              return pct(h.score, h.max);
+            }),
+          );
+          b.appendChild(el("span", "last " + band(best), best + "%"));
+          b.title =
+            "Best of " +
+            tries.length +
+            " attempt" +
+            (tries.length === 1 ? "" : "s") +
+            ". Click to sit it again.";
+        } else b.title = "Not taken yet. Click to start.";
+        b.addEventListener("click", function () {
+          startVersion(r[1], v, r[0]);
+        });
+        chips.appendChild(b);
+      });
+      row.appendChild(head);
+      row.appendChild(chips);
+      host.appendChild(row);
+    });
+    $("versions-panel").hidden = !host.children.length;
+  }
+  // The version after this one (wrapping round), preferring one not taken yet.
+  function nextVersion(key) {
+    var at = key.lastIndexOf("|"),
+      base = key.slice(0, at);
+    var scopes = bank.scopes.map(function (s, i) {
+      return i;
+    });
+    scopes.push(null);
+    for (var k = 0; k < scopes.length; k++) {
+      if (versionKey(scopes[k]) !== base) continue;
+      var list = buildVersions(scopes[k]).list;
+      if (list.length < 2) return null;
+      var taken = {};
+      load(K.history, []).forEach(function (h) {
+        if (h.course === bank.course && h.ver) taken[h.ver] = 1;
+      });
+      var i = list.findIndex(function (v) {
+        return v.key === key;
+      });
+      var pickV = null;
+      for (var j = 1; j < list.length && !pickV; j++) {
+        var v = list[(i + j) % list.length];
+        if (!taken[v.key]) pickV = v;
+      }
+      pickV = pickV || list[(i + 1) % list.length];
+      return {
+        scope: scopes[k],
+        v: pickV,
+        label: scopes[k] == null ? "Whole course" : bank.scopes[scopes[k]].label,
+      };
+    }
+    return null;
+  }
+  function startVersion(scopeIndex, v, label) {
+    var qs = v.ids
+      .map(function (id) {
+        return bank.byId[id];
+      })
+      .filter(Boolean);
+    if (!qs.length) return;
+    beginExam(qs, v.minutes, label + " · Version " + v.letter, v.key, null);
+  }
+
+  /* ------------------------------------------------------- weak spots */
+
+  // Every chapter's score added up over your recent mock exams in this course
+  // (all of them count, not just the last), weakest first.
+  var WEAK_ATTEMPTS = 12;
+  function renderWeakSpots() {
+    var panel = $("weak-panel");
+    if (!bank) {
+      panel.hidden = true;
+      return;
+    }
+    var hist = load(K.history, [])
+      .filter(function (h) {
+        return h.course === bank.course && h.ch;
+      })
+      .slice(-WEAK_ATTEMPTS);
+    panel.hidden = !hist.length;
+    if (!hist.length) return;
+    var agg = {};
+    hist.forEach(function (h) {
+      Object.keys(h.ch).forEach(function (k) {
+        if (k === OTHER || !bank.chById[k]) return;
+        var a = (agg[k] = agg[k] || { r: 0, t: 0, n: 0 });
+        a.r += h.ch[k][0];
+        a.t += h.ch[k][1];
+        a.n++;
+      });
+    });
+    var rows = Object.keys(agg)
+      .filter(function (k) {
+        return agg[k].t;
+      })
+      .map(function (k) {
+        return {
+          id: k,
+          r: agg[k].r,
+          t: agg[k].t,
+          n: agg[k].n,
+          p: pct(agg[k].r, agg[k].t),
+        };
+      })
+      .sort(function (a, b) {
+        return a.p - b.p || b.t - a.t;
+      });
+    var total = rows.reduce(function (n, r) {
+      return n + r.t;
+    }, 0);
+    $("weak-note").textContent =
+      "From your last " +
+      (hist.length === 1 ? "mock exam" : hist.length + " mock exams") +
+      ": " +
+      total +
+      " marks, added up by chapter.";
+    var host = $("weak-list");
+    host.innerHTML = "";
+    var weak = rows.filter(function (r) {
+      return r.p < 80;
+    });
+    if (!weak.length && rows.length)
+      host.appendChild(
+        el(
+          "p",
+          "muted",
+          "No weak spots: every chapter you've been tested on is at 80% or more.",
+        ),
+      );
+    (weak.length ? weak : rows).slice(0, 6).forEach(function (r) {
+      var row = el("div", "ch-row");
+      var name = el("div", "name", shortTitle(chapterTitle(bank, r.id)));
+      var c = bank.chById[r.id];
+      if (c && c.link && r.p < 80) {
+        var a = el("a", "", "Study →");
+        a.href = c.link;
+        name.appendChild(a);
+      }
+      var nums = el("div", "nums");
+      var count = el("span", "", fmtScore(r.r) + "/" + r.t);
+      count.title =
+        "Over " + r.n + " mock exam" + (r.n === 1 ? "" : "s") + " in this chapter";
+      nums.appendChild(count);
+      nums.appendChild(el("span", "pill " + band(r.p), bandLabel(r.p)));
+      row.appendChild(name);
+      row.appendChild(nums);
+      row.appendChild(bar(r.p));
+      host.appendChild(row);
+    });
+    if (weak.length > 6)
+      host.appendChild(
+        el("p", "muted", "+ " + (weak.length - 6) + " more below 80%."),
+      );
+    // Chapters with questions that no mock exam has tested yet.
+    var have = {};
+    bank.questions.forEach(function (q) {
+      if (q.c) have[q.c] = 1;
+    });
+    var untested = bank.chapters.filter(function (c) {
+      return have[c.id] && !agg[c.id];
+    });
+    var un = $("weak-untested");
+    un.hidden = !untested.length;
+    un.textContent = untested.length
+      ? "Not tested yet: " +
+        untested
+          .map(function (c) {
+            return shortTitle(c.title).split(" · ")[0];
+          })
+          .join(", ") +
+        "."
+      : "";
+    var targets = weak
+      .map(function (r) {
+        return r.id;
+      })
+      .concat(
+        untested.map(function (c) {
+          return c.id;
+        }),
+      );
+    var go = $("weak-practise");
+    go.hidden = !targets.length;
+    go.textContent = weak.length
+      ? "Practise these chapters" +
+        (untested.length ? " and the untested ones" : "")
+      : "Practise the untested chapters";
+    go.onclick = function () {
+      setChapters(targets, null);
+      $("summary").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
   }
 
   function renderResume() {
@@ -864,6 +1387,7 @@
     });
     // Never two parts of the same scenario, and never two questions that ask nearly the same thing.
     var out = [],
+      codeLeft = codeShare(pool(), n),
       usedGroups = {},
       usedWords = [];
     function clash(q) {
@@ -881,7 +1405,8 @@
         var list = groups[keys[i]];
         while (list.length) {
           var q = list.shift();
-          if (clash(q)) continue;
+          if (clash(q) || (isCode(q) && codeLeft < 1)) continue;
+          if (isCode(q)) codeLeft--;
           out.push(q);
           if (q.g) usedGroups[q.g] = 1;
           usedWords.push(coreWords(q));
@@ -889,7 +1414,10 @@
         }
       }
     }
-    return shuffle(out);
+    // Coding questions come last, as in the course's own exams.
+    return shuffle(out).sort(function (a, b) {
+      return isCode(a) - isCode(b);
+    });
   }
 
   var STOP = {};
@@ -997,14 +1525,24 @@
     };
     all.lastCourse = bank.course;
     save(K.settings, all);
+    beginExam(
+      qs,
+      mins,
+      setup.scope != null && bank.scopes[setup.scope]
+        ? bank.scopes[setup.scope].label
+        : "",
+      null,
+      all[bank.course],
+    );
+  }
+  // ver: a practice version's key (scope + letter), so its best score can be shown.
+  function beginExam(qs, mins, scopeLabel, ver, settings) {
     exam = {
       v: 1,
       course: bank.course,
       name: bank.name,
-      scope:
-        setup.scope != null && bank.scopes[setup.scope]
-          ? bank.scopes[setup.scope].label
-          : "",
+      scope: scopeLabel,
+      ver: ver || undefined,
       ids: qs.map(function (q) {
         return q.id;
       }),
@@ -1015,7 +1553,7 @@
       cur: 0,
       started: Date.now(),
       limit: mins * 60,
-      settings: all[bank.course],
+      settings: settings || undefined,
     };
     // The right answers land evenly on A–D across the exam, so the letter never gives one away.
     var free = qs.filter(function (q) {
@@ -1149,6 +1687,7 @@
     if (!q) return finishExam(false);
     var card = $("q-card");
     card.innerHTML = "";
+    $("exam").classList.toggle("is-code", isCode(q));
     var n = exam.ids.length;
     var meta = el("div", "q-meta");
     meta.appendChild(el("span", "label", typeName(q)));
@@ -1266,6 +1805,14 @@
       card.appendChild(
         el("p", "hint", "Small rounding differences are accepted."),
       );
+    } else if (isCode(q)) {
+      window.MockCode.render(card, q, ans, function (files) {
+        if (!exam || exam.done) return;
+        var had = answered(exam.answers[q.id]);
+        exam.answers[q.id] = files;
+        persist();
+        if (had !== answered(files)) renderNav();
+      });
     } else {
       var ta = el("textarea", "written");
       ta.setAttribute("aria-label", "Your answer");
@@ -1330,6 +1877,7 @@
       match: "Matching",
       num: "Calculation",
       written: "Written answer",
+      code: "Write code",
     }[q.t];
   }
 
@@ -1597,6 +2145,7 @@
     if (q.t === "written")
       return ex.marks[q.id] == null ? null : ex.marks[q.id];
     if (!answered(a)) return 0;
+    if (isCode(q)) return ex.marks[q.id] == null ? null : ex.marks[q.id];
     if (q.t === "match") {
       var got = 0;
       q.pairs.forEach(function (p, i) {
@@ -1636,10 +2185,11 @@
         t.pending++;
         return;
       }
-      t.max++;
-      t.score = Math.round((t.score + m) * 100) / 100;
-      t.ch[k].t++;
-      t.ch[k].r = Math.round((t.ch[k].r + m) * 100) / 100;
+      var w = q.w || 1; // marks the question is worth
+      t.max += w;
+      t.score = Math.round((t.score + m * w) * 100) / 100;
+      t.ch[k].t += w;
+      t.ch[k].r = Math.round((t.ch[k].r + m * w) * 100) / 100;
       if (m === 1) t.right++;
       else if (m === 0) t.wrong++;
     });
@@ -1648,6 +2198,14 @@
 
   function finishExam(timeUp) {
     stopTimer();
+    // Code is graded by running it, which takes a moment; then this is called again.
+    if (
+      window.MockCode &&
+      window.MockCode.grade(exam, bank, function () {
+        finishExam(timeUp);
+      })
+    )
+      return;
     exam.done = true;
     exam.finished = Date.now();
     exam.timeUp = !!timeUp;
@@ -1655,6 +2213,18 @@
     autoMarkWritten(exam);
     drop(K.active);
     record();
+    // friends-widget.js shares the score with friends when that's opted in.
+    var done = tally(exam);
+    window.dispatchEvent(
+      new CustomEvent("shoug:mock-finished", {
+        detail: {
+          course: exam.name,
+          name: exam.name,
+          score: Math.round(done.score * 10) / 10,
+          max: done.max,
+        },
+      }),
+    );
     document.title = exam.name + " mock exam results | SHOUG.TECH";
     renderResults();
     if (timeUp)
@@ -1679,6 +2249,7 @@
       course: exam.course,
       name: exam.name,
       scope: exam.scope,
+      ver: exam.ver,
       at: exam.finished,
       secs: Math.round((exam.finished - exam.started) / 1000),
       limit: exam.limit,
@@ -1785,6 +2356,7 @@
   function yourAnswerText(q, ex) {
     var a = ex.answers[q.id];
     if (!answered(a)) return "";
+    if (isCode(q)) return window.MockCode.yourText(q, ex);
     if (q.t === "multi")
       return a
         .map(function (i) {
@@ -1803,6 +2375,7 @@
     return String(a);
   }
   function correctText(q) {
+    if (isCode(q)) return window.MockCode.correctText(q, exam);
     if (q.t === "multi")
       return q.a
         .map(function (i) {
@@ -1884,6 +2457,7 @@
     };
 
     renderChapterResults(t);
+    renderStudyList(t);
     renderNextSteps(t);
     renderReview();
   }
@@ -1946,6 +2520,18 @@
         name.appendChild(a);
       }
       var nums = el("div", "nums");
+      var before = previousChapterScore(r.id);
+      if (before != null && r.id !== OTHER) {
+        var diff = r.p - before;
+        nums.appendChild(
+          el(
+            "span",
+            "trend " + (diff > 0 ? "up" : diff < 0 ? "down" : "same"),
+            diff > 0 ? "▲ " + diff : diff < 0 ? "▼ " + -diff : "= ",
+          ),
+        );
+        nums.lastChild.title = "Last time: " + before + "%";
+      }
       nums.appendChild(el("span", "", fmtScore(r.r) + "/" + r.t));
       nums.appendChild(el("span", "pill " + band(r.p), bandLabel(r.p)));
       row.appendChild(name);
@@ -1967,6 +2553,223 @@
           "Chapters with only one or two questions are a rough signal. A longer exam gives a clearer picture.",
         ),
       );
+  }
+
+  // This chapter's score in the last finished attempt before this one, or null.
+  function previousChapterScore(id) {
+    var list = load(K.history, []).filter(function (h) {
+      return (
+        h.course === exam.course &&
+        h.id !== exam.attempt &&
+        h.ch &&
+        h.ch[id] &&
+        h.ch[id][1]
+      );
+    });
+    if (!list.length) return null;
+    var last = list[list.length - 1].ch[id];
+    return pct(last[0], last[1]);
+  }
+
+  // The chapter's study pages, best first: annotated slides, breakdown, slides.
+  function studyLinks(id) {
+    var c = bank.chById[id];
+    if (!c) return [];
+    var links = (c.links || (c.link ? [{ label: "Slides", url: c.link }] : []))
+      .slice()
+      .filter(function (l) {
+        return !/^old /i.test(l.label);
+      });
+    var rank = function (l) {
+      return /^annotated/i.test(l.label)
+        ? 0
+        : /breakdown/i.test(l.label)
+          ? 1
+          : /mind ?map/i.test(l.label)
+            ? 2
+            : 3;
+    };
+    return links.sort(function (a, b) {
+      return rank(a) - rank(b);
+    });
+  }
+  // What a missed question tells you to re-read: its slide when the bank knows
+  // it, else the page it came from.
+  function topicOf(q) {
+    if (q.k)
+      return {
+        key: q.l || q.k,
+        label: (q.n ? "Slide " + q.n + " · " : "") + q.k,
+        url: q.l || "",
+      };
+    var src = bank.sources && bank.sources[q.s];
+    var best = studyLinks(q.c)[0];
+    var text = plain(q.qc || q.q).replace(/\s+/g, " ").trim();
+    // Name the concept: the right answer when it's a short term, else a quoted
+    // term from the question, else the question itself.
+    var right =
+      (q.t === "mcq" || q.t === "multi") && q.o
+        ? plain(q.o[Array.isArray(q.a) ? q.a[0] : q.a] || "").trim()
+        : "";
+    var quoted =
+      /[“"]([^”"]{4,80})[”"]/.exec(text) ||
+      /\b(?:explain|describe|define|discuss)\s+(.{4,90}?)\s+and\s+(?:include|give)\b/i.exec(text);
+    var label =
+      right && right.length <= 70 && !/^(all|none|both) of/i.test(right)
+        ? right
+        : quoted
+          ? quoted[1].replace(/[.:,]+$/, "")
+          : text.length > 110
+            ? text.slice(0, 107).trim() + "…"
+            : text;
+    return {
+      key: "q:" + label.toLowerCase(),
+      label: label,
+      url: best ? best.url : src ? src.url : "",
+      quiz: true,
+    };
+  }
+  function renderStudyList(t) {
+    var panel = $("study-panel"),
+      host = $("study-list");
+    if (!panel || !host) return;
+    host.innerHTML = "";
+    var seen = load(K.seen, {})[exam.course] || {};
+    var inExam = {};
+    exam.ids.forEach(function (id) {
+      inExam[id] = 1;
+    });
+    // Missed in this exam, per chapter.
+    var byCh = {};
+    function slot(k) {
+      return (byCh[k] = byCh[k] || { now: {}, older: {}, nowCount: 0, olderCount: 0 });
+    }
+    exam.ids.forEach(function (id) {
+      var q = bank.byId[id];
+      if (!q) return;
+      var m = markOf(q, exam);
+      if (m == null || m >= 1) return;
+      var s = slot(chKey(q)),
+        tp = topicOf(q);
+      s.now[tp.key] = s.now[tp.key] || Object.assign({ n: 0 }, tp);
+      s.now[tp.key].n++;
+      s.nowCount++;
+    });
+    // Still wrong from earlier mocks (not asked this time).
+    Object.keys(seen).forEach(function (id) {
+      if (seen[id] !== 0 || inExam[id]) return;
+      var q = bank.byId[id];
+      if (!q) return;
+      var s = slot(chKey(q)),
+        tp = topicOf(q);
+      s.older[tp.key] = s.older[tp.key] || Object.assign({ n: 0 }, tp);
+      s.older[tp.key].n++;
+      s.olderCount++;
+    });
+    var scores = {};
+    chapterRows(t).forEach(function (r) {
+      scores[r.id] = r;
+    });
+    var order = Object.keys(byCh).sort(function (a, b) {
+      if ((a === OTHER) !== (b === OTHER)) return a === OTHER ? 1 : -1;
+      var pa = scores[a] ? scores[a].p : 101,
+        pb = scores[b] ? scores[b].p : 101;
+      return pa - pb || byCh[b].nowCount - byCh[a].nowCount;
+    });
+    panel.hidden = false;
+    if (!order.length) {
+      host.appendChild(
+        el(
+          "p",
+          "muted",
+          t.pending
+            ? "Mark your written answers to see what to study."
+            : "Nothing to fix: you got every question right. Take another version to test chapters you haven't covered yet.",
+        ),
+      );
+      return;
+    }
+    function topicItems(list, ul, older) {
+      Object.keys(list)
+        .map(function (k) {
+          return list[k];
+        })
+        .sort(function (a, b) {
+          return b.n - a.n || (a.quiz ? 1 : 0) - (b.quiz ? 1 : 0);
+        })
+        .forEach(function (tp, i, all) {
+          if (i === 6) {
+            ul.appendChild(
+              el("li", "muted", "and " + (all.length - 6) + " more"),
+            );
+          }
+          if (i >= 6) return;
+          var li = el("li", older ? "older" : "");
+          if (tp.url) {
+            var a = el("a", "", tp.label);
+            a.href = tp.url;
+            a.target = "_blank";
+            a.rel = "noopener";
+            li.appendChild(a);
+          } else li.appendChild(document.createTextNode(tp.label));
+          if (tp.n > 1) li.appendChild(el("span", "times", "×" + tp.n));
+          ul.appendChild(li);
+        });
+    }
+    var prio = 0;
+    order.forEach(function (k) {
+      var s = byCh[k],
+        r = scores[k];
+      var box = el("div", "study-ch");
+      var head = el("div", "study-ch-head");
+      var name = el("span", "");
+      if (k !== OTHER && (!r || r.p < 80))
+        name.appendChild(el("span", "prio", "Priority " + ++prio));
+      name.appendChild(
+        document.createTextNode(shortTitle(chapterTitle(bank, k))),
+      );
+      head.appendChild(name);
+      if (r) {
+        var nums = el("span", "nums");
+        nums.appendChild(el("span", "pill " + band(r.p), bandLabel(r.p) + " · " + r.p + "%"));
+        head.appendChild(nums);
+      }
+      box.appendChild(head);
+      if (s.nowCount) {
+        var ul = el("ul", "study-topics");
+        topicItems(s.now, ul, false);
+        box.appendChild(ul);
+      }
+      if (s.olderCount) {
+        box.appendChild(
+          el(
+            "p",
+            "muted",
+            (s.nowCount ? "Also still" : "Still") +
+              " wrong from earlier versions: " +
+              s.olderCount +
+              " question" +
+              (s.olderCount === 1 ? "" : "s"),
+          ),
+        );
+        box.lastChild.style.margin = "10px 0 0";
+        box.lastChild.style.fontSize = "0.85rem";
+        var ul2 = el("ul", "study-topics");
+        topicItems(s.older, ul2, true);
+        box.appendChild(ul2);
+      }
+      var links = studyLinks(k);
+      if (links.length) {
+        var row = el("div", "study-links");
+        links.forEach(function (l) {
+          var a = el("a", "", l.label + " →");
+          a.href = l.url;
+          row.appendChild(a);
+        });
+        box.appendChild(row);
+      }
+      host.appendChild(box);
+    });
   }
 
   function renderNextSteps(t) {
@@ -2004,6 +2807,21 @@
         true,
       );
     }
+    var next = exam.ver ? nextVersion(exam.ver) : null;
+    if (next)
+      action(
+        "Sit Version " + next.v.letter,
+        next.label +
+          " · " +
+          next.v.ids.length +
+          " different questions, same blueprint",
+        function () {
+          var n = next;
+          exam = null;
+          startVersion(n.scope, n.v, n.label);
+        },
+        !weak.length,
+      );
     action(
       "Take another mock exam",
       "Same settings, questions you haven't seen first",
@@ -2146,7 +2964,7 @@
         {
           right: "Right",
           wrong: answered(exam.answers[q.id]) ? "Wrong" : "Not answered",
-          part: q.t === "match" ? "Part marks" : "Half marks",
+          part: q.t === "written" ? "Half marks" : "Part marks",
           pending: "Mark this",
         }[state],
       ),
@@ -2155,6 +2973,26 @@
       el("span", "", shortTitle(chapterTitle(bank, chKey(q))).split(" · ")[0]),
     );
     if (exam.flags[q.id]) meta.appendChild(el("span", "", "Flagged"));
+    // Send this question to a friend (friends-widget.js opens the dialog).
+    var ask = el("button", "rv-ask", "Ask a friend");
+    ask.type = "button";
+    ask.addEventListener("click", function () {
+      if (!window.ShougFriendsCore) {
+        if (typeof window.__shougOpenAuthModal === "function")
+          window.__shougOpenAuthModal();
+        return;
+      }
+      window.dispatchEvent(
+        new CustomEvent("shoug:ask-friend", {
+          detail: {
+            url: "/academics/mock-exam/",
+            title: exam.name + " mock exam · Q" + (i + 1),
+            context: q.q,
+          },
+        }),
+      );
+    });
+    meta.appendChild(ask);
     card.appendChild(meta);
     card.appendChild(html("div", "rv-q", q.q));
     var a = exam.answers[q.id];
@@ -2222,6 +3060,11 @@
       cn.appendChild(el("span", "lab", "Answer"));
       cn.appendChild(document.createTextNode(correctText(q)));
       card.appendChild(cn);
+    } else if (isCode(q)) {
+      window.MockCode.review(card, q, exam, function () {
+        record();
+        renderResults();
+      });
     } else {
       card.appendChild(el("div", "label", "Your answer"));
       card.appendChild(

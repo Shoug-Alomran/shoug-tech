@@ -860,7 +860,8 @@
         var newest = function (slug) {
           var here = readPlan(slug),
             there = remote[PLAN_GRID_KEYS[slug]];
-          return there && (!here || (there.updatedAt || 0) > (here.updatedAt || 0))
+          return there &&
+            (!here || (there.updatedAt || 0) > (here.updatedAt || 0))
             ? there
             : here;
         };
@@ -1849,10 +1850,14 @@
       notes.unshift(
         L(
           "<b>Edugate changed " +
-            (changedSaves > 1 ? changedSaves + " of your saved schedules" : "a saved schedule") +
+            (changedSaves > 1
+              ? changedSaves + " of your saved schedules"
+              : "a saved schedule") +
             "</b> (instructor, time, room or seats). See Saved schedules.",
           "<b>تغيّر " +
-            (changedSaves > 1 ? changedSaves + " من جداولك المحفوظة" : "جدول محفوظ") +
+            (changedSaves > 1
+              ? changedSaves + " من جداولك المحفوظة"
+              : "جدول محفوظ") +
             " في Edugate</b> (المحاضر أو الوقت أو القاعة أو المقاعد). راجع الجداول المحفوظة.",
         ),
       );
@@ -2523,17 +2528,11 @@
                     "Registered on Edugate. Press to undo.",
                     "مسجّل في Edugate. اضغط للتراجع.",
                   )
-                : L(
-                    "Mark as registered on Edugate",
-                    "علّمه كمسجّل في Edugate",
-                  )) +
+                : L("Mark as registered on Edugate", "علّمه كمسجّل في Edugate")) +
               '" aria-label="' +
               (s.registered
                 ? L("Unmark as registered", "إلغاء علامة التسجيل")
-                : L(
-                    "Mark as registered on Edugate",
-                    "علّمه كمسجّل في Edugate",
-                  )) +
+                : L("Mark as registered on Edugate", "علّمه كمسجّل في Edugate")) +
               '">' +
               (s.registered ? "✓" : "○") +
               '</button><button class="saved-del" type="button" data-unsave="' +
@@ -2544,10 +2543,7 @@
               (changes.length
                 ? '<div class="saved-changes" role="status"><b>' +
                   (s.registered
-                    ? L(
-                        "Changed since you registered:",
-                        "تغيّر منذ تسجيلك:",
-                      )
+                    ? L("Changed since you registered:", "تغيّر منذ تسجيلك:")
                     : L("Changed since you saved it:", "تغيّر منذ حفظه:")) +
                   "</b><ul>" +
                   changes
@@ -3273,7 +3269,10 @@
         window.Murshida.react(
           "love",
           2600,
-          L("Registered! Good luck this term.", "تم التسجيل! بالتوفيق هذا الفصل."),
+          L(
+            "Registered! Good luck this term.",
+            "تم التسجيل! بالتوفيق هذا الفصل.",
+          ),
         );
       render();
     });
@@ -3351,7 +3350,8 @@
       var del = e.target.closest("[data-unsave]");
       if (del) {
         var reg = registeredSave();
-        if (reg && reg.key === del.dataset.unsave) setRegistered(reg.key, false);
+        if (reg && reg.key === del.dataset.unsave)
+          setRegistered(reg.key, false);
         state.saved = state.saved.filter(function (s) {
           return !(
             s.key === del.dataset.unsave &&
@@ -4244,7 +4244,9 @@
             : -1;
           if (at > -1) current = at;
           render();
-          toast(L("Timetable updated from Edugate", "تم تحديث الجدول من Edugate"));
+          toast(
+            L("Timetable updated from Edugate", "تم تحديث الجدول من Edugate"),
+          );
         });
       })
       .catch(function () {});

@@ -62,6 +62,8 @@ def make_viewer(template: str, asset: Path, route: str) -> str:
     elif suffix in PREVIEWABLE:
         sandbox = ' sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"' if suffix in {".html", ".htm"} else ""
         preview = f'<iframe class="resource-frame" src="{asset_route}" title="Preview of {html.escape(label)}" loading="lazy"{sandbox}></iframe>'
+    elif suffix == ".zip":  # scripts/build_se371_labs.py adds the script tags and labs breadcrumbs.
+        preview = f'<div class="lab-files" data-zip="{asset_route}"></div>'
     else:
         preview = f'<div class="download-only"><strong>Preview unavailable for {html.escape(suffix.lstrip(".").upper())}</strong><p>This browser cannot reliably embed this file format. Use the download button above to open it in the appropriate desktop application.</p></div>'
     return replace_content(page, f'<section class="resource-viewer" aria-label="{html.escape(label)} resource viewer">{toolbar}{preview}</section>')

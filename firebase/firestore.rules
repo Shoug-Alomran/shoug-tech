@@ -188,7 +188,12 @@ service cloud.firestore {
         && d.keys().hasAll(['type', 'fromUid', 'pageUrl', 'read', 'createdAt'])
         && (d.type == 'reply'
           || (d.type in ['friend-request', 'friend-accept', 'booking-request', 'booking-update']
-            && d.pageUrl == '/community/friends/'))
+            && d.pageUrl.matches('/community/friends/(#[a-z]+)?'))
+          // Friends-only nudges (friends-social.js, friends-widget.js): the
+          // recipient must have approved the sender.
+          || (d.type in ['kudos', 'duel', 'duel-done', 'ask', 'ask-reply', 'folder']
+            && d.pageUrl.matches('/community/friends/(#[a-z]+)?')
+            && exists(/databases/$(database)/documents/friends/$(toUid)/list/$(request.auth.uid))))
         && d.fromUid == request.auth.uid
         && d.get('fromUsername', '') == profile.get('username', '')
         && d.get('fromDisplayName', '') == profile.get('displayName', '')
@@ -298,6 +303,146 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if signedIn()
         && (resource.data.ownerUid == request.auth.uid || resource.data.bookerUid == request.auth.uid);
+    }
+
+    // ── Friends: social (friends-social.js, friends-widget.js) ─────────────
+    function isParty(d) {
+      return signedIn() && (d.fromUid == request.auth.uid || d.toUid == request.auth.uid);
+    }
+    function approvedBy(uid) {
+      return exists(/databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid));
+    }
+    function shortText(v, max) { return v is string && v.size() <= max; }
+
+    // "Studying now" and the shared focus timer. Friends read it; only the
+    // owner writes it.
+    match /presence/{uid} {
+      allow read: if owns(uid) || friendOf(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['course', 'pageUrl', 'pageTitle', 'at', 'focusEndsAt', 'focusHost'])
+        && shortText(request.resource.data.course, 12)
+        && shortText(request.resource.data.pageUrl, 300)
+        && (request.resource.data.pageUrl == '' || request.resource.data.pageUrl.matches('/.*'))
+        && shortText(request.resource.data.pageTitle, 120)
+        && request.resource.data.at == request.time
+        && request.resource.data.focusEndsAt is int
+        && shortText(request.resource.data.focusHost, 128);
+      allow delete: if owns(uid);
+    }
+
+    // Opt-in progress feed. feed/{uid} holds what the owner chose to share;
+    // its items are readable by approved friends only.
+    match /feed/{uid} {
+      allow read: if owns(uid) || friendOf(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['pages', 'mocks', 'duels', 'studying', 'updatedAt'])
+        && request.resource.data.pages is bool && request.resource.data.mocks is bool
+        && request.resource.data.duels is bool && request.resource.data.studying is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owns(uid);
+      match /items/{itemId} {
+        allow read: if owns(uid) || friendOf(uid);
+        allow create: if owns(uid)
+          && request.resource.data.keys().hasOnly(['type', 'title', 'course', 'url', 'score', 'max', 'at'])
+          && request.resource.data.type in ['page', 'mock', 'duel']
+          && shortText(request.resource.data.title, 120)
+          && shortText(request.resource.data.course, 12)
+          && shortText(request.resource.data.url, 300)
+          && (request.resource.data.url == '' || request.resource.data.url.matches('/.*'))
+          && request.resource.data.score is number && request.resource.data.max is number
+          && request.resource.data.at == request.time;
+        allow delete: if owns(uid);
+        allow update: if false;
+      }
+    }
+
+    // Quiz duels: the same questions for both; each player adds their own
+    // result once.
+    match /duels/{duelId} {
+      allow read, delete: if isParty(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'course', 'courseName', 'qids', 'results', 'createdAt', 'updatedAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string && request.resource.data.toUid != request.auth.uid
+        && approvedBy(request.resource.data.toUid)
+        && request.resource.data.course is string && request.resource.data.course.matches('[a-z]{2,6}[0-9]{3}')
+        && shortText(request.resource.data.courseName, 40)
+        && request.resource.data.qids is list
+        && request.resource.data.qids.size() >= 3 && request.resource.data.qids.size() <= 20
+        && request.resource.data.results == {}
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isParty(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['results', 'updatedAt'])
+        && request.resource.data.results.diff(resource.data.results).affectedKeys().hasOnly([request.auth.uid])
+        && !(request.auth.uid in resource.data.results)
+        && request.resource.data.results[request.auth.uid].keys().hasOnly(['score', 'total', 'picks', 'at'])
+        && request.resource.data.results[request.auth.uid].total == resource.data.qids.size()
+        && request.resource.data.results[request.auth.uid].score is int
+        && request.resource.data.results[request.auth.uid].score >= 0
+        && request.resource.data.results[request.auth.uid].score <= resource.data.qids.size()
+        && request.resource.data.results[request.auth.uid].picks is list
+        && request.resource.data.results[request.auth.uid].picks.size() == resource.data.qids.size()
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // "Ask a friend" threads about a page, slide or question. Replies only
+    // ever get added to the end, each by whoever is writing.
+    match /asks/{askId} {
+      allow read, delete: if isParty(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'pageUrl', 'pageTitle', 'context', 'note', 'replies', 'createdAt', 'updatedAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string && request.resource.data.toUid != request.auth.uid
+        && approvedBy(request.resource.data.toUid)
+        && shortText(request.resource.data.pageUrl, 400)
+        && (request.resource.data.pageUrl == '' || request.resource.data.pageUrl.matches('/.*'))
+        && shortText(request.resource.data.pageTitle, 160)
+        && shortText(request.resource.data.context, 400)
+        && request.resource.data.note is string
+        && request.resource.data.note.size() >= 1 && request.resource.data.note.size() <= 1000
+        && request.resource.data.replies == []
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isParty(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'updatedAt'])
+        && request.resource.data.replies.size() == resource.data.replies.size() + 1
+        && request.resource.data.replies.size() <= 60
+        && request.resource.data.replies[0:resource.data.replies.size()] == resource.data.replies
+        && request.resource.data.replies[resource.data.replies.size()].keys().hasOnly(['uid', 'text', 'at'])
+        && request.resource.data.replies[resource.data.replies.size()].uid == request.auth.uid
+        && request.resource.data.replies[resource.data.replies.size()].text is string
+        && request.resource.data.replies[resource.data.replies.size()].text.size() >= 1
+        && request.resource.data.replies[resource.data.replies.size()].text.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Shared bookmark folders. Members see and add to them; only the owner
+    // renames, changes members or deletes; a member may leave.
+    function validFolderBase() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ownerUid', 'name', 'members', 'items', 'updatedAt'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && d.members is list && d.members.size() >= 1 && d.members.size() <= 20
+        && d.ownerUid in d.members
+        && d.items is list && d.items.size() <= 200
+        && d.updatedAt == request.time;
+    }
+    match /sharedFolders/{folderId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && validFolderBase()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.items.size() == 0;
+      allow update: if signedIn() && validFolderBase()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && ((resource.data.ownerUid == request.auth.uid)
+          || (request.auth.uid in resource.data.members
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items', 'updatedAt']))
+          || (request.auth.uid in resource.data.members
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
+            && request.resource.data.members.toSet()
+              == resource.data.members.toSet().difference([request.auth.uid].toSet())));
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
     match /usernames/{username} {

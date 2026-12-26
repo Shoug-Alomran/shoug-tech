@@ -380,11 +380,16 @@
         const t = teacher.data();
         if (!t.active || !Number.isInteger(t.sharePct)) return;
         batch.set(
-          db.collection("teachEarnings").doc("order__" + orderId + "__" + teacher.id),
+          db
+            .collection("teachEarnings")
+            .doc("order__" + orderId + "__" + teacher.id),
           {
             instructorUid: teacher.id,
             course: "ethics",
-            studentName: String(order.fullName || order.email || "").slice(0, 120),
+            studentName: String(order.fullName || order.email || "").slice(
+              0,
+              120,
+            ),
             paid: order.amount,
             coupon: "",
             couponPct: 0,

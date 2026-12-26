@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-no-page-search>
   <head>
     <link
       rel="icon"
@@ -1452,10 +1452,127 @@
       }
     </style>
     <style>
+      .sys-main {
+        display: block !important;
+        min-height: 0 !important;
+        padding-top: 0 !important;
+      }
       .pack-wrap {
         width: min(1100px, calc(100% - 48px));
         margin: 0 auto;
-        padding: 118px 0 80px;
+        padding: 56px 0 80px;
+      }
+      .pack-controls select {
+        flex: 1 1 320px;
+        max-width: 520px;
+      }
+      .pack-btn[aria-pressed="true"] {
+        background: #ff2a4b;
+        color: #050508;
+      }
+      .pack-btn-quiet {
+        border-color: rgba(143, 139, 154, 0.5);
+        color: #8f8b9a;
+      }
+      .pack-btn-quiet:hover {
+        background: transparent;
+        color: #ff2a4b;
+        border-color: #ff2a4b;
+      }
+      .pack-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: -18px 0 22px;
+      }
+      .pack-filters[hidden],
+      .pack-progress[hidden],
+      .pack-section[hidden],
+      .pack-empty[hidden] {
+        display: none;
+      }
+      .pack-chip {
+        appearance: none;
+        padding: 6px 12px;
+        border: 1px solid rgba(184, 41, 234, 0.34);
+        background: transparent;
+        color: #8f8b9a;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.66rem;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        text-decoration: line-through;
+      }
+      .pack-chip[aria-pressed="true"] {
+        background: rgba(184, 41, 234, 0.16);
+        color: inherit;
+        text-decoration: none;
+      }
+      .pack-progress {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 30px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.72rem;
+      }
+      .pack-progress-bar {
+        flex: 1;
+        max-width: 420px;
+        height: 6px;
+        background: rgba(143, 139, 154, 0.22);
+        overflow: hidden;
+      }
+      .pack-progress-fill {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: #b829ea;
+        transition: width 200ms ease;
+      }
+      .pack-count {
+        color: #8f8b9a;
+        letter-spacing: 0.08em;
+        margin-inline-start: 6px;
+      }
+      .pack-row {
+        cursor: pointer;
+      }
+      .pack-row input.pack-box {
+        appearance: none;
+        cursor: pointer;
+        display: grid;
+        place-content: center;
+        width: 15px;
+        height: 15px;
+        margin: 2px 0 0;
+        background: transparent;
+      }
+      .pack-row input.pack-box:checked,
+      body.shoug-light-mode .pack-row input.pack-box:checked {
+        background: #b829ea !important;
+        border-color: #b829ea !important;
+        opacity: 1 !important;
+      }
+      .pack-row input.pack-box:checked::after {
+        content: "" !important;
+        display: block !important;
+        width: 4px;
+        height: 8px;
+        border: solid #fff;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-1px) rotate(45deg);
+      }
+      .pack-row input.pack-box:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+      .pack-row.is-done a {
+        color: #8f8b9a;
+        text-decoration: line-through;
+      }
+      .hide-done .pack-row.is-done {
+        display: none;
       }
       .pack-label {
         font-family: "JetBrains Mono", monospace;
@@ -1577,6 +1694,12 @@
       body.shoug-light-mode .pack-row a {
         color: #16111f;
       }
+      body.shoug-light-mode .pack-row.is-done a {
+        color: #7a7287;
+      }
+      body.shoug-light-mode .pack-row {
+        border-bottom-color: rgba(22, 17, 31, 0.08);
+      }
       body.shoug-light-mode .pack-controls select {
         background: #fff;
         color: #16111f;
@@ -1584,6 +1707,8 @@
       }
       @media print {
         .pack-controls,
+        .pack-filters,
+        .pack-progress,
         .pack-label {
           display: none !important;
         }
@@ -1603,7 +1728,14 @@
           font-size: 10pt;
         }
         .pack-box {
-          border-color: #000;
+          border-color: #000 !important;
+          opacity: 1 !important;
+        }
+        .pack-row input.pack-box:checked {
+          background: #000;
+        }
+        .pack-row.is-done a {
+          color: #555;
         }
         .pack-section h2 {
           color: #000;
@@ -1784,9 +1916,10 @@
         <div class="pack-label">[ STUDY PACK ]</div>
         <h1>Build a printable revision checklist</h1>
         <p class="pack-intro">
-          Pick a course and this collects every slide breakdown, study resource
-          and practice exam it has into one checklist you can tick through — on
-          screen, or printed for a revision session away from a laptop.
+          Pick a course to get every slide deck, breakdown, study resource and
+          practice exam it has as one checklist. Tick things off as you revise:
+          your ticks stay in this browser, and pages you marked Done on the site
+          are ticked already. Print it for a session away from a laptop.
         </p>
 
         <div class="pack-controls">
@@ -1794,11 +1927,43 @@
           <select id="pack-course">
             <option value="">Select a course…</option>
           </select>
-          <button class="pack-btn" id="pack-print" type="button" disabled>
+          <button
+            class="pack-btn"
+            id="pack-hide-done"
+            type="button"
+            aria-pressed="false"
+            disabled
+            data-ar-text="إخفاء المنجز"
+          >
+            Hide done
+          </button>
+          <button
+            class="pack-btn"
+            id="pack-print"
+            type="button"
+            disabled
+            data-ar-text="طباعة"
+          >
             Print
+          </button>
+          <button
+            class="pack-btn pack-btn-quiet"
+            id="pack-reset"
+            type="button"
+            disabled
+            data-ar-text="مسح العلامات"
+          >
+            Clear ticks
           </button>
         </div>
 
+        <div class="pack-filters" id="pack-filters" hidden></div>
+        <div class="pack-progress" id="pack-progress" hidden>
+          <div class="pack-progress-bar">
+            <span class="pack-progress-fill"></span>
+          </div>
+          <span class="pack-progress-text"></span>
+        </div>
         <div class="pack-meta" id="pack-meta"></div>
         <div id="pack-output">
           <p class="pack-empty">Choose a course to build its pack.</p>
@@ -1862,7 +2027,7 @@
       </div>
     </footer>
     <script src="/javascripts/course-manifest.js"></script>
-    <script src="/javascripts/study-pack.js" defer></script>
+    <script src="/javascripts/study-pack.js?v=2" defer></script>
     <script src="/javascripts/html-theme-sync.js"></script>
     <script src="/javascripts/standalone-theme.js"></script>
     <script src="/javascripts/mobile-navigation.js" defer></script>

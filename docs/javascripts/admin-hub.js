@@ -73,7 +73,8 @@
   function latest(list) {
     var best = null;
     list.forEach(function (d) {
-      var x = d.lastSeenAt && d.lastSeenAt.toDate ? d.lastSeenAt.toDate() : null;
+      var x =
+        d.lastSeenAt && d.lastSeenAt.toDate ? d.lastSeenAt.toDate() : null;
       if (x && (!best || x > best)) best = x;
     });
     return best;
@@ -100,8 +101,13 @@
     return healthRow(
       fresh ? "ok" : "warn",
       title,
-      list.length + " student" + (list.length === 1 ? "" : "s") + " tracked · " +
-        views(list) + " lesson views · last write " + ago(last) +
+      list.length +
+        " student" +
+        (list.length === 1 ? "" : "s") +
+        " tracked · " +
+        views(list) +
+        " lesson views · last write " +
+        ago(last) +
         (fresh ? "" : ". Nothing recorded in the last 14 days."),
     );
   }
@@ -109,16 +115,28 @@
     return healthRow(
       "bad",
       title,
-      "Couldn't read it (" + ((error && error.code) || (error && error.message) || "error") +
+      "Couldn't read it (" +
+        ((error && error.code) || (error && error.message) || "error") +
         "). If it says permission-denied, the live Firestore rules are missing this collection: paste firebase/firestore.rules in the console.",
     );
   }
   function loadHealth(db) {
     var host = $("ah-health");
     var badge = $("ah-lessons");
-    var lessons = db.collection("teachCourses").doc("ethics").collection("lessons").get();
-    var player = db.collection("teachProgress").where("course", "==", "ethics").get();
-    var pages = db.collection("courseProgress").doc("ethics").collection("students").get();
+    var lessons = db
+      .collection("teachCourses")
+      .doc("ethics")
+      .collection("lessons")
+      .get();
+    var player = db
+      .collection("teachProgress")
+      .where("course", "==", "ethics")
+      .get();
+    var pages = db
+      .collection("courseProgress")
+      .doc("ethics")
+      .collection("students")
+      .get();
     var data = function (snap) {
       return snap.docs.map(function (d) {
         return d.data();
@@ -126,32 +144,66 @@
     };
     var settle = function (p) {
       return p.then(
-        function (v) { return { ok: true, value: v }; },
-        function (e) { return { ok: false, error: e }; },
+        function (v) {
+          return { ok: true, value: v };
+        },
+        function (e) {
+          return { ok: false, error: e };
+        },
       );
     };
-    Promise.all([settle(lessons), settle(player), settle(pages)]).then(function (r) {
-      var rows = [];
-      if (!r[0].ok) {
-        rows.push(failRow("Lessons in your instructor course", r[0].error));
-      } else {
-        var all = data(r[0].value);
-        var shown = all.filter(function (l) { return !l.hidden && l.video; }).length;
-        badge.textContent = shown ? shown + " lessons" : "No lessons yet";
-        badge.classList.toggle("has-items", !shown);
+    Promise.all([settle(lessons), settle(player), settle(pages)]).then(
+      function (r) {
+        var rows = [];
+        if (!r[0].ok) {
+          rows.push(failRow("Lessons in your instructor course", r[0].error));
+        } else {
+          var all = data(r[0].value);
+          var shown = all.filter(function (l) {
+            return !l.hidden && l.video;
+          }).length;
+          badge.textContent = shown ? shown + " lessons" : "No lessons yet";
+          badge.classList.toggle("has-items", !shown);
+          rows.push(
+            shown
+              ? healthRow(
+                  "ok",
+                  "Lessons in your instructor course",
+                  shown +
+                    " visible lessons with video, so the player has something to track.",
+                )
+              : healthRow(
+                  "bad",
+                  "Lessons in your instructor course",
+                  "None yet, so the course player has nothing to track. Open Instructors and click “Import Ethics lessons”.",
+                ),
+          );
+        }
         rows.push(
-          shown
-            ? healthRow("ok", "Lessons in your instructor course", shown + " visible lessons with video, so the player has something to track.")
-            : healthRow("bad", "Lessons in your instructor course", "None yet, so the course player has nothing to track. Open Instructors and click “Import Ethics lessons”."),
+          r[1].ok
+            ? trackerRow(
+                "Course player tracker (instructor portal stats)",
+                data(r[1].value),
+              )
+            : failRow(
+                "Course player tracker (instructor portal stats)",
+                r[1].error,
+              ),
         );
-      }
-      rows.push(r[1].ok ? trackerRow("Course player tracker (instructor portal stats)", data(r[1].value)) : failRow("Course player tracker (instructor portal stats)", r[1].error));
-      rows.push(r[2].ok ? trackerRow("Study pages tracker (Ethics pages panel)", data(r[2].value)) : failRow("Study pages tracker (Ethics pages panel)", r[2].error));
-      host.textContent = "";
-      rows.forEach(function (row) {
-        host.appendChild(row);
-      });
-    });
+        rows.push(
+          r[2].ok
+            ? trackerRow(
+                "Study pages tracker (Ethics pages panel)",
+                data(r[2].value),
+              )
+            : failRow("Study pages tracker (Ethics pages panel)", r[2].error),
+        );
+        host.textContent = "";
+        rows.forEach(function (row) {
+          host.appendChild(row);
+        });
+      },
+    );
   }
 
   // ---------------------------------------------------------------- home --

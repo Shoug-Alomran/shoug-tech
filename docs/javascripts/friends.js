@@ -128,13 +128,20 @@
   }
   function dayIndex(d) {
     if (typeof d === "number") return d >= 0 && d <= 4 ? d : -1;
-    return DAY_KEYS.indexOf(String(d || "").toLowerCase().slice(0, 3));
+    return DAY_KEYS.indexOf(
+      String(d || "")
+        .toLowerCase()
+        .slice(0, 3),
+    );
   }
   var termLabel = window.ShougFriendShare.termLabel;
   function avatar(p, size) {
     p = p || {};
     var c = safeColor(p.avatarColor);
-    var init = (p.displayName || p.username || "?").trim().charAt(0).toUpperCase();
+    var init = (p.displayName || p.username || "?")
+      .trim()
+      .charAt(0)
+      .toUpperCase();
     return (
       '<span class="fr-av" style="width:' +
       size +
@@ -169,7 +176,10 @@
     console.warn("[friends]", e);
     toast(
       e && e.code === "permission-denied"
-        ? L("Not allowed — it may have changed. Refresh and try again.", "غير مسموح — ربما تغيّر شيء. حدّث الصفحة وحاول مجددًا.")
+        ? L(
+            "Not allowed — it may have changed. Refresh and try again.",
+            "غير مسموح — ربما تغيّر شيء. حدّث الصفحة وحاول مجددًا.",
+          )
         : L("Something went wrong. Try again.", "حدث خطأ. حاول مرة أخرى."),
       true,
     );
@@ -340,9 +350,7 @@
   }
 
   function refresh() {
-    return loadAll()
-      .then(render)
-      .catch(fail);
+    return loadAll().then(render).catch(fail);
   }
 
   // ── What I share ──────────────────────────────────────────────────────────
@@ -422,11 +430,23 @@
   // ── Friend requests ──────────────────────────────────────────────────────
   function relation(uid) {
     if (uid === me.uid) return "me";
-    if (state.friends.some(function (f) { return f.uid === uid; }))
+    if (
+      state.friends.some(function (f) {
+        return f.uid === uid;
+      })
+    )
       return "friend";
-    if (state.incoming.some(function (r) { return r.fromUid === uid; }))
+    if (
+      state.incoming.some(function (r) {
+        return r.fromUid === uid;
+      })
+    )
       return "incoming";
-    if (state.outgoing.some(function (r) { return r.toUid === uid; }))
+    if (
+      state.outgoing.some(function (r) {
+        return r.toUid === uid;
+      })
+    )
       return "outgoing";
     return "none";
   }
@@ -487,19 +507,29 @@
   }
 
   function unfriend(uid) {
-    var f = state.friends.filter(function (x) { return x.uid === uid; })[0];
+    var f = state.friends.filter(function (x) {
+      return x.uid === uid;
+    })[0];
     if (
       !window.confirm(
         L(
-          "Remove " + nameOf(f && f.profile) + " from your friends? You'll stop seeing each other's schedules.",
-          "إزالة " + nameOf(f && f.profile) + " من أصدقائك؟ لن يرى أحدكما جدول الآخر بعد الآن.",
+          "Remove " +
+            nameOf(f && f.profile) +
+            " from your friends? You'll stop seeing each other's schedules.",
+          "إزالة " +
+            nameOf(f && f.profile) +
+            " من أصدقائك؟ لن يرى أحدكما جدول الآخر بعد الآن.",
         ),
       )
     )
       return;
     var batch = db.batch();
-    batch.delete(db.collection("friends").doc(me.uid).collection("list").doc(uid));
-    batch.delete(db.collection("friends").doc(uid).collection("list").doc(me.uid));
+    batch.delete(
+      db.collection("friends").doc(me.uid).collection("list").doc(uid),
+    );
+    batch.delete(
+      db.collection("friends").doc(uid).collection("list").doc(me.uid),
+    );
     return batch
       .commit()
       .then(function () {
@@ -511,7 +541,9 @@
   }
 
   function search(q) {
-    q = String(q || "").trim().replace(/^@/, "");
+    q = String(q || "")
+      .trim()
+      .replace(/^@/, "");
     state.searchQuery = q;
     if (q.length < 2) {
       state.search = [];
@@ -581,22 +613,48 @@
     var err = $("fr-slot-err");
     err.textContent = "";
     if (!date || date < todayStr())
-      return (err.textContent = L("Pick today or a later date.", "اختر اليوم أو تاريخًا لاحقًا."));
+      return (err.textContent = L(
+        "Pick today or a later date.",
+        "اختر اليوم أو تاريخًا لاحقًا.",
+      ));
     if (mins(start) == null || mins(end) == null || mins(end) <= mins(start))
-      return (err.textContent = L("The end time must be after the start.", "يجب أن يكون وقت النهاية بعد البداية."));
+      return (err.textContent = L(
+        "The end time must be after the start.",
+        "يجب أن يكون وقت النهاية بعد البداية.",
+      ));
     var now = new Date();
-    if (date === todayStr() && mins(end) <= now.getHours() * 60 + now.getMinutes())
-      return (err.textContent = L("That time has already passed today.", "هذا الوقت انتهى اليوم."));
+    if (
+      date === todayStr() &&
+      mins(end) <= now.getHours() * 60 + now.getMinutes()
+    )
+      return (err.textContent = L(
+        "That time has already passed today.",
+        "هذا الوقت انتهى اليوم.",
+      ));
     var slots = Object.assign({}, (state.myShare && state.myShare.slots) || {});
     if (Object.keys(slots).length >= 60)
-      return (err.textContent = L("You can post up to 60 slots.", "يمكنك نشر 60 موعدًا كحد أقصى."));
-    slots[newId()] = { date: date, start: start, end: end, note: note, booked: false };
+      return (err.textContent = L(
+        "You can post up to 60 slots.",
+        "يمكنك نشر 60 موعدًا كحد أقصى.",
+      ));
+    slots[newId()] = {
+      date: date,
+      start: start,
+      end: end,
+      note: note,
+      booked: false,
+    };
     var btn = $("fr-slot-add");
     btn.disabled = true;
     syncShare(true, { slots: slots })
       .then(function () {
         $("fr-slot-note").value = "";
-        toast(L("Free time posted. Your friends can book it.", "تم نشر وقت الفراغ. يمكن لأصدقائك حجزه."));
+        toast(
+          L(
+            "Free time posted. Your friends can book it.",
+            "تم نشر وقت الفراغ. يمكن لأصدقائك حجزه.",
+          ),
+        );
         render();
       })
       .catch(fail)
@@ -632,7 +690,14 @@
       .commit()
       .then(function () {
         booked.forEach(function (b) {
-          notify(b.bookerUid, "booking-update", L("Declined: ", "مرفوض: ") + dateLabel(b.date) + " · " + clock(b.start));
+          notify(
+            b.bookerUid,
+            "booking-update",
+            L("Declined: ", "مرفوض: ") +
+              dateLabel(b.date) +
+              " · " +
+              clock(b.start),
+          );
         });
         return syncShare(true, { slots: slots });
       })
@@ -648,7 +713,9 @@
   }
 
   function answerBooking(id, yes) {
-    var b = state.ownerBookings.filter(function (x) { return x.id === id; })[0];
+    var b = state.ownerBookings.filter(function (x) {
+      return x.id === id;
+    })[0];
     if (!b) return;
     var batch = db.batch();
     batch.update(db.collection("bookings").doc(id), {
@@ -670,9 +737,18 @@
     batch
       .commit()
       .then(function () {
-        notify(b.bookerUid, "booking-update", (yes ? L("Accepted: ", "مقبول: ") : L("Declined: ", "مرفوض: ")) + when);
+        notify(
+          b.bookerUid,
+          "booking-update",
+          (yes ? L("Accepted: ", "مقبول: ") : L("Declined: ", "مرفوض: ")) +
+            when,
+        );
         others.forEach(function (x) {
-          notify(x.bookerUid, "booking-update", L("Declined: ", "مرفوض: ") + when);
+          notify(
+            x.bookerUid,
+            "booking-update",
+            L("Declined: ", "مرفوض: ") + when,
+          );
         });
         return yes ? setSlotBooked(b.slotId, true) : null;
       })
@@ -682,7 +758,9 @@
 
   function cancelBooking(id, asOwner) {
     var list = asOwner ? state.ownerBookings : state.myBookings;
-    var b = list.filter(function (x) { return x.id === id; })[0];
+    var b = list.filter(function (x) {
+      return x.id === id;
+    })[0];
     if (!b) return;
     if (!window.confirm(L("Cancel this booking?", "إلغاء هذا الحجز؟"))) return;
     db.collection("bookings")
@@ -690,7 +768,11 @@
       .delete()
       .then(function () {
         var when = dateLabel(b.date) + " · " + clock(b.start);
-        notify(asOwner ? b.bookerUid : b.ownerUid, "booking-update", L("Cancelled: ", "ملغى: ") + when);
+        notify(
+          asOwner ? b.bookerUid : b.ownerUid,
+          "booking-update",
+          L("Cancelled: ", "ملغى: ") + when,
+        );
         return asOwner && b.status === "accepted"
           ? setSlotBooked(b.slotId, false)
           : null;
@@ -703,7 +785,9 @@
   }
 
   function book(friendUid, slotId) {
-    var f = state.friends.filter(function (x) { return x.uid === friendUid; })[0];
+    var f = state.friends.filter(function (x) {
+      return x.uid === friendUid;
+    })[0];
     var slot = f && f.share && f.share.slots && f.share.slots[slotId];
     if (!slot) return;
     var noteEl = $("fr-note-" + slotId);
@@ -725,13 +809,31 @@
         updatedAt: serverTime(),
       })
       .then(function () {
-        notify(friendUid, "booking-request", dateLabel(slot.date) + " · " + clock(slot.start) + (note ? " — " + note : ""));
-        toast(L("Request sent. You'll be notified when they answer.", "تم إرسال الطلب. ستصلك إشعار عند الرد."));
+        notify(
+          friendUid,
+          "booking-request",
+          dateLabel(slot.date) +
+            " · " +
+            clock(slot.start) +
+            (note ? " — " + note : ""),
+        );
+        toast(
+          L(
+            "Request sent. You'll be notified when they answer.",
+            "تم إرسال الطلب. ستصلك إشعار عند الرد.",
+          ),
+        );
         return refresh();
       })
       .catch(function (e) {
         if (e && e.code === "permission-denied")
-          toast(L("That slot was just booked or removed.", "تم حجز هذا الموعد أو حذفه للتو."), true);
+          toast(
+            L(
+              "That slot was just booked or removed.",
+              "تم حجز هذا الموعد أو حذفه للتو.",
+            ),
+            true,
+          );
         else fail(e);
         refresh();
       });
@@ -827,7 +929,14 @@
           "%;height:" +
           ((e - s) / span) * 100 +
           '%" title="' +
-          esc(c.title + " · " + clock(s) + "–" + clock(e) + (c.room ? " · " + c.room : "")) +
+          esc(
+            c.title +
+              " · " +
+              clock(s) +
+              "–" +
+              clock(e) +
+              (c.room ? " · " + c.room : ""),
+          ) +
           '"><b>' +
           esc(courseCode(c.title) || c.title) +
           "</b><span>" +
@@ -859,16 +968,36 @@
     return n ? ' <span class="fr-badge">' + n + "</span>" : "";
   }
 
+  /** friends-social.js adds tabs (Activity, Duels, Asks, Folders,
+   *  Leaderboard) and a strip on each friend's page through
+   *  window.ShougFriendsExtra. */
+  function extra(fn, arg) {
+    var x = window.ShougFriendsExtra;
+    try {
+      return x && typeof x[fn] === "function" ? x[fn](arg) : null;
+    } catch (e) {
+      console.warn("[friends] extra", e);
+      return null;
+    }
+  }
+
   function render() {
     var pendingForMe = state.ownerBookings.filter(function (b) {
       return b.status === "pending";
     }).length;
     var tabs = [
-      ["friends", L("Friends", "الأصدقاء"), state.friends.length ? '<span class="fr-count">' + state.friends.length + "</span>" : ""],
+      [
+        "friends",
+        L("Friends", "الأصدقاء"),
+        state.friends.length
+          ? '<span class="fr-count">' + state.friends.length + "</span>"
+          : "",
+      ],
+    ].concat(extra("tabs") || [], [
       ["requests", L("Requests", "الطلبات"), badge(state.incoming.length)],
       ["time", L("My free time", "وقت فراغي"), badge(pendingForMe)],
       ["bookings", L("My bookings", "حجوزاتي"), ""],
-    ];
+    ]);
     $("fr-tabs").innerHTML = tabs
       .map(function (t) {
         return (
@@ -887,7 +1016,12 @@
     if (state.tab === "requests") body.innerHTML = requestsHtml();
     else if (state.tab === "time") body.innerHTML = timeHtml();
     else if (state.tab === "bookings") body.innerHTML = bookingsHtml();
-    else body.innerHTML = state.openFriend ? friendHtml(state.openFriend) : friendsHtml();
+    else if (extra("owns", state.tab))
+      body.innerHTML = extra("html", state.tab);
+    else
+      body.innerHTML = state.openFriend
+        ? friendHtml(state.openFriend)
+        : friendsHtml();
     renderSearch();
   }
 
@@ -901,7 +1035,10 @@
     if (!state.search.length) {
       box.innerHTML =
         '<div class="fr-empty small">' +
-        L("No students match “" + esc(state.searchQuery) + "”.", "لا يوجد طلاب يطابقون “" + esc(state.searchQuery) + "”.") +
+        L(
+          "No students match “" + esc(state.searchQuery) + "”.",
+          "لا يوجد طلاب يطابقون “" + esc(state.searchQuery) + "”.",
+        ) +
         "</div>";
       return;
     }
@@ -912,10 +1049,20 @@
           rel === "friend"
             ? '<span class="fr-pill ok">' + L("Friends", "أصدقاء") + "</span>"
             : rel === "outgoing"
-              ? '<span class="fr-pill">' + L("Requested", "تم الطلب") + "</span>"
+              ? '<span class="fr-pill">' +
+                L("Requested", "تم الطلب") +
+                "</span>"
               : rel === "incoming"
-                ? '<button class="fr-btn primary" data-act="accept" data-uid="' + esc(r.uid) + '">' + L("Accept", "قبول") + "</button>"
-                : '<button class="fr-btn primary" data-act="add" data-uid="' + esc(r.uid) + '">' + L("Add friend", "إضافة صديق") + "</button>";
+                ? '<button class="fr-btn primary" data-act="accept" data-uid="' +
+                  esc(r.uid) +
+                  '">' +
+                  L("Accept", "قبول") +
+                  "</button>"
+                : '<button class="fr-btn primary" data-act="add" data-uid="' +
+                  esc(r.uid) +
+                  '">' +
+                  L("Add friend", "إضافة صديق") +
+                  "</button>";
         return (
           '<div class="fr-row">' +
           avatar(r.profile, 36) +
@@ -990,10 +1137,16 @@
               : Object.keys(codes).length + L(" courses", " مواد")) +
             "</span>" +
             (common.length
-              ? '<span class="hl">' + common.length + L(" in common", " مشتركة") + "</span>"
+              ? '<span class="hl">' +
+                common.length +
+                L(" in common", " مشتركة") +
+                "</span>"
               : "") +
             (open
-              ? '<span class="ok">' + open + L(" free slots", " أوقات متاحة") + "</span>"
+              ? '<span class="ok">' +
+                open +
+                L(" free slots", " أوقات متاحة") +
+                "</span>"
               : "") +
             "</div></button>"
           );
@@ -1004,7 +1157,9 @@
   }
 
   function friendHtml(uid) {
-    var f = state.friends.filter(function (x) { return x.uid === uid; })[0];
+    var f = state.friends.filter(function (x) {
+      return x.uid === uid;
+    })[0];
     if (!f) {
       state.openFriend = null;
       return friendsHtml();
@@ -1036,60 +1191,137 @@
       '">' +
       L("Remove friend", "إزالة الصديق") +
       "</button></div>";
+    out += extra("friendHtml", uid) || "";
 
     // Classes
-    out += '<section class="fr-sec"><h3>' + L("Registered classes", "المحاضرات المسجلة") +
-      (sh.termLabel ? ' <small>' + esc(sh.termLabel) + "</small>" : "") + "</h3>";
+    out +=
+      '<section class="fr-sec"><h3>' +
+      L("Registered classes", "المحاضرات المسجلة") +
+      (sh.termLabel ? " <small>" + esc(sh.termLabel) + "</small>" : "") +
+      "</h3>";
     if (!f.share)
-      out += '<div class="fr-empty small">' + L("They haven't opened Friends yet, so nothing is shared.", "لم يفتح صفحة الأصدقاء بعد، لذا لا يوجد شيء مُشارك.") + "</div>";
+      out +=
+        '<div class="fr-empty small">' +
+        L(
+          "They haven't opened Friends yet, so nothing is shared.",
+          "لم يفتح صفحة الأصدقاء بعد، لذا لا يوجد شيء مُشارك.",
+        ) +
+        "</div>";
     else if (sh.shareClasses === false)
-      out += '<div class="fr-empty small">' + L("They chose not to share their classes.", "اختار عدم مشاركة محاضراته.") + "</div>";
+      out +=
+        '<div class="fr-empty small">' +
+        L(
+          "They chose not to share their classes.",
+          "اختار عدم مشاركة محاضراته.",
+        ) +
+        "</div>";
     else if (!classes.length)
-      out += '<div class="fr-empty small">' + L("No classes in their calendar for this term.", "لا توجد محاضرات في تقويمه لهذا الفصل.") + "</div>";
+      out +=
+        '<div class="fr-empty small">' +
+        L(
+          "No classes in their calendar for this term.",
+          "لا توجد محاضرات في تقويمه لهذا الفصل.",
+        ) +
+        "</div>";
     else {
       if (common.length)
-        out += '<p class="fr-note"><span class="fr-key"></span>' +
-          L("You're both taking ", "تدرسان معًا ") + "<b>" + esc(common.join(", ")) + "</b></p>";
+        out +=
+          '<p class="fr-note"><span class="fr-key"></span>' +
+          L("You're both taking ", "تدرسان معًا ") +
+          "<b>" +
+          esc(common.join(", ")) +
+          "</b></p>";
       var both = myCls.length ? freeTogether(myCls, classes) : [];
       if (both.length)
-        out += '<p class="fr-note"><span class="fr-key free"></span>' +
-          L("You're both free", "أنتما متفرغان معًا") + "</p>";
+        out +=
+          '<p class="fr-note"><span class="fr-key free"></span>' +
+          L("You're both free", "أنتما متفرغان معًا") +
+          "</p>";
       out += gridHtml(classes, common, both);
       if (!myCls.length) {
-        out += '<p class="fr-note dim">' + L("Add your own classes to your calendar to see when you're both free.", "أضف محاضراتك إلى تقويمك لترى متى تكونان متفرغين معًا.") +
-          ' <a href="/academics/schedule-planner/">' + L("Schedule planner →", "مخطط الجدول ←") + "</a></p>";
+        out +=
+          '<p class="fr-note dim">' +
+          L(
+            "Add your own classes to your calendar to see when you're both free.",
+            "أضف محاضراتك إلى تقويمك لترى متى تكونان متفرغين معًا.",
+          ) +
+          ' <a href="/academics/schedule-planner/">' +
+          L("Schedule planner →", "مخطط الجدول ←") +
+          "</a></p>";
       }
     }
     out += "</section>";
 
     // Free time to book
     var slots = Object.keys(sh.slots || {})
-      .map(function (id) { return Object.assign({ id: id }, sh.slots[id]); })
-      .filter(function (s) { return s.date >= todayStr(); })
-      .sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
-    out += '<section class="fr-sec"><h3>' + L("Book their free time", "احجز من وقت فراغه") + "</h3>";
+      .map(function (id) {
+        return Object.assign({ id: id }, sh.slots[id]);
+      })
+      .filter(function (s) {
+        return s.date >= todayStr();
+      })
+      .sort(function (a, b) {
+        return (a.date + a.start).localeCompare(b.date + b.start);
+      });
+    out +=
+      '<section class="fr-sec"><h3>' +
+      L("Book their free time", "احجز من وقت فراغه") +
+      "</h3>";
     if (!slots.length)
-      out += '<div class="fr-empty small">' + L("No free time posted right now.", "لا توجد أوقات فراغ منشورة حاليًا.") + "</div>";
+      out +=
+        '<div class="fr-empty small">' +
+        L(
+          "No free time posted right now.",
+          "لا توجد أوقات فراغ منشورة حاليًا.",
+        ) +
+        "</div>";
     else
-      out += slots.map(function (s) {
-        var mineB = state.myBookings.filter(function (b) {
-          return b.ownerUid === uid && b.slotId === s.id;
-        })[0];
-        var right;
-        if (mineB)
-          right = statusPill(mineB.status) +
-            (mineB.status !== "declined"
-              ? ' <button class="fr-btn ghost" type="button" data-act="cancel-mine" data-id="' + esc(mineB.id) + '">' + L("Cancel", "إلغاء") + "</button>"
-              : "");
-        else if (s.booked)
-          right = '<span class="fr-pill">' + L("Taken", "محجوز") + "</span>";
-        else
-          right = '<input class="fr-input sm" id="fr-note-' + esc(s.id) + '" maxlength="200" placeholder="' +
-            esc(L("What for? (optional)", "لأي غرض؟ (اختياري)")) + '">' +
-            '<button class="fr-btn primary" type="button" data-act="book" data-uid="' + esc(uid) + '" data-id="' + esc(s.id) + '">' + L("Book", "احجز") + "</button>";
-        return '<div class="fr-row slot"><div class="fr-when"><b>' + esc(dateLabel(s.date)) + "</b><span>" +
-          clock(s.start) + "–" + clock(s.end) + (s.note ? " · " + esc(s.note) : "") + "</span></div><div class=\"fr-acts\">" + right + "</div></div>";
-      }).join("");
+      out += slots
+        .map(function (s) {
+          var mineB = state.myBookings.filter(function (b) {
+            return b.ownerUid === uid && b.slotId === s.id;
+          })[0];
+          var right;
+          if (mineB)
+            right =
+              statusPill(mineB.status) +
+              (mineB.status !== "declined"
+                ? ' <button class="fr-btn ghost" type="button" data-act="cancel-mine" data-id="' +
+                  esc(mineB.id) +
+                  '">' +
+                  L("Cancel", "إلغاء") +
+                  "</button>"
+                : "");
+          else if (s.booked)
+            right = '<span class="fr-pill">' + L("Taken", "محجوز") + "</span>";
+          else
+            right =
+              '<input class="fr-input sm" id="fr-note-' +
+              esc(s.id) +
+              '" maxlength="200" placeholder="' +
+              esc(L("What for? (optional)", "لأي غرض؟ (اختياري)")) +
+              '">' +
+              '<button class="fr-btn primary" type="button" data-act="book" data-uid="' +
+              esc(uid) +
+              '" data-id="' +
+              esc(s.id) +
+              '">' +
+              L("Book", "احجز") +
+              "</button>";
+          return (
+            '<div class="fr-row slot"><div class="fr-when"><b>' +
+            esc(dateLabel(s.date)) +
+            "</b><span>" +
+            clock(s.start) +
+            "–" +
+            clock(s.end) +
+            (s.note ? " · " + esc(s.note) : "") +
+            '</span></div><div class="fr-acts">' +
+            right +
+            "</div></div>"
+          );
+        })
+        .join("");
     out += "</section>";
     return out;
   }
@@ -1105,88 +1337,249 @@
   }
 
   function requestsHtml() {
-    var out = '<section class="fr-sec"><h3>' + L("Asking to be your friend", "يطلبون صداقتك") + "</h3>";
+    var out =
+      '<section class="fr-sec"><h3>' +
+      L("Asking to be your friend", "يطلبون صداقتك") +
+      "</h3>";
     out += state.incoming.length
-      ? state.incoming.map(function (r) {
-          var p = { username: r.fromUsername, displayName: r.fromDisplayName, avatarColor: r.fromAvatarColor };
-          return '<div class="fr-row">' + avatar(p, 36) + '<div class="fr-who"><b>' + esc(nameOf(p)) + "</b><span>@" + esc(r.fromUsername) +
-            '</span></div><div class="fr-acts"><button class="fr-btn primary" type="button" data-act="accept" data-uid="' + esc(r.fromUid) + '">' +
-            L("Approve", "موافقة") + '</button><button class="fr-btn ghost" type="button" data-act="decline" data-id="' + esc(r.id) + '">' +
-            L("Decline", "رفض") + "</button></div></div>";
-        }).join("")
-      : '<div class="fr-empty small">' + L("No requests right now.", "لا توجد طلبات حاليًا.") + "</div>";
-    out += '<p class="fr-note dim">' + L("Approving lets them see the classes and free time you share. You can remove a friend at any time.",
-      "الموافقة تسمح له برؤية محاضراتك وأوقات فراغك المُشارَكة. يمكنك إزالة الصديق في أي وقت.") + "</p></section>";
+      ? state.incoming
+          .map(function (r) {
+            var p = {
+              username: r.fromUsername,
+              displayName: r.fromDisplayName,
+              avatarColor: r.fromAvatarColor,
+            };
+            return (
+              '<div class="fr-row">' +
+              avatar(p, 36) +
+              '<div class="fr-who"><b>' +
+              esc(nameOf(p)) +
+              "</b><span>@" +
+              esc(r.fromUsername) +
+              '</span></div><div class="fr-acts"><button class="fr-btn primary" type="button" data-act="accept" data-uid="' +
+              esc(r.fromUid) +
+              '">' +
+              L("Approve", "موافقة") +
+              '</button><button class="fr-btn ghost" type="button" data-act="decline" data-id="' +
+              esc(r.id) +
+              '">' +
+              L("Decline", "رفض") +
+              "</button></div></div>"
+            );
+          })
+          .join("")
+      : '<div class="fr-empty small">' +
+        L("No requests right now.", "لا توجد طلبات حاليًا.") +
+        "</div>";
+    out +=
+      '<p class="fr-note dim">' +
+      L(
+        "Approving lets them see the classes and free time you share. You can remove a friend at any time.",
+        "الموافقة تسمح له برؤية محاضراتك وأوقات فراغك المُشارَكة. يمكنك إزالة الصديق في أي وقت.",
+      ) +
+      "</p></section>";
     out += '<section class="fr-sec"><h3>' + L("You asked", "طلباتك") + "</h3>";
     out += state.outgoing.length
-      ? state.outgoing.map(function (r) {
-          return '<div class="fr-row">' + avatar(r.profile, 36) + '<div class="fr-who"><b>' + esc(nameOf(r.profile)) + "</b><span>@" +
-            esc((r.profile || {}).username || "") + '</span></div><div class="fr-acts"><span class="fr-pill">' + L("Waiting", "بانتظار الرد") +
-            '</span><button class="fr-btn ghost" type="button" data-act="withdraw" data-id="' + esc(r.id) + '">' + L("Withdraw", "سحب") + "</button></div></div>";
-        }).join("")
-      : '<div class="fr-empty small">' + L("No pending requests.", "لا توجد طلبات معلقة.") + "</div>";
+      ? state.outgoing
+          .map(function (r) {
+            return (
+              '<div class="fr-row">' +
+              avatar(r.profile, 36) +
+              '<div class="fr-who"><b>' +
+              esc(nameOf(r.profile)) +
+              "</b><span>@" +
+              esc((r.profile || {}).username || "") +
+              '</span></div><div class="fr-acts"><span class="fr-pill">' +
+              L("Waiting", "بانتظار الرد") +
+              '</span><button class="fr-btn ghost" type="button" data-act="withdraw" data-id="' +
+              esc(r.id) +
+              '">' +
+              L("Withdraw", "سحب") +
+              "</button></div></div>"
+            );
+          })
+          .join("")
+      : '<div class="fr-empty small">' +
+        L("No pending requests.", "لا توجد طلبات معلقة.") +
+        "</div>";
     return out + "</section>";
   }
 
   function timeHtml() {
     var set = currentSettings();
     var list = terms();
-    var out = '<section class="fr-sec"><h3>' + L("What your friends see", "ما يراه أصدقاؤك") + "</h3>" +
-      '<label class="fr-check"><input type="checkbox" id="fr-share-classes"' + (set.shareClasses ? " checked" : "") + "> " +
-      L("Share my registered classes", "شارك محاضراتي المسجلة") + "</label>" +
-      '<label class="fr-check"><input type="checkbox" id="fr-show-rooms"' + (set.showRooms ? " checked" : "") + (set.shareClasses ? "" : " disabled") + "> " +
-      L("Include room numbers", "أظهر أرقام القاعات") + "</label>";
+    var out =
+      '<section class="fr-sec"><h3>' +
+      L("What your friends see", "ما يراه أصدقاؤك") +
+      "</h3>" +
+      '<label class="fr-check"><input type="checkbox" id="fr-share-classes"' +
+      (set.shareClasses ? " checked" : "") +
+      "> " +
+      L("Share my registered classes", "شارك محاضراتي المسجلة") +
+      "</label>" +
+      '<label class="fr-check"><input type="checkbox" id="fr-show-rooms"' +
+      (set.showRooms ? " checked" : "") +
+      (set.shareClasses ? "" : " disabled") +
+      "> " +
+      L("Include room numbers", "أظهر أرقام القاعات") +
+      "</label>";
     if (list.length > 1)
-      out += '<label class="fr-field">' + L("Term", "الفصل") + ' <select class="fr-input sm" id="fr-term">' +
-        list.map(function (t) {
-          return '<option value="' + esc(t) + '"' + (t === state.termId ? " selected" : "") + ">" + esc(termLabel(t)) + "</option>";
-        }).join("") + "</select></label>";
+      out +=
+        '<label class="fr-field">' +
+        L("Term", "الفصل") +
+        ' <select class="fr-input sm" id="fr-term">' +
+        list
+          .map(function (t) {
+            return (
+              '<option value="' +
+              esc(t) +
+              '"' +
+              (t === state.termId ? " selected" : "") +
+              ">" +
+              esc(termLabel(t)) +
+              "</option>"
+            );
+          })
+          .join("") +
+        "</select></label>";
     var cls = classesFor(state.termId, false);
-    out += '<p class="fr-note dim">' + (cls.length
-      ? L("Sharing " + cls.length + " class meetings from your calendar.", "تتم مشاركة " + cls.length + " من محاضراتك من تقويمك.")
-      : L("Your calendar has no classes yet.", "لا توجد محاضرات في تقويمك بعد.")) +
-      ' <a href="/academics/schedule-planner/">' + L("Build or update it in the schedule planner →", "أنشئه أو حدّثه في مخطط الجدول ←") + "</a></p></section>";
+    out +=
+      '<p class="fr-note dim">' +
+      (cls.length
+        ? L(
+            "Sharing " + cls.length + " class meetings from your calendar.",
+            "تتم مشاركة " + cls.length + " من محاضراتك من تقويمك.",
+          )
+        : L(
+            "Your calendar has no classes yet.",
+            "لا توجد محاضرات في تقويمك بعد.",
+          )) +
+      ' <a href="/academics/schedule-planner/">' +
+      L(
+        "Build or update it in the schedule planner →",
+        "أنشئه أو حدّثه في مخطط الجدول ←",
+      ) +
+      "</a></p></section>";
 
     // Incoming bookings
-    var pending = state.ownerBookings.filter(function (b) { return b.status !== "declined"; })
-      .sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
-    out += '<section class="fr-sec"><h3>' + L("Friends asking for your time", "أصدقاء يطلبون وقتك") + "</h3>";
+    var pending = state.ownerBookings
+      .filter(function (b) {
+        return b.status !== "declined";
+      })
+      .sort(function (a, b) {
+        return (a.date + a.start).localeCompare(b.date + b.start);
+      });
+    out +=
+      '<section class="fr-sec"><h3>' +
+      L("Friends asking for your time", "أصدقاء يطلبون وقتك") +
+      "</h3>";
     out += pending.length
-      ? pending.map(function (b) {
-          var acts = b.status === "pending"
-            ? '<button class="fr-btn primary" type="button" data-act="yes" data-id="' + esc(b.id) + '">' + L("Accept", "قبول") +
-              '</button><button class="fr-btn ghost" type="button" data-act="no" data-id="' + esc(b.id) + '">' + L("Decline", "رفض") + "</button>"
-            : statusPill(b.status) + ' <button class="fr-btn ghost" type="button" data-act="cancel-owner" data-id="' + esc(b.id) + '">' + L("Cancel", "إلغاء") + "</button>";
-          return '<div class="fr-row slot"><div class="fr-when"><b>' + esc(b.bookerDisplayName || b.bookerUsername) + " · " + esc(dateLabel(b.date)) +
-            "</b><span>" + clock(b.start) + "–" + clock(b.end) + (b.note ? " · “" + esc(b.note) + "”" : "") +
-            '</span></div><div class="fr-acts">' + acts + "</div></div>";
-        }).join("")
-      : '<div class="fr-empty small">' + L("No booking requests.", "لا توجد طلبات حجز.") + "</div>";
+      ? pending
+          .map(function (b) {
+            var acts =
+              b.status === "pending"
+                ? '<button class="fr-btn primary" type="button" data-act="yes" data-id="' +
+                  esc(b.id) +
+                  '">' +
+                  L("Accept", "قبول") +
+                  '</button><button class="fr-btn ghost" type="button" data-act="no" data-id="' +
+                  esc(b.id) +
+                  '">' +
+                  L("Decline", "رفض") +
+                  "</button>"
+                : statusPill(b.status) +
+                  ' <button class="fr-btn ghost" type="button" data-act="cancel-owner" data-id="' +
+                  esc(b.id) +
+                  '">' +
+                  L("Cancel", "إلغاء") +
+                  "</button>";
+            return (
+              '<div class="fr-row slot"><div class="fr-when"><b>' +
+              esc(b.bookerDisplayName || b.bookerUsername) +
+              " · " +
+              esc(dateLabel(b.date)) +
+              "</b><span>" +
+              clock(b.start) +
+              "–" +
+              clock(b.end) +
+              (b.note ? " · “" + esc(b.note) + "”" : "") +
+              '</span></div><div class="fr-acts">' +
+              acts +
+              "</div></div>"
+            );
+          })
+          .join("")
+      : '<div class="fr-empty small">' +
+        L("No booking requests.", "لا توجد طلبات حجز.") +
+        "</div>";
     out += "</section>";
 
     // Slots
-    out += '<section class="fr-sec"><h3>' + L("Post free time", "انشر وقت فراغك") + "</h3>" +
-      '<div class="fr-form"><input class="fr-input" type="date" id="fr-slot-date" min="' + todayStr() + '" value="' + todayStr() + '">' +
+    out +=
+      '<section class="fr-sec"><h3>' +
+      L("Post free time", "انشر وقت فراغك") +
+      "</h3>" +
+      '<div class="fr-form"><input class="fr-input" type="date" id="fr-slot-date" min="' +
+      todayStr() +
+      '" value="' +
+      todayStr() +
+      '">' +
       '<input class="fr-input" type="time" id="fr-slot-start" value="12:00" step="900">' +
       '<input class="fr-input" type="time" id="fr-slot-end" value="13:00" step="900">' +
-      '<input class="fr-input grow" id="fr-slot-note" maxlength="80" placeholder="' + esc(L("Where / what for (optional), e.g. Library, study session", "المكان / الغرض (اختياري)، مثل: المكتبة، مذاكرة")) + '">' +
-      '<button class="fr-btn primary" type="button" id="fr-slot-add">' + L("Post", "نشر") + "</button></div>" +
+      '<input class="fr-input grow" id="fr-slot-note" maxlength="80" placeholder="' +
+      esc(
+        L(
+          "Where / what for (optional), e.g. Library, study session",
+          "المكان / الغرض (اختياري)، مثل: المكتبة، مذاكرة",
+        ),
+      ) +
+      '">' +
+      '<button class="fr-btn primary" type="button" id="fr-slot-add">' +
+      L("Post", "نشر") +
+      "</button></div>" +
       '<div class="fr-err" id="fr-slot-err"></div>';
     var slots = mySlots();
     out += slots.length
-      ? slots.map(function (s) {
-          var asks = state.ownerBookings.filter(function (b) { return b.slotId === s.id && b.status === "pending"; }).length;
-          var who = state.ownerBookings.filter(function (b) { return b.slotId === s.id && b.status === "accepted"; })[0];
-          var status = who
-            ? '<span class="fr-pill ok">' + L("Booked by ", "محجوز لـ ") + esc(who.bookerDisplayName || who.bookerUsername) + "</span>"
-            : asks
-              ? '<span class="fr-pill">' + asks + L(" asking", " طلبات") + "</span>"
-              : '<span class="fr-pill">' + L("Open", "متاح") + "</span>";
-          return '<div class="fr-row slot"><div class="fr-when"><b>' + esc(dateLabel(s.date)) + "</b><span>" + clock(s.start) + "–" + clock(s.end) +
-            (s.note ? " · " + esc(s.note) : "") + '</span></div><div class="fr-acts">' + status +
-            '<button class="fr-btn ghost" type="button" data-act="rm-slot" data-id="' + esc(s.id) + '">' + L("Remove", "حذف") + "</button></div></div>";
-        }).join("")
-      : '<div class="fr-empty small">' + L("You haven't posted any free time.", "لم تنشر أي وقت فراغ بعد.") + "</div>";
+      ? slots
+          .map(function (s) {
+            var asks = state.ownerBookings.filter(function (b) {
+              return b.slotId === s.id && b.status === "pending";
+            }).length;
+            var who = state.ownerBookings.filter(function (b) {
+              return b.slotId === s.id && b.status === "accepted";
+            })[0];
+            var status = who
+              ? '<span class="fr-pill ok">' +
+                L("Booked by ", "محجوز لـ ") +
+                esc(who.bookerDisplayName || who.bookerUsername) +
+                "</span>"
+              : asks
+                ? '<span class="fr-pill">' +
+                  asks +
+                  L(" asking", " طلبات") +
+                  "</span>"
+                : '<span class="fr-pill">' + L("Open", "متاح") + "</span>";
+            return (
+              '<div class="fr-row slot"><div class="fr-when"><b>' +
+              esc(dateLabel(s.date)) +
+              "</b><span>" +
+              clock(s.start) +
+              "–" +
+              clock(s.end) +
+              (s.note ? " · " + esc(s.note) : "") +
+              '</span></div><div class="fr-acts">' +
+              status +
+              '<button class="fr-btn ghost" type="button" data-act="rm-slot" data-id="' +
+              esc(s.id) +
+              '">' +
+              L("Remove", "حذف") +
+              "</button></div></div>"
+            );
+          })
+          .join("")
+      : '<div class="fr-empty small">' +
+        L("You haven't posted any free time.", "لم تنشر أي وقت فراغ بعد.") +
+        "</div>";
     return out + "</section>";
   }
 
@@ -1195,17 +1588,44 @@
       return (a.date + a.start).localeCompare(b.date + b.start);
     });
     var names = {};
-    state.friends.forEach(function (f) { names[f.uid] = nameOf(f.profile); });
-    var out = '<section class="fr-sec"><h3>' + L("Time you asked for", "الأوقات التي طلبتها") + "</h3>";
+    state.friends.forEach(function (f) {
+      names[f.uid] = nameOf(f.profile);
+    });
+    var out =
+      '<section class="fr-sec"><h3>' +
+      L("Time you asked for", "الأوقات التي طلبتها") +
+      "</h3>";
     out += list.length
-      ? list.map(function (b) {
-          return '<div class="fr-row slot"><div class="fr-when"><b>' + esc(names[b.ownerUid] || L("Former friend", "صديق سابق")) + " · " +
-            esc(dateLabel(b.date)) + "</b><span>" + clock(b.start) + "–" + clock(b.end) + (b.note ? " · “" + esc(b.note) + "”" : "") +
-            '</span></div><div class="fr-acts">' + statusPill(b.status) +
-            '<button class="fr-btn ghost" type="button" data-act="cancel-mine" data-id="' + esc(b.id) + '">' +
-            (b.status === "declined" ? L("Dismiss", "إخفاء") : L("Cancel", "إلغاء")) + "</button></div></div>";
-        }).join("")
-      : '<div class="fr-empty small">' + L("You haven't booked anyone's time. Open a friend to see their free slots.", "لم تحجز وقت أحد بعد. افتح صفحة صديق لترى أوقات فراغه.") + "</div>";
+      ? list
+          .map(function (b) {
+            return (
+              '<div class="fr-row slot"><div class="fr-when"><b>' +
+              esc(names[b.ownerUid] || L("Former friend", "صديق سابق")) +
+              " · " +
+              esc(dateLabel(b.date)) +
+              "</b><span>" +
+              clock(b.start) +
+              "–" +
+              clock(b.end) +
+              (b.note ? " · “" + esc(b.note) + "”" : "") +
+              '</span></div><div class="fr-acts">' +
+              statusPill(b.status) +
+              '<button class="fr-btn ghost" type="button" data-act="cancel-mine" data-id="' +
+              esc(b.id) +
+              '">' +
+              (b.status === "declined"
+                ? L("Dismiss", "إخفاء")
+                : L("Cancel", "إلغاء")) +
+              "</button></div></div>"
+            );
+          })
+          .join("")
+      : '<div class="fr-empty small">' +
+        L(
+          "You haven't booked anyone's time. Open a friend to see their free slots.",
+          "لم تحجز وقت أحد بعد. افتح صفحة صديق لترى أوقات فراغه.",
+        ) +
+        "</div>";
     return out + "</section>";
   }
 
@@ -1227,7 +1647,10 @@
       state.tab = "friends";
       state.openFriend = uid;
       render();
-      return window.scrollTo({ top: $("fr-tabs").offsetTop - 80, behavior: "smooth" });
+      return window.scrollTo({
+        top: $("fr-tabs").offsetTop - 80,
+        behavior: "smooth",
+      });
     }
     if (act === "back") {
       state.openFriend = null;
@@ -1235,23 +1658,48 @@
     }
     if (act === "cancel-mine" || act === "cancel-owner") {
       if (act === "cancel-mine") {
-        var mb = state.myBookings.filter(function (x) { return x.id === id; })[0];
+        var mb = state.myBookings.filter(function (x) {
+          return x.id === id;
+        })[0];
         if (mb && mb.status === "declined")
-          return db.collection("bookings").doc(id).delete().then(refresh).catch(fail);
+          return db
+            .collection("bookings")
+            .doc(id)
+            .delete()
+            .then(refresh)
+            .catch(fail);
       }
       return cancelBooking(id, act === "cancel-owner");
     }
     el.disabled = true;
     var done = {
-      add: function () { return sendRequest(uid); },
-      accept: function () { return accept(uid); },
-      decline: function () { return dropRequest(id, L("Declined.", "تم الرفض.")); },
-      withdraw: function () { return dropRequest(id, L("Request withdrawn.", "تم سحب الطلب.")); },
-      unfriend: function () { return unfriend(uid); },
-      book: function () { return book(uid, id); },
-      yes: function () { return answerBooking(id, true); },
-      no: function () { return answerBooking(id, false); },
-      "rm-slot": function () { return removeSlot(id); },
+      add: function () {
+        return sendRequest(uid);
+      },
+      accept: function () {
+        return accept(uid);
+      },
+      decline: function () {
+        return dropRequest(id, L("Declined.", "تم الرفض."));
+      },
+      withdraw: function () {
+        return dropRequest(id, L("Request withdrawn.", "تم سحب الطلب."));
+      },
+      unfriend: function () {
+        return unfriend(uid);
+      },
+      book: function () {
+        return book(uid, id);
+      },
+      yes: function () {
+        return answerBooking(id, true);
+      },
+      no: function () {
+        return answerBooking(id, false);
+      },
+      "rm-slot": function () {
+        return removeSlot(id);
+      },
     }[act];
     Promise.resolve(done && done()).then(function () {
       el.disabled = false;
@@ -1293,10 +1741,51 @@
     });
   }
 
+  function tabFromHash() {
+    var h = location.hash.slice(1);
+    if (!/^[a-z]+$/.test(h)) return;
+    if (
+      ["friends", "requests", "time", "bookings"].indexOf(h) > -1 ||
+      extra("owns", h)
+    ) {
+      state.tab = h;
+      state.openFriend = null;
+    }
+  }
+
   function start() {
     var root = $("fr-app");
     if (!root || start.done) return;
     start.done = true;
+    tabFromHash();
+    window.addEventListener("hashchange", function () {
+      tabFromHash();
+      if (me && myProfile.username) render();
+    });
+    window.ShougFriends = {
+      state: state,
+      render: render,
+      refresh: refresh,
+      toast: toast,
+      fail: fail,
+      avatar: avatar,
+      nameOf: nameOf,
+      esc: esc,
+      L: L,
+      clock: clock,
+      dateLabel: dateLabel,
+      myProfile: function () {
+        return myProfile;
+      },
+      me: function () {
+        return me;
+      },
+      setTab: function (t, friendUid) {
+        state.tab = t;
+        state.openFriend = friendUid || null;
+        render();
+      },
+    };
     root.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
     var q = $("fr-search"),
@@ -1328,7 +1817,11 @@
   }
 
   function waitForFirebase() {
-    if (window.__shoug_fb && window.__shoug_fb.apps && window.__shoug_fb.apps.length) {
+    if (
+      window.__shoug_fb &&
+      window.__shoug_fb.apps &&
+      window.__shoug_fb.apps.length
+    ) {
       fb = window.__shoug_fb;
       return start();
     }

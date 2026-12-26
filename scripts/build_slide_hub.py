@@ -410,7 +410,7 @@ class Renderer:
         page.evaluate("""() => document.querySelectorAll('a').forEach(a => {
           if (/^skip to/i.test(a.textContent.trim())) a.remove();
         })""")
-        slide = page.locator('.slide:has(.hl)').first  # Annotated decks: a slide with its highlights.
+        slide = page.locator('.slide:has(.hl), .lf-stage[data-ready]').first  # Annotated decks: a slide with its highlights. SE371 labs: the opened file.
         if slide.count():
             slide.scroll_into_view_if_needed()
             page.wait_for_timeout(400)

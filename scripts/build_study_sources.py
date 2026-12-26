@@ -74,7 +74,7 @@ def exists(url):
 
 def text_repeats(pdf):
     """(pages, repeated pages, pages with almost no text)."""
-    out = subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True).stdout
+    out = subprocess.run(["pdftotext", "-enc", "UTF-8", "-layout", pdf, "-"], capture_output=True, text=True).stdout
     pages = out.split("\f")
     if pages and not pages[-1].strip():
         pages = pages[:-1]

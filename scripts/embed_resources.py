@@ -65,6 +65,9 @@ FLAT_SECTIONS = {
     'cybersecurity/cys403/extra-resources/handouts',
     'cybersecurity/cys403/extra-resources/project',
 }
+# Sections with their own builder: SE371's labs open in an in-page ZIP viewer
+# (scripts/build_se371_labs.py).
+EXCLUDED_SECTIONS = {'software-engineering/se371/extra-resources/labs'}
 IGNORED = {'.DS_Store', 'index.html', 'Thumbs.db'}
 LOCK_PREFIX = '~$'  # Office owner/lock files left while a document is open
 IMAGE_TAG = {'png': 'png', 'jpg': 'png', 'jpeg': 'png', 'gif': 'png', 'webp': 'png', 'svg': 'png'}
@@ -238,6 +241,8 @@ def find_sections():
     sections = []
     for sec in sorted(glob.glob(os.path.join(ACADEMICS, '*', '*', 'extra-resources', '*', ''))):
         sec = sec.rstrip(os.sep)
+        if rel(sec) in EXCLUDED_SECTIONS:
+            continue
         if any(os.path.isdir(os.path.join(sec, s)) for s in STATES) or rel(sec) in FLAT_SECTIONS:
             sections.append(sec)
     return sections

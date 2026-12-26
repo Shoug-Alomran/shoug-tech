@@ -22,7 +22,8 @@ const OLD = "/academics/other-courses/ethcs303";
 function moveTo(path, from, to) {
   for (const base of ["", "/ai-context"]) {
     const p = base + from;
-    if (path === p || path.startsWith(p + "/")) return base + to + path.slice(p.length);
+    if (path === p || path.startsWith(p + "/"))
+      return base + to + path.slice(p.length);
   }
   return null;
 }
@@ -31,8 +32,14 @@ export const newPath = (path) => moveTo(path, OLD, NOW);
 // STAT101 and ECON101 left Other Courses for Math and Business, not Humanities.
 export const modernize = (text) =>
   text
-    .replace(/\/academics\/other-courses\/(?!stat101|econ101)/g, "/academics/humanities/")
-    .replace(/academics%2Fother-courses%2F(?!stat101|econ101)/gi, "academics%2Fhumanities%2F")
+    .replace(
+      /\/academics\/other-courses\/(?!stat101|econ101)/g,
+      "/academics/humanities/",
+    )
+    .replace(
+      /academics%2Fother-courses%2F(?!stat101|econ101)/gi,
+      "academics%2Fhumanities%2F",
+    )
     .replaceAll("tree-other-courses", "tree-humanities")
     .replaceAll("OTHER COURSES", "HUMANITIES")
     .replaceAll("Other Courses", "Humanities")
@@ -44,16 +51,23 @@ async function adapt(response) {
   if (location) headers.set("Location", modernize(location));
   if (!response.body || !TEXT.test(headers.get("Content-Type") || ""))
     return new Response(response.body, { status: response.status, headers });
-  for (const name of ["Content-Length", "ETag", "Content-Encoding"]) headers.delete(name);
-  return new Response(modernize(await response.text()), { status: response.status, headers });
+  for (const name of ["Content-Length", "ETag", "Content-Encoding"])
+    headers.delete(name);
+  return new Response(modernize(await response.text()), {
+    status: response.status,
+    headers,
+  });
 }
 // The course Worker answers an address it does not protect with a JSON 404.
-const unknown = (r) => r.status === 404 && (r.headers.get("Content-Type") || "").includes("json");
+const unknown = (r) =>
+  r.status === 404 && (r.headers.get("Content-Type") || "").includes("json");
 export async function upstream(request, env) {
   const url = new URL(request.url);
   const old = oldPath(url.pathname);
   if (!old) return env.COURSE.fetch(request);
-  const spare = ["GET", "HEAD"].includes(request.method) ? null : request.clone();
+  const spare = ["GET", "HEAD"].includes(request.method)
+    ? null
+    : request.clone();
   const first = await env.COURSE.fetch(request);
   if (!unknown(first)) return adapt(first);
   url.pathname = old;
@@ -68,15 +82,20 @@ async function serviceWorker(request, env) {
   for (const base of ["", "/ai-context"]) {
     const old = `url.pathname.startsWith("${base}${OLD}")`;
     const now = `url.pathname.startsWith("${base}${NOW}")`;
-    if (text.includes(old) && !text.includes(now)) text = text.replace(old, `${old} ||\n    ${now}`);
+    if (text.includes(old) && !text.includes(now))
+      text = text.replace(old, `${old} ||\n    ${now}`);
   }
   const headers = new Headers(response.headers);
-  for (const name of ["Content-Length", "ETag", "Content-Encoding"]) headers.delete(name);
+  for (const name of ["Content-Length", "ETag", "Content-Encoding"])
+    headers.delete(name);
   return new Response(text, { status: response.status, headers });
 }
 
 const esc = (v) =>
-  String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  String(v).replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+  );
 const time = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const both = (en, ar) => `data-en-text="${esc(en)}" data-ar-text="${esc(ar)}"`;
 const sidebarItem = (l, active) =>
@@ -96,23 +115,30 @@ const NEXT = `${SLIDES}social-engineering/`;
 function addSidebar(html, active) {
   const items = LESSONS.map((l) => sidebarItem(l, l === active)).join("");
   return html.replace(
-    new RegExp(`<li\\b[^>]*>\\s*<a\\b[^>]*class="tree-file"[^>]*href="${NEXT}"`),
+    new RegExp(
+      `<li\\b[^>]*>\\s*<a\\b[^>]*class="tree-file"[^>]*href="${NEXT}"`,
+    ),
     (m) => items + m,
   );
 }
 function numberHeadings(html) {
-  return html.replace(/<h3\b[^>]*class="video-group-label"[^>]*>[^<]*/g, (heading) => {
-    const name = /data-en-text="([^"]*)"/.exec(heading)?.[1];
-    const chapter = Object.hasOwn(CHAPTERS, name) ? CHAPTERS[name] : null;
-    if (!chapter) return heading;
-    return heading
-      .replace(/data-en-text="/, `$&${chapter[0]} · `)
-      .replace(/data-ar-text="/, `$&${chapter[1]} · `)
-      .replace(/>\s*/, `>${chapter[0]} · `);
-  });
+  return html.replace(
+    /<h3\b[^>]*class="video-group-label"[^>]*>[^<]*/g,
+    (heading) => {
+      const name = /data-en-text="([^"]*)"/.exec(heading)?.[1];
+      const chapter = Object.hasOwn(CHAPTERS, name) ? CHAPTERS[name] : null;
+      if (!chapter) return heading;
+      return heading
+        .replace(/data-en-text="/, `$&${chapter[0]} · `)
+        .replace(/data-ar-text="/, `$&${chapter[1]} · `)
+        .replace(/>\s*/, `>${chapter[0]} · `);
+    },
+  );
 }
 export function duration(seconds) {
-  const minutes = Math.ceil(seconds / 60), h = Math.floor(minutes / 60), m = minutes % 60;
+  const minutes = Math.ceil(seconds / 60),
+    h = Math.floor(minutes / 60),
+    m = minutes % 60;
   return {
     en: [h && `${h} hr`, m && `${m} min`].filter(Boolean).join(" "),
     ar: [h && `${h} س`, m && `${m} د`].filter(Boolean).join(" "),
@@ -124,14 +150,20 @@ function addTotals(html) {
   return html
     .split(/(?=<div\b[^>]*class="video-group")/)
     .map((part) => {
-      const times = [...part.matchAll(/class="video-card-duration"[^>]*>\s*([\d:]+)\s*</g)].map((m) =>
-        m[1].split(":").reduce((sum, n) => sum * 60 + Number(n), 0),
-      );
+      const times = [
+        ...part.matchAll(/class="video-card-duration"[^>]*>\s*([\d:]+)\s*</g),
+      ].map((m) => m[1].split(":").reduce((sum, n) => sum * 60 + Number(n), 0));
       if (!times.length || !part.includes("video-group-count")) return part;
       const total = duration(times.reduce((a, b) => a + b, 0));
       return part
-        .replace(/(class="video-group-label"[^>]*data-ar-text="[^"]*)"/, `$1 · الفيديوهات: ${times.length} · المدة: ${total.ar}"`)
-        .replace(/(class="video-group-count"[^>]*>[^<]*?)\s*</, `$1 · <strong style="color:var(--text-secondary, inherit)">${total.en} total</strong><`);
+        .replace(
+          /(class="video-group-label"[^>]*data-ar-text="[^"]*)"/,
+          `$1 · الفيديوهات: ${times.length} · المدة: ${total.ar}"`,
+        )
+        .replace(
+          /(class="video-group-count"[^>]*>[^<]*?)\s*</,
+          `$1 · <strong style="color:var(--text-secondary, inherit)">${total.en} total</strong><`,
+        );
     })
     .join("");
 }
@@ -140,9 +172,18 @@ export function indexPage(html) {
   const end = html.indexOf("</section>", start);
   if (start < 0 || end < 0) return null;
   const next = html.indexOf(`href="${NEXT}"`, start);
-  const at = next > 0 && next < end ? html.lastIndexOf('<div class="video-group">', next) : -1;
+  const at =
+    next > 0 && next < end
+      ? html.lastIndexOf('<div class="video-group">', next)
+      : -1;
   const where = at > start ? at : end;
-  return addSidebar(addTotals(numberHeadings(html.slice(0, where)) + groupsHtml() + numberHeadings(html.slice(where))));
+  return addSidebar(
+    addTotals(
+      numberHeadings(html.slice(0, where)) +
+        groupsHtml() +
+        numberHeadings(html.slice(where)),
+    ),
+  );
 }
 
 const thumb = (dir, label) =>
@@ -151,8 +192,14 @@ function pager(l) {
   const i = LESSONS.indexOf(l);
   const link = (slug, title, rel, label) =>
     `<a class="pager-${rel}" rel="${rel}" href="${SLIDES}${slug}/"><span class="pager-label">${label}</span><span class="pager-title">${esc(title)}</span></a>`;
-  const before = LESSONS[i - 1] || { slug: "professional-ethics-part-3", title: "Professional Ethics — Part 3" };
-  const after = LESSONS[i + 1] || { slug: "social-engineering", title: "Social Engineering" };
+  const before = LESSONS[i - 1] || {
+    slug: "professional-ethics-part-3",
+    title: "Professional Ethics — Part 3",
+  };
+  const after = LESSONS[i + 1] || {
+    slug: "social-engineering",
+    title: "Social Engineering",
+  };
   return `<nav class="video-pager" aria-label="Video navigation">${link(before.slug, before.title, "prev", "Previous")}${link(after.slug, after.title, "next", "Next")}</nav>`;
 }
 function section(l) {
@@ -162,13 +209,18 @@ export function lessonPage(html, l) {
   const id = html.indexOf('id="section-video-explanations"');
   const start = html.lastIndexOf("<section", id);
   const footer = html.indexOf('<footer class="shoug-site-footer"', id);
-  const end = html.lastIndexOf("</section>", footer > 0 ? footer : html.indexOf("</main>", id));
+  const end = html.lastIndexOf(
+    "</section>",
+    footer > 0 ? footer : html.indexOf("</main>", id),
+  );
   if (id < 0 || start < 0 || end < start) return null;
   let head = html.slice(0, start);
   const tail = html.slice(end + "</section>".length);
   // The template's own sidebar entry stops being the active one.
   head = head.replace(
-    new RegExp(`<li class="([^"]*?) ?file-active"(>\\s*<a[^>]*href="${TEMPLATE}"[^>]*>)\\s*<span class="status-dot"></span>`),
+    new RegExp(
+      `<li class="([^"]*?) ?file-active"(>\\s*<a[^>]*href="${TEMPLATE}"[^>]*>)\\s*<span class="status-dot"></span>`,
+    ),
     '<li class="$1"$2',
   );
   const cut = head.indexOf("<body");
@@ -176,9 +228,15 @@ export function lessonPage(html, l) {
   let body = head.slice(cut);
   meta = meta
     .replaceAll(SITE + TEMPLATE, SITE + SLIDES + l.slug + "/")
-    .replace(/https:\/\/shoug-tech\.com[^"]*\/thumbnails\/phishing\.jpg/g, SITE + l.poster)
+    .replace(
+      /https:\/\/shoug-tech\.com[^"]*\/thumbnails\/phishing\.jpg/g,
+      SITE + l.poster,
+    )
     .replace(/ETHCS303 Phishing/g, "ETHCS303 " + esc(l.title));
-  body = body.replace(/<span class="current"[^>]*>\s*Phishing\s*<\/span>/, `<span class="current" ${both(l.title, l.titleAr)}>${esc(l.title)}</span>`);
+  body = body.replace(
+    /<span class="current"[^>]*>\s*Phishing\s*<\/span>/,
+    `<span class="current" ${both(l.title, l.titleAr)}>${esc(l.title)}</span>`,
+  );
   return addSidebar(meta + body, l) + section(l) + tail;
 }
 
@@ -190,25 +248,47 @@ export async function handle(request, env) {
       ? Response.redirect(url.origin + moved + url.search, 301)
       : env.COURSE.fetch(request);
   if (url.pathname === "/sw.js") return serviceWorker(request, env);
-  const slug = url.pathname.startsWith(SLIDES) ? url.pathname.slice(SLIDES.length).replace(/(\/index\.html|\/)$/, "") : null;
+  const slug = url.pathname.startsWith(SLIDES)
+    ? url.pathname.slice(SLIDES.length).replace(/(\/index\.html|\/)$/, "")
+    : null;
   const lesson = LESSONS.find((l) => l.slug === slug);
-  if ((slug !== "" && !lesson) || !["GET", "HEAD"].includes(request.method)) return upstream(request, env);
+  if ((slug !== "" && !lesson) || !["GET", "HEAD"].includes(request.method))
+    return upstream(request, env);
   if (lesson && url.pathname !== SLIDES + slug + "/")
-    return Response.redirect(url.origin + SLIDES + slug + "/" + url.search, 301);
+    return Response.redirect(
+      url.origin + SLIDES + slug + "/" + url.search,
+      301,
+    );
 
   const source = new URL(lesson ? TEMPLATE : SLIDES, url);
   const headers = new Headers(request.headers);
-  for (const name of ["If-None-Match", "If-Modified-Since", "Range"]) headers.delete(name);
-  const response = await upstream(new Request(source, { headers, redirect: "manual" }), env);
+  for (const name of ["If-None-Match", "If-Modified-Since", "Range"])
+    headers.delete(name);
+  const response = await upstream(
+    new Request(source, { headers, redirect: "manual" }),
+    env,
+  );
   const out = new Headers(response.headers);
-  for (const name of ["Content-Length", "ETag", "Last-Modified", "Content-Encoding"]) out.delete(name);
+  for (const name of [
+    "Content-Length",
+    "ETag",
+    "Last-Modified",
+    "Content-Encoding",
+  ])
+    out.delete(name);
   const html = await response.text();
   const send = (body, status = response.status) =>
-    new Response(request.method === "HEAD" ? null : body, { status, headers: out });
+    new Response(request.method === "HEAD" ? null : body, {
+      status,
+      headers: out,
+    });
   // No access: show the course Worker's own gate, unchanged.
-  if (response.status !== 200 || html.includes('data-course-locked="true"')) return send(html);
+  if (response.status !== 200 || html.includes('data-course-locked="true"'))
+    return send(html);
   const page = lesson ? lessonPage(html, lesson) : indexPage(html);
   if (page) return send(page);
-  return lesson ? send("This lesson is temporarily unavailable.", 503) : send(html);
+  return lesson
+    ? send("This lesson is temporarily unavailable.", 503)
+    : send(html);
 }
 export default { fetch: (request, env) => handle(request, env) };

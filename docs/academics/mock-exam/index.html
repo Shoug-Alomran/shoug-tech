@@ -390,6 +390,58 @@
         display: grid;
         gap: 8px;
       }
+      /* ---------- practice versions and weak spots ---------- */
+      .ver-row {
+        padding: 12px 0;
+        border-top: 1px solid var(--border);
+      }
+      .ver-row:first-child {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .ver-head b {
+        display: block;
+        font-size: 0.95rem;
+      }
+      .ver-head small {
+        display: block;
+        color: var(--muted);
+        font: 600 0.72rem var(--mono);
+        margin: 3px 0 10px;
+        line-height: 1.5;
+      }
+      .ver-row .chips {
+        margin-bottom: 0;
+      }
+      .ver-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ver-chip .last {
+        font: 700 0.68rem var(--mono);
+        padding: 2px 6px;
+        border-radius: 999px;
+      }
+      .weak-note {
+        font-size: 0.84rem;
+        margin: 6px 0 12px;
+      }
+      .weak-list {
+        display: grid;
+        gap: 12px;
+      }
+      .weak-list .ch-row .name {
+        font-size: 0.88rem;
+      }
+      .weak-untested {
+        font-size: 0.84rem;
+        margin: 12px 0 0;
+      }
+      #weak-practise {
+        margin-top: 14px;
+        width: 100%;
+      }
       .history-item {
         display: flex;
         align-items: center;
@@ -823,6 +875,75 @@
       .ch-row .bar {
         grid-column: 1 / -1;
       }
+      .trend {
+        font: 700 0.72rem var(--mono);
+      }
+      .trend.up {
+        color: var(--good);
+      }
+      .trend.down {
+        color: var(--bad);
+      }
+      .trend.same {
+        opacity: 0.6;
+      }
+      .study-panel {
+        margin-top: 18px;
+      }
+      .study-list {
+        display: grid;
+        gap: 16px;
+        margin-top: 14px;
+      }
+      .study-ch {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .study-ch-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 700;
+      }
+      .study-ch-head .prio {
+        font: 700 0.72rem var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.7;
+        margin-right: 8px;
+      }
+      .study-topics {
+        margin: 10px 0 0;
+        padding-left: 18px;
+        display: grid;
+        gap: 6px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+      }
+      .study-topics .times {
+        font: 700 0.75rem var(--mono);
+        opacity: 0.7;
+        margin-left: 6px;
+      }
+      .study-topics .older {
+        opacity: 0.75;
+      }
+      .study-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .study-links a {
+        font: 600 0.8rem var(--sans);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 12px;
+        text-decoration: none;
+      }
       .next-steps {
         display: grid;
         gap: 10px;
@@ -885,6 +1006,22 @@
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--muted);
+      }
+      .rv-meta .rv-ask {
+        margin-inline-start: auto;
+        background: none;
+        border: 1px solid var(--line, rgba(127, 127, 127, 0.3));
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        padding: 4px 10px;
+        border-radius: 99px;
+        cursor: pointer;
+      }
+      .rv-meta .rv-ask:hover {
+        color: var(--accent, #b829ea);
+        border-color: currentColor;
       }
       .rv-meta .verdict.right {
         color: var(--good);
@@ -1225,6 +1362,22 @@
                 <div class="ch-list" id="chapters"></div>
               </div>
 
+              <div class="panel" id="versions-panel" hidden>
+                <div class="field-head">
+                  <div>
+                    <h2>Practice versions</h2>
+                    <p class="muted">
+                      Full papers built like the real exam: the same length
+                      and mix of questions as the past papers, spread over the
+                      exam's chapters. No two versions share a question, and
+                      each one stays the same, so you can sit A, B, C… and
+                      see your best score on each.
+                    </p>
+                  </div>
+                </div>
+                <div class="versions" id="versions"></div>
+              </div>
+
               <div class="panel">
                 <div class="field-head">
                   <div>
@@ -1295,6 +1448,15 @@
                 <p class="warn-text" id="summary-warn" hidden></p>
                 <button class="btn primary" type="button" id="start">
                   Start mock exam
+                </button>
+              </div>
+              <div class="panel" id="weak-panel" hidden>
+                <div class="label">Your weak spots</div>
+                <p class="muted weak-note" id="weak-note"></p>
+                <div class="weak-list" id="weak-list"></div>
+                <p class="muted weak-untested" id="weak-untested" hidden></p>
+                <button class="btn small" type="button" id="weak-practise" hidden>
+                  Practise these chapters
                 </button>
               </div>
               <div class="panel" id="history-panel" hidden>
@@ -1393,6 +1555,16 @@
             </div>
           </div>
 
+          <div class="panel study-panel" id="study-panel" hidden>
+            <h2>What to study to fix it</h2>
+            <p class="muted" style="margin: 0; font-size: 0.9rem">
+              Your weakest chapters first. Each line is a topic you got wrong,
+              linked to the exact slide to re-read, then the chapter's study
+              pages.
+            </p>
+            <div class="study-list" id="study-list"></div>
+          </div>
+
           <div class="review-head">
             <h2 id="review-title" style="margin: 0">Your answers</h2>
             <div
@@ -1409,6 +1581,8 @@
     </main>
 
     <script src="/javascripts/study-sync.js" defer></script>
-    <script src="/javascripts/mock-exam.js" defer></script>
+    <link rel="stylesheet" href="/styles/mock-exam-code.css?v=1" />
+    <script src="/javascripts/mock-exam-code.js?v=1" defer></script>
+    <script src="/javascripts/mock-exam.js?v=4" defer></script>
   </body>
 </html>

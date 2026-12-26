@@ -21,7 +21,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from build_exam_analysis import KIND_LABELS, MINUTES_PER_SLIDE, OUT, SRC, write_index
+from build_exam_analysis import KIND_LABELS, MINUTES_PER_SLIDE, OUT, SRC, exam_scopes, write_index
 
 DOCS = os.path.join(os.path.dirname(__file__), "..", "docs")
 SKIP = {"ethcs303"}
@@ -179,7 +179,7 @@ def build(page):
         "generated": datetime.date.today().isoformat(), "curated": False, "baseline": True,
         "syllabus": {}, "style": {}, "resources": resources, "kind_labels": KIND_LABELS,
         "totals": {"chapters": len(chapters), "decks": len(decks), "slides": sum(c["slides"] for c in chapters), "minutes": sum(c["minutes"] for c in chapters), "items": 0, "to_memorize": 0, "kinds": {k: 0 for k in KIND_LABELS}, "practice_questions_sources": 0, "practice_questions": 0},
-        "repeated": [], "exam_scopes": [], "chapters": chapters, "items": [],
+        "repeated": [], "exam_scopes": exam_scopes({"course_page": rel(base) + "/"}, chapters), "chapters": chapters, "items": [],
     }
 
 
@@ -189,7 +189,7 @@ def main():
         if not got:
             continue
         name, data = got
-        with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
+        with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
             f.write("\n")
         ann = sum(any(l["label"].startswith("Annotated") for l in c["links"]) for c in data["chapters"])

@@ -58,17 +58,23 @@
 
   apply(siteTheme());
 
-  // The page's own toggle: remember the choice site-wide.
-  var toggle = document.getElementById("themeToggle");
-  if (toggle) {
-    toggle.addEventListener("click", function () {
-      var now = valid(root.getAttribute("data-theme"));
-      if (!now) return;
-      try {
-        localStorage.setItem("shoug-theme", now);
-      } catch (e) {}
-    });
-  }
+  // The page's own toggle: remember the choice site-wide. Pages name their
+  // button differently (ISC213 #themeToggle, SE401 #switch and #theme). This
+  // listener runs after the button's own, so data-theme is already the new one.
+  document.addEventListener("click", function (event) {
+    if (
+      !event.target.closest ||
+      !event.target.closest(
+        "#themeToggle, #switch, #theme, [data-theme-toggle]",
+      )
+    )
+      return;
+    var now = valid(root.getAttribute("data-theme"));
+    if (!now) return;
+    try {
+      localStorage.setItem("shoug-theme", now);
+    } catch (e) {}
+  });
 
   // Another tab changed the site theme.
   window.addEventListener("storage", function (event) {

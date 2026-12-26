@@ -412,3 +412,8 @@ EXAMS = [
     {"slug": "past-term-unknown-major-exam", "label": "Term unknown · Major Exam", "short": "Major Exam",
      "scope": "Past paper", "heading": "Past paper · Term unknown · Major Examination", "quiz": PAST_MAJOR},
 ]
+
+# Six more real papers (December 2026), kept in their own module.
+from .past_exams_more import EXAMS as _MORE  # noqa: E402
+
+EXAMS += _MORE

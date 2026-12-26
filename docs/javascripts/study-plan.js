@@ -4357,7 +4357,13 @@
           list = (entry && entry.chapters) || [];
         return {
           source: list.length ? "syllabus" : "none",
-          defaults: [],
+          // A final covers everything unless the student unticks a chapter.
+          defaults:
+            sid === "final"
+              ? list.map(function (c) {
+                  return "s" + c.n;
+                })
+              : [],
           chapters: list.map(function (c) {
             return {
               id: "s" + c.n,

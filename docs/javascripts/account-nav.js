@@ -254,7 +254,8 @@
     var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
     var b = btn.getBoundingClientRect();
     var width = menu.getBoundingClientRect().width;
-    var left = document.documentElement.dir === "rtl" ? b.right - width : b.left;
+    var left =
+      document.documentElement.dir === "rtl" ? b.right - width : b.left;
     left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
     menu.style.left = left / zoom + "px";
     menu.style.top = b.bottom / zoom + "px";

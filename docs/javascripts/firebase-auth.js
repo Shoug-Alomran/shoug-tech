@@ -4,7 +4,9 @@
   if (window.__shougFirebaseAuthBooted) return;
   window.__shougFirebaseAuthBooted = true;
   // Eye button on password fields (sign-in and update-email modals).
-  if (!document.querySelector('script[src^="/javascripts/password-toggle.js"]')) {
+  if (
+    !document.querySelector('script[src^="/javascripts/password-toggle.js"]')
+  ) {
     var pwToggle = document.createElement("script");
     pwToggle.src = "/javascripts/password-toggle.js?v=2";
     pwToggle.defer = true;
@@ -1303,6 +1305,12 @@
     "friend-accept": " accepted your friend request",
     "booking-request": " asked to book your free time",
     "booking-update": " answered your booking",
+    kudos: " sent you encouragement",
+    duel: " challenged you to a quiz duel",
+    "duel-done": " finished your quiz duel",
+    ask: " asked you a question",
+    "ask-reply": " replied to your question",
+    folder: " shared a folder with you",
   };
 
   function renderNotifDropdown(docs) {
@@ -2047,6 +2055,13 @@
       if (next)
         data.completedAt = firebase.firestore.FieldValue.serverTimestamp();
       var saved = pageDoc(user).set(data, { merge: true });
+      // friends-widget.js posts this to the friends feed when that's opted in.
+      if (next)
+        window.dispatchEvent(
+          new CustomEvent("shoug:page-completed", {
+            detail: { url: path, title: pageTitle() },
+          }),
+        );
 
       // Recount totalCompleted and coursesActive from userProgress after the
       // write. Both are on the public profile (the community leaderboard ranks
@@ -2065,7 +2080,15 @@
         })
         .then(function (snap) {
           var seen = {};
+          // Pages finished this week (Sunday to Saturday) for the friends
+          // leaderboard; it starts again at zero each Sunday.
+          var week = new Date();
+          week.setHours(0, 0, 0, 0);
+          week.setDate(week.getDate() - week.getDay());
+          var weekCompleted = 0;
           snap.forEach(function (doc) {
+            var at = doc.data().completedAt;
+            if (at && at.toDate && at.toDate() >= week) weekCompleted++;
             var url = (doc.data().url || "")
               .replace(/^\/+/, "")
               .replace(/other-courses(\/|%2F)/gi, "humanities$1")
@@ -2083,6 +2106,13 @@
               {
                 totalCompleted: snap.size,
                 coursesActive: Object.keys(seen).length,
+                weekCompleted: weekCompleted,
+                weekKey:
+                  week.getFullYear() +
+                  "-" +
+                  String(week.getMonth() + 1).padStart(2, "0") +
+                  "-" +
+                  String(week.getDate()).padStart(2, "0"),
               },
               { merge: true },
             );
@@ -4687,6 +4717,9 @@
           injectAppNav(user);
           injectSignOut();
           injectCommentSection(user);
+          // Ask a friend, shared folders, "studying now" and the focus timer.
+          if (!window.__shougFriendsWidget)
+            loadScript("/javascripts/friends-widget.js?v=1");
         }
         startExamReminder(user);
       }

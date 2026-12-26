@@ -1827,7 +1827,9 @@
             displayNameLabel: "Display Name",
             bioLabel: "Bio",
             optionalWord: "(optional)",
+            collegeLabel: "College",
             majorLabel: "Major",
+            pickCollegeFirst: "Choose your college first.",
             trackLabel: "Track",
             trackHint: "(optional · click again to deselect)",
             showProgressLabel: "Show progress to others",
@@ -1956,7 +1958,9 @@
             displayNameLabel: "الاسم المعروض",
             bioLabel: "نبذة عنك",
             optionalWord: "(اختياري)",
+            collegeLabel: "الكلية",
             majorLabel: "التخصص",
+            pickCollegeFirst: "اختر كليتك أولًا.",
             trackLabel: "المسار",
             trackHint: "(اختياري · اضغط مرة أخرى للإلغاء)",
             showProgressLabel: "إظهار التقدم للآخرين",
@@ -3100,6 +3104,10 @@
 
           var currentMajor = profile.major || "";
           var currentTrack = profile.track || "";
+          var currentCollege = -1;
+          MAJOR_GROUPS.forEach(function (g, i) {
+            if (g.majors.indexOf(currentMajor) >= 0) currentCollege = i;
+          });
           var privacyPublic = profile.privacyPublic !== false;
           var privateAccount = profile.privateAccount === true;
 
@@ -3232,7 +3240,27 @@
               escHtml(profile.bio || "") +
               "</textarea></div>",
 
-            // Major
+            // College, then its majors
+            '    <div style="' + sectionStyle + '">',
+            '      <label style="' +
+              labelStyle +
+              '">' +
+              L().collegeLabel +
+              "</label>",
+            '      <div class="pick-grid" style="grid-template-columns:repeat(2,1fr);">' +
+              MAJOR_GROUPS.map(function (g, i) {
+                return (
+                  '<button type="button" class="pick-card' +
+                  (i === currentCollege ? " selected" : "") +
+                  '" data-val="' +
+                  i +
+                  '" data-input="edit-college">' +
+                  escHtml(curLang() === "ar" ? g.ar : g.en) +
+                  "</button>"
+                );
+              }).join("") +
+              "</div>",
+            "    </div>",
             '    <div style="' + sectionStyle + '">',
             '      <label style="' +
               labelStyle +
@@ -3242,12 +3270,18 @@
             '      <input type="hidden" id="edit-major" value="' +
               escHtml(currentMajor) +
               '">',
-            MAJOR_GROUPS.map(function (g) {
+            '      <p id="edit-major-hint" style="font-size:.62rem;color:var(--pem-muted);margin:0;' +
+              (currentCollege >= 0 ? "display:none;" : "") +
+              '">' +
+              escHtml(L().pickCollegeFirst) +
+              "</p>",
+            MAJOR_GROUPS.map(function (g, i) {
               return (
-                '      <p style="font-size:.5rem;color:var(--pem-muted);letter-spacing:.14em;text-transform:uppercase;margin:10px 0 6px;">' +
-                escHtml(curLang() === "ar" ? g.ar : g.en) +
-                "</p>" +
-                '      <div class="pick-grid" style="grid-template-columns:repeat(3,1fr);">' +
+                '      <div class="pick-grid" data-college="' +
+                i +
+                '" style="grid-template-columns:repeat(2,1fr);' +
+                (i === currentCollege ? "" : "display:none;") +
+                '">' +
                 makeCards(g.majors, currentMajor, "edit-major") +
                 "</div>"
               );
@@ -3257,9 +3291,7 @@
             // Track
             '    <div id="edit-track-section" style="' +
               sectionStyle +
-              (currentMajor && !TRACK_MAJORS[currentMajor]
-                ? "display:none;"
-                : "") +
+              (!TRACK_MAJORS[currentMajor] ? "display:none;" : "") +
               '">',
             '      <label style="' +
               labelStyle +
@@ -3291,7 +3323,8 @@
 
             // Private account toggle
             '    <div class="privacy-toggle-row">',
-            '      <div class="privacy-toggle-label">' + L().privateAccountLabel,
+            '      <div class="privacy-toggle-label">' +
+              L().privateAccountLabel,
             "        <span>" + L().privateAccountHint + "</span>",
             "      </div>",
             '      <div class="toggle-pill' +
@@ -3390,12 +3423,55 @@
               });
             });
 
+          // Choosing a college shows only its majors. A major from another
+          // college (and its track) is cleared; a college with one major picks it.
+          function pickCollege(card) {
+            modal
+              .querySelectorAll('[data-input="edit-college"]')
+              .forEach(function (c) {
+                c.classList.toggle("selected", c === card);
+              });
+            var grid = null;
+            modal.querySelectorAll("[data-college]").forEach(function (g) {
+              var on = g.dataset.college === card.dataset.val;
+              g.style.display = on ? "" : "none";
+              if (on) grid = g;
+            });
+            document.getElementById("edit-major-hint").style.display = "none";
+            var major = document.getElementById("edit-major").value;
+            var inCollege = grid.querySelector(
+              '[data-input="edit-major"].selected',
+            );
+            if (!inCollege || inCollege.dataset.val !== major) {
+              modal
+                .querySelectorAll('[data-input="edit-major"]')
+                .forEach(function (c) {
+                  c.classList.remove("selected");
+                });
+              document.getElementById("edit-major").value = "";
+              document.getElementById("edit-track-section").style.display =
+                "none";
+              document.getElementById("edit-track").value = "";
+              modal
+                .querySelectorAll('[data-input="edit-track"]')
+                .forEach(function (c) {
+                  c.classList.remove("selected");
+                });
+              var only = grid.querySelectorAll('[data-input="edit-major"]');
+              if (only.length === 1) only[0].click();
+            }
+          }
+
           // Major / track card clicks
           modal.querySelectorAll(".pick-card").forEach(function (card) {
             card.addEventListener("click", function () {
               var inputId = card.dataset.input;
               var input = document.getElementById(inputId);
               var isTrack = inputId === "edit-track";
+              if (inputId === "edit-college") {
+                pickCollege(card);
+                return;
+              }
               if (isTrack && card.classList.contains("selected")) {
                 card.classList.remove("selected");
                 input.value = "";

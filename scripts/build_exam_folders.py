@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sort every course's exams into folders: chapter quizzes, Midterm 1, Midterm 2, Final.
+"""Sort every course's exams into folders: chapter quizzes, quizzes, Midterm 1, Midterm 2, Final.
 
 Each course's exams/index.html (a preview grid from build_slide_hub.py) becomes
 one folder card per non-empty group, and each group gets its own page at
@@ -39,6 +39,9 @@ MARK = "data-exam-folders"
 GROUPS = [
     ("chapter-quizzes", "Chapter Quizzes", "اختبارات الفصول",
      "One quiz per chapter or lecture, for practising as you go."),
+    # Only courses whose graded quizzes cover several chapters use this one, through OVERRIDES.
+    ("quizzes", "Quizzes", "الاختبارات القصيرة",
+     "Practice for the graded quizzes, which cover several chapters each."),
     ("midterm-1", "Midterm 1", "الاختبار الفصلي الأول",
      "Everything for the first midterm: past papers, practice exams and the quizzes before it."),
     ("midterm-2", "Midterm 2", "الاختبار الفصلي الثاني",
@@ -55,6 +58,9 @@ OVERRIDES: dict[str, str] = {
     "02-exam-2": "midterm-2",
     # SE401's photographed past paper doesn't say which exam it was; it was a final.
     "15-past-exam-mcq-and-fill-in": "final",
+    # SE371's Quiz 1 and Quiz 2 are graded quizzes over several chapters, not chapter quizzes.
+    "07-quiz-1-practice": "quizzes",
+    "08-quiz-2-practice": "quizzes",
 }
 
 # Attributes in any order: tiles may carry a style="--strip-..." before href.

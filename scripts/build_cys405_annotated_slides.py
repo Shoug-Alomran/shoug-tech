@@ -24,7 +24,7 @@ COURSE = annotated_slides.Course(
     track='cybersecurity',
     package='cys405_annotated',
     # Decks with annotation content: the new-slides decks first, then the old decks in course order.
-    built=['new_ch02', 'decks:intro', 'decks:recon', 'decks:scanning', 'decks:enumeration', 'decks:vulnerability', 'decks:system_hacking', 'decks:malware', 'decks:web_db', 'decks:social', 'decks:sniffing_dos', 'decks:wireless'],
+    built=['new_ch02', 'new_ch03', 'decks:intro', 'decks:recon', 'decks:scanning', 'decks:enumeration', 'decks:vulnerability', 'decks:system_hacking', 'decks:malware', 'decks:web_db', 'decks:social', 'decks:sniffing_dos', 'decks:wireless'],
     read_deck=pdftext.read_deck,
     template=('computer-science/cs331', '01-data-communications-and-networking', 'data-communications-and-networking'),
     after=('slides/', 'Slides'),
@@ -34,7 +34,8 @@ COURSE = annotated_slides.Course(
     prof_legend=False,
 )
 NEW = [k for k in COURSE.decks if k.startswith('n')]  # the new-slides decks, in order
-HUB = COURSE.base + 'slides/#annotated'
+HUB = COURSE.base + 'slides/#annotated'  # the new-slides decks
+OLD_HUB = COURSE.base + 'slides/#old-annotated'  # the old decks, a folder of their own
 REVIEW = {'url': COURSE.section + 'review/', 'attrs': '', 'label': 'Review & Practice'}
 
 
@@ -86,25 +87,60 @@ def fix_new_decks():
         annotated_slides.write(deck, page)
 
 
+def fix_old_decks():
+    """The old decks live in their own hub folder, #old-annotated: point their breadcrumb and back button there."""
+    for key in COURSE.decks:
+        if key in NEW:
+            continue
+        path = os.path.join(COURSE.dir, 'annotated-slides', COURSE.decks[key][0], 'index.html')
+        page = annotated_slides.read(path)
+        fixed = annotated_slides.outside_nav(page, lambda part: part.replace('slides/#annotated"', 'slides/#old-annotated"').replace(
+            '>Annotated Slides</a', '>Old Annotated Slides</a'))
+        if fixed != page:
+            annotated_slides.write(path, fixed)
+
+
 def finish_sidebar():
-    """The engine rewrites the deck list without the review page; put it back and stamp the new decks' wrappers."""
+    """The engine lists every deck under #annotated (and drops the review page). Split the list: the new-slides decks
+    and the review page stay under ANNOTATED SLIDES, the old decks move to OLD ANNOTATED SLIDES. Each group matches its
+    own deck folders, so the right one opens on each page. Then stamp every wrapper's nav."""
     import json
     data = sidebar.load_data()
-    kids = data['children'][HUB]
-    if REVIEW not in kids:
-        kids.append(REVIEW)
-        with open(sidebar.DATA_FILE, 'w', encoding='utf-8') as fh:
-            json.dump(data, fh, ensure_ascii=False, indent=2)
-            fh.write('\n')
-    for key in NEW:
-        slug = COURSE.decks[key][0]
+    new_urls = [COURSE.section + COURSE.decks[k][0] + '/' for k in NEW]
+    kids = data['children'][HUB] + data['children'].get(OLD_HUB, [])
+    seen, everything = set(), []
+    for k in kids:
+        if k['url'] not in seen and k['url'] != REVIEW['url']:
+            seen.add(k['url'])
+            everything.append(k)
+    new = sorted((dict(k, label=k['label'].replace(' (New Slides)', '')) for k in everything if k['url'] in new_urls),
+                 key=lambda k: new_urls.index(k['url'])) + [REVIEW]
+    old = [k for k in everything if k['url'] not in new_urls]
+    data['children'][HUB], data['children'][OLD_HUB] = new, old
+    groups = data['children'][COURSE.base + 'slides/']
+    at = next(i for i, g in enumerate(groups) if g['url'] == HUB)
+    groups[at]['match'] = [k['url'] for k in new]
+    old_group = {'url': OLD_HUB, 'match': [k['url'] for k in old],
+                 'attrs': 'data-en-text="OLD ANNOTATED SLIDES" data-ar-text="\u0627\u0644\u0634\u0631\u0627\u0626\u062d \u0627\u0644\u0645\u0634\u0631\u0648\u062d\u0629 \u0627\u0644\u0642\u062f\u064a\u0645\u0629"',
+                 'label': 'OLD ANNOTATED SLIDES'}
+    groups[:] = [g for g in groups if g['url'] != OLD_HUB]
+    groups.insert(at + 1, old_group)
+    with open(sidebar.DATA_FILE, 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+        fh.write('\n')
+    for slug in sorted(os.listdir(os.path.join(COURSE.dir, 'annotated-slides'))):
         path = os.path.join(COURSE.dir, 'annotated-slides', slug, 'index.html')
+        if not os.path.exists(path):
+            continue
         page = annotated_slides.read(path)
         url = COURSE.section + slug + '/'
-        annotated_slides.write(path, sidebar.NAV_RE.sub(lambda m: sidebar.render_nav(data, url), page, count=1))
+        stamped = sidebar.NAV_RE.sub(lambda m: sidebar.render_nav(data, url), page, count=1)
+        if stamped != page:
+            annotated_slides.write(path, stamped)
 
 
 if __name__ == '__main__':
     annotated_slides.build(COURSE)
     fix_new_decks()
+    fix_old_decks()
     finish_sidebar()

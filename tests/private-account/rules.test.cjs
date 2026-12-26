@@ -33,7 +33,9 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await db.doc("users/hidden").set({ username: "hidden", privateAccount: true });
+    await db
+      .doc("users/hidden")
+      .set({ username: "hidden", privateAccount: true });
     await db.doc("users/open").set({ username: "open", privateAccount: false });
     // Profiles from before the setting existed have no field at all.
     await db.doc("users/legacy").set({ username: "legacy" });
@@ -43,7 +45,9 @@ beforeEach(async () => {
 
 test("a private account can't be opened by other students", async () => {
   await assertFails(as("stranger").doc("users/hidden").get());
-  await assertFails(env.unauthenticatedContext().firestore().doc("users/hidden").get());
+  await assertFails(
+    env.unauthenticatedContext().firestore().doc("users/hidden").get(),
+  );
 });
 
 test("the owner and approved friends can still open it", async () => {
@@ -57,7 +61,13 @@ test("public and older profiles stay readable", async () => {
 });
 
 test("the owner can switch the setting on and off", async () => {
-  await assertSucceeds(as("open").doc("users/open").update({ privateAccount: true }));
-  await assertSucceeds(as("hidden").doc("users/hidden").update({ privateAccount: false }));
-  await assertFails(as("stranger").doc("users/open").update({ privateAccount: true }));
+  await assertSucceeds(
+    as("open").doc("users/open").update({ privateAccount: true }),
+  );
+  await assertSucceeds(
+    as("hidden").doc("users/hidden").update({ privateAccount: false }),
+  );
+  await assertFails(
+    as("stranger").doc("users/open").update({ privateAccount: true }),
+  );
 });

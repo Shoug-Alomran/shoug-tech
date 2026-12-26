@@ -16,7 +16,9 @@
     '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6"/><path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a10.6 10.6 0 0 0 5.4-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg>';
 
   function isArabic() {
-    return (document.documentElement.lang || "").toLowerCase().indexOf("ar") === 0;
+    return (
+      (document.documentElement.lang || "").toLowerCase().indexOf("ar") === 0
+    );
   }
 
   function label(shown) {
@@ -58,9 +60,11 @@
     // The wrapper takes over the input's outer margins, so the button stays
     // centred on the input itself rather than on input + margin.
     var cs = window.getComputedStyle(input);
-    ["marginTop", "marginRight", "marginBottom", "marginLeft"].forEach(function (p) {
-      wrap.style[p] = cs[p];
-    });
+    ["marginTop", "marginRight", "marginBottom", "marginLeft"].forEach(
+      function (p) {
+        wrap.style[p] = cs[p];
+      },
+    );
     input.style.margin = "0";
 
     var btn = document.createElement("button");
@@ -88,7 +92,11 @@
     if (window.MutationObserver) {
       var watch = new MutationObserver(syncColor);
       [document.documentElement, document.body].forEach(function (el) {
-        if (el) watch.observe(el, { attributes: true, attributeFilter: ["class", "data-theme"] });
+        if (el)
+          watch.observe(el, {
+            attributes: true,
+            attributeFilter: ["class", "data-theme"],
+          });
       });
     }
 

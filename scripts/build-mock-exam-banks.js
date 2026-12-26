@@ -16,6 +16,10 @@
  *     answer key object in the page's script keyed by the radio name (q1: ...).
  *     Written questions with a model answer come along as self-marked.
  *
+ * Each course's annotated-slide practice questions (annotated-slides/review/
+ * questions.json) come along too, each with its slide's title (k) and a link to
+ * that slide (l, n), so the results page can name the exact topics to re-read.
+ *
  * Each question is tagged with a chapter id from the course's exam analysis
  * (docs/account/calendar/exam-analysis/<course>-final.json), so mock exam
  * scores line up with the calendar's Study Plan chapters. Exam scopes from the
@@ -37,9 +41,21 @@ const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..");
 const DOCS = path.join(ROOT, "docs");
+const { addCodeQuestions } = require("./mock-exam-code.js");
 const ACADEMICS = path.join(DOCS, "academics");
 const ANALYSIS = path.join(DOCS, "account", "calendar", "exam-analysis");
 const OUT = path.join(ACADEMICS, "mock-exam", "banks");
+// Per course, per exams folder: question tag -> "Ch N", for past papers whose tags name no chapter
+// (written by scripts/build_cys403_mock_hints.py and the like).
+const TAG_HINTS = (() => {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(ROOT, "scripts", "mock-exam-hints.json"), "utf8"),
+    );
+  } catch (_) {
+    return {};
+  }
+})();
 
 // ETHCS303 is paid. CS223's papers are LaTeX worked problems whose data keeps
 // the answer in the question field, so they don't make fair MCQs.
@@ -1092,6 +1108,7 @@ function loadChapters(course) {
       kind: m ? m[1].toLowerCase() : "",
       tok: new Set(tokens((c.title || "").replace(/^[^·]*·/, ""))),
       link: ((c.links || [])[0] || {}).url || "",
+      links: (c.links || []).filter((l) => l && l.url && l.label),
     };
   });
   // Named concepts per chapter (curated courses): "Tuckman's stages" -> ch3.
@@ -1488,6 +1505,115 @@ function folderPresets(exams, scopes, sources, questions) {
   return out;
 }
 
+/**
+ * The annotated slides' practice questions (annotated-slides/review/questions.json,
+ * written by install_annotated_study.py). Each one knows its deck and slide, so it
+ * carries the slide's title as its topic (k) and a link straight to that slide (l):
+ * the results page uses them to say exactly what to re-read.
+ */
+function annotatedQuestions(courseDir, course, chapters, sources, questions, seen) {
+  const dir = path.join(courseDir, "annotated-slides");
+  const file = path.join(dir, "review", "questions.json");
+  if (!fs.existsSync(file)) return [];
+  let data;
+  let index = { decks: [] };
+  try {
+    data = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (e) {
+    return ["  ! annotated-slides/review/questions.json: " + e.message];
+  }
+  try {
+    index = JSON.parse(
+      fs.readFileSync(path.join(dir, "search-index.json"), "utf8"),
+    );
+  } catch (e) {
+    // no search index: questions still come, without slide titles
+  }
+  const report = [];
+  const deckInfo = {};
+  for (const d of data.decks || []) {
+    const slides = {};
+    const entry = (index.decks || []).find((x) => x.s === d.key);
+    for (const n of (entry && entry.n) || []) slides[n[0]] = n[1];
+    const title = String(d.title || d.key)
+      .replace(/\s*\((?:Annotated Slides[^)]*|New Deck)\)\s*$/i, "")
+      .trim();
+    deckInfo[d.key] = {
+      title,
+      chapter: d.chapter || "",
+      href: d.href || "",
+      url: d.wrapper || d.href || "",
+      slides,
+      src: -1,
+      tally: {},
+      added: 0,
+    };
+  }
+  for (const raw of data.questions || []) {
+    const d = deckInfo[raw.d];
+    if (!d || !raw.p || !Array.isArray(raw.o) || raw.o.length < 2) continue;
+    const right = raw.o.findIndex((o) => o[1]);
+    if (right < 0 || raw.o.filter((o) => o[1]).length !== 1) continue;
+    const opts = raw.o.map((o) => String(o[0]));
+    const isTf =
+      opts.length === 2 && opts.every((o) => /^(true|false)$/i.test(o.trim()));
+    const keyText =
+      String(raw.p)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim() +
+      "|" +
+      opts.map((o) => o.toLowerCase()).join("|");
+    if (seen.has(keyText)) continue;
+    seen.add(keyText);
+    if (d.src < 0)
+      d.src =
+        sources.push({
+          title:
+            "Annotated slides · " +
+            (d.chapter ? d.chapter + " · " : "") +
+            d.title,
+          url: d.url,
+        }) - 1;
+    const ch =
+      chapterFromHint(chapters, d.chapter) ||
+      chapterFromWords(chapters, d.title) ||
+      null;
+    const why =
+      raw.o[right][2] || raw.o.map((o) => o[2]).filter(Boolean)[0] || "";
+    const topic = d.slides[raw.s] ? String(d.slides[raw.s]).trim() : "";
+    const q = {
+      q: escapeHtml(raw.p),
+      t: isTf ? "tf" : "mcq",
+      a: isTf ? (/^true$/i.test(opts[right].trim()) ? 0 : 1) : right,
+      o: isTf ? ["True", "False"] : opts.map(escapeHtml),
+      id: hash(course + "|" + keyText),
+      c: ch ? ch.id : null,
+      s: d.src,
+    };
+    if (why) q.e = escapeHtml(why);
+    if (topic) q.k = topic;
+    if (d.href && raw.s) {
+      q.l = d.href + "#slide-" + raw.s;
+      q.n = raw.s;
+    }
+    questions.push(q);
+    d.tally[q.c || "—"] = (d.tally[q.c || "—"] || 0) + 1;
+    d.added++;
+  }
+  for (const key of Object.keys(deckInfo)) {
+    const d = deckInfo[key];
+    if (!d.added) continue;
+    report.push(
+      `  ${String(d.added).padStart(4)}  annotated-slides/${key}  →  ${Object.entries(
+        d.tally,
+      )
+        .map(([k, v]) => k + "×" + v)
+        .join(" ")}`,
+    );
+  }
+  return report;
+}
 function buildCourse({ track, course, exams }) {
   const { chapters, scopes, items, name, ethics } = loadChapters(course);
   const sources = [];
@@ -1519,7 +1645,16 @@ function buildCourse({ track, course, exams }) {
       sources.push({ title: page.title, url: pageUrl(file) }) - 1;
     const tally = {};
     let added = 0;
+    const tagHints =
+      (TAG_HINTS[path.basename(course)] || {})[
+        path.basename(path.dirname(file))
+      ] || {};
     for (const q of page.found) {
+      for (const h of q._hint || [])
+        if (typeof h === "string" && tagHints[h]) {
+          q._hint.unshift(tagHints[h]);
+          break;
+        }
       if (missingContext(q)) {
         dropped++;
         continue;
@@ -1576,6 +1711,17 @@ function buildCourse({ track, course, exams }) {
         .join(" ")}`,
     );
   }
+  if (!ethics) {
+    const added = annotatedQuestions(
+      path.dirname(exams),
+      course,
+      chapters,
+      sources,
+      questions,
+      seen,
+    );
+    if (added.length) report.push(...added);
+  }
   // The same question often sits on several pages (chapter quiz, mock midterm, past paper),
   // worded a little differently. Keep the first copy so a mock exam never asks it twice.
   // Words that appear in more than 10% of the course's questions (a template's "explain ... and
@@ -1607,6 +1753,10 @@ function buildCourse({ track, course, exams }) {
   }
   questions.length = 0;
   questions.push(...kept);
+  // SE371's exams are code you write in the page; each question is its own, so no repeat check.
+  report.push(
+    ...addCodeQuestions({ exams, course, chapters, sources, questions, hash, pageUrl }),
+  );
   if (repeats)
     report.push(
       `  (${repeats} near-repeat questions dropped: the same question on another page)`,
@@ -1665,7 +1815,12 @@ function buildCourse({ track, course, exams }) {
         .filter((c) => usedCh.has(c.id))
         .map((c) =>
           c.link
-            ? { id: c.id, title: c.title, link: c.link }
+            ? {
+                id: c.id,
+                title: c.title,
+                link: c.link,
+                ...(c.links && c.links.length > 1 ? { links: c.links } : {}),
+              }
             : { id: c.id, title: c.title },
         ),
       scopes: allScopes

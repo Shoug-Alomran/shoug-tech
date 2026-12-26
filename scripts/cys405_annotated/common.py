@@ -7,6 +7,7 @@ from cs331_annotated.common import fig  # noqa: F401
 _NEW = 'slides/new/'
 DECKS = {
     'n02': ('chapter-2-footprinting-and-reconnaissance', 'footprinting-and-reconnaissance', _NEW + 'chapter-2-footprinting-and-reconnaissance', 'Chapter 2: Footprinting and Reconnaissance (New Slides)'),
+    'n03': ('chapter-3-scanning-networks', 'scanning-networks', _NEW + 'chapter-3-scanning-networks', 'Chapter 3: Scanning Networks (New Slides)'),
     'd01': ('01-introduction-to-ethical-hacking-and-penetration-testing', 'introduction-to-ethical-hacking-and-penetration-testing', 'chapter-1-introduction-to-ethical-hacking-and-penetration-testing', 'Chapter 1: Introduction to Ethical Hacking and Penetration Testing'),
     'd02': ('02-information-gathering-footprinting-and-reconnaissance', 'information-gathering-footprinting-and-reconnaissance', 'chapter-2-information-gathering-footprinting-and-reconnaissance', 'Chapter 2: Information Gathering, Footprinting and Reconnaissance'),
     'd03': ('03-scanning', 'scanning', 'chapter-3-scanning', 'Chapter 3: Scanning'),
