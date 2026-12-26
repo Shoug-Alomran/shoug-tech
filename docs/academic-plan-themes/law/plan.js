@@ -5,7 +5,10 @@
   const key = "psu-law-plan-completed-v1";
   const trackKey = "psu-law-plan-track-v1";
   let done = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
-  let activeTrack = Number(localStorage.getItem(trackKey) || 0);
+  const requestedTrack = new URLSearchParams(location.search).get("track");
+  let activeTrack = requestedTrack !== null && /^[0-3]$/.test(requestedTrack)
+    ? Number(requestedTrack)
+    : Number(localStorage.getItem(trackKey) || 0);
   const allCourses = () => [...plan.semesters.flatMap(s => s.courses.filter(c => c[0] !== "HIST 153")), ...plan.tracks[activeTrack].courses, plan.coop];
   function render() {
     const courses = allCourses();

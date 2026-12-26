@@ -28,3 +28,8 @@ window.LAW_PLAN = {
   ],
   coop: ["LAW 429", "Cooperative Training", 10]
 };
+
+window.LAW_PLAN.tracks.push({
+  name: "General Track",
+  courses: window.LAW_PLAN.tracks.flatMap((track) => track.courses),
+});
