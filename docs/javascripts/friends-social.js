@@ -599,7 +599,9 @@
         return (
           '<button type="button" class="fr-row fr-rowbtn" data-sact="ask-open" data-id="' + esc(a.id) + '">' + C().avatar(friendProfile(other) || {}, 34) +
           '<div class="fr-who"><b>' + (a.fromUid === uid ? L("To ", "إلى ") : L("From ", "من ")) + esc(who(other)) +
-          (a.pageTitle ? ' <small class="fr-dimtxt">· ' + esc(a.pageTitle) + "</small>" : "") + "</b><span>" + esc(C().plain(last, 110)) + "</span></div>" +
+          (a.pageTitle ? ' <small class="fr-dimtxt">· ' + esc(a.pageTitle) + "</small>" : "") + "</b>" +
+          (a.material || a.section ? '<em class="sd-tag">' + esc([a.material, a.section].filter(Boolean).join(" › ")) + "</em>" : "") +
+          "<span>" + esc(C().plain(last, 110)) + "</span></div>" +
           (askWaiting(a) ? '<span class="fr-pill amber">' + L("Your turn", "دورك") + "</span>" : '<span class="fr-dimtxt">' + ago(a.updatedAt) + "</span>") +
           "</button>"
         );
@@ -608,8 +610,8 @@
     return sec(
       L("Questions between friends", "أسئلة بين الأصدقاء"),
       '<div class="fr-acts" style="margin-bottom:10px">' + act("ask-new", {}, "❓ " + L("Ask a question", "اطرح سؤالًا"), "primary") + "</div>" +
-        (rows || (S.loaded.asks ? empty(L("No questions yet. On any slide or course page, tap the 👥 Friends button and choose “Ask a friend”. In mock exam review, each question has its own button.",
-          "لا أسئلة بعد. في أي شريحة أو صفحة مادة، اضغط زر 👥 الأصدقاء واختر \"اسأل صديقًا\". وفي مراجعة الاختبار التجريبي، لكل سؤال زر خاص.")) : empty(L("Loading…", "جار التحميل…")))),
+        (rows || (S.loaded.asks ? empty(L("No questions yet. On any slide, section or exam question, tap the ❓ Ask button next to it, or select some text and choose “Ask a friend about this”.",
+          "لا أسئلة بعد. بجانب كل شريحة أو قسم أو سؤال اختبار زر ❓ اسأل، أو ظلّل نصًا واختر \"اسأل صديقًا عن هذا\".")) : empty(L("Loading…", "جار التحميل…")))),
     );
   }
 
@@ -617,8 +619,10 @@
     var uid = me();
     var other = a.fromUid === uid ? a.toUid : a.fromUid;
     var msgs = [{ uid: a.fromUid, text: a.note, at: ms(a.createdAt) }].concat(a.replies || []);
-    var ctx = a.pageTitle || a.context
-      ? '<div class="sd-ctx">' + (a.pageTitle ? "<b>" + esc(a.pageTitle) + "</b>" : "") + (a.context ? "<span>" + esc(a.context) + "</span>" : "") +
+    var ctx = a.pageTitle || a.context || a.section
+      ? '<div class="sd-ctx">' + (a.pageTitle ? "<b>" + esc(a.pageTitle) + "</b>" : "") +
+        (a.material || a.section ? '<em class="sd-tag">' + esc([a.material, a.section].filter(Boolean).join(" › ")) + "</em>" : "") +
+        (a.context ? "<span>" + esc(a.context) + "</span>" : "") +
         (C().onSite(a.pageUrl) ? '<a href="' + esc(a.pageUrl) + '">' + L("Open it →", "افتحه ←") + "</a>" : "") + "</div>"
       : "";
     return (

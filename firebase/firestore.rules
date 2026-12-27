@@ -14,7 +14,7 @@ service cloud.firestore {
         'calendarClassSchedules', 'calendarClassAttendance', 'calendarClassOverrides',
         'calendarPsuAcademicVersion', 'calendarTodos',
         'calendarStudyPlan', 'finalRoadmaps', 'degreePlan', 'academicPlanGrids',
-        'bookmarkFolders', 'studyPlan', 'studyAvailability', 'studyPlannerChat'];
+        'bookmarkFolders', 'studyPlan', 'studyAvailability', 'studyPlannerChat', 'moodleSync'];
     }
     // A profile write may not add or change private fields. Older profiles still
     // carry them until the owner's next sign-in moves them; that move deletes
@@ -391,13 +391,15 @@ service cloud.firestore {
     match /asks/{askId} {
       allow read, delete: if isParty(resource.data);
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'pageUrl', 'pageTitle', 'context', 'note', 'replies', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'pageUrl', 'pageTitle', 'material', 'section', 'context', 'note', 'replies', 'createdAt', 'updatedAt'])
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.toUid is string && request.resource.data.toUid != request.auth.uid
         && approvedBy(request.resource.data.toUid)
         && shortText(request.resource.data.pageUrl, 400)
         && (request.resource.data.pageUrl == '' || request.resource.data.pageUrl.matches('/.*'))
         && shortText(request.resource.data.pageTitle, 160)
+        && shortText(request.resource.data.get('material', ''), 80)
+        && shortText(request.resource.data.get('section', ''), 200)
         && shortText(request.resource.data.context, 400)
         && request.resource.data.note is string
         && request.resource.data.note.size() >= 1 && request.resource.data.note.size() <= 1000

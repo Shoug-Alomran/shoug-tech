@@ -11,6 +11,67 @@
   "use strict";
 
   var PHRASES = {
+    "Connect Moodle": "ربط مودل",
+    Moodle: "مودل",
+    "Your assignments and due dates, added for you.":
+      "واجباتك ومواعيد تسليمها، تضاف تلقائيًا.",
+    "Open Moodle's export page and sign in.":
+      "افتحي صفحة التصدير في مودل وسجلي الدخول.",
+    "Choose All events, then Recent and next 60 days.":
+      "اختاري All events ثم Recent and next 60 days.",
+    "Press Get calendar URL (not Export) and copy the link.":
+      "اضغطي Get calendar URL (وليس Export) وانسخي الرابط.",
+    "Paste it here.": "الصقيه هنا.",
+    "Open Moodle export page": "فتح صفحة التصدير في مودل",
+    "Your Moodle calendar link": "رابط تقويم مودل الخاص بك",
+    "Check link": "تحقق من الرابط",
+    "Checking...": "جارٍ التحقق...",
+    "This link lets anyone who has it see your Moodle calendar, so don't share it. It is saved in your private record. Your PSU password is never needed.":
+      "يتيح هذا الرابط لأي شخص يملكه رؤية تقويمك في مودل، فلا تشاركيه. يحفظ في سجلك الخاص، ولا نحتاج كلمة مرور الجامعة أبدًا.",
+    "That isn't a PSU Moodle calendar link. Copy the whole address from Moodle's export page.":
+      "هذا ليس رابط تقويم مودل للجامعة. انسخي العنوان كاملًا من صفحة التصدير في مودل.",
+    "Moodle didn't accept this link. If you changed your password, get a new link and replace it here.":
+      "لم يقبل مودل هذا الرابط. إذا غيرت كلمة المرور، فاحصلي على رابط جديد واستبدليه هنا.",
+    "Sign in again, then try once more.":
+      "سجلي الدخول مجددًا ثم حاولي مرة أخرى.",
+    "Moodle isn't responding right now. Try again later.":
+      "مودل لا يستجيب الآن. حاولي لاحقًا.",
+    "Couldn't sync right now. Try again later.":
+      "تعذرت المزامنة الآن. حاولي لاحقًا.",
+    "Review your Moodle assignments": "مراجعة واجباتك من مودل",
+    "Moodle items to check": "عناصر من مودل تحتاج مراجعة",
+    "Nothing changes until you press Save.": "لن يتغير شيء حتى تضغطي حفظ.",
+    "In your calendar:": "في تقويمك:",
+    "Same assignment": "الواجب نفسه",
+    "Different, add it": "مختلف، أضيفيه",
+    "Don't add": "عدم الإضافة",
+    "Choose...": "اختاري...",
+    "Is this the same assignment?": "هل هذا هو الواجب نفسه؟",
+    "Already in your calendar": "موجود في تقويمك",
+    "Moodle has a different due date": "موعد التسليم في مودل مختلف",
+    "Use Moodle's date": "استخدام موعد مودل",
+    "Keep my date": "الإبقاء على موعدي",
+    "Already past due": "انتهى موعد تسليمها",
+    "Not assignments (forms, quizzes)": "ليست واجبات (نماذج، اختبارات قصيرة)",
+    "Skipped or deleted": "متجاوزة أو محذوفة",
+    "Nothing to review right now. New assignments will appear by themselves.":
+      "لا يوجد ما يحتاج مراجعة الآن. ستظهر الواجبات الجديدة تلقائيًا.",
+    "Save and connect": "حفظ وربط",
+    "Moodle connected": "تم ربط مودل",
+    "Syncs when you open your calendar.": "تتم المزامنة عند فتح تقويمك.",
+    "Last synced:": "آخر مزامنة:",
+    "Sync now": "مزامنة الآن",
+    "Check items": "مراجعة العناصر",
+    "Show skipped items": "إظهار العناصر المتجاوزة",
+    "Replace link": "استبدال الرابط",
+    Disconnect: "إلغاء الربط",
+    "Moodle disconnected. Your assignments stay.":
+      "تم إلغاء ربط مودل. ستبقى واجباتك.",
+    "Syncing with Moodle...": "جارٍ المزامنة مع مودل...",
+    "Moodle is up to date": "مودل محدث",
+    "1 new assignment from Moodle": "واجب جديد واحد من مودل",
+    "1 Moodle item needs checking": "عنصر واحد من مودل يحتاج مراجعة",
+    Saved: "تم الحفظ",
     "Click an exam to choose its chapters": "اضغطي على اختبار لاختيار فصوله",
     "Which chapters are on this exam?": "ما الفصول المشمولة في هذا الاختبار؟",
     "Choose chapters": "اختيار الفصول",
@@ -811,6 +872,18 @@
     Dec: "ديسمبر",
   };
   var PATTERNS = [
+    [
+      /^(\d+) new assignments from Moodle$/,
+      function (n) {
+        return "واجبات جديدة من مودل: " + n;
+      },
+    ],
+    [
+      /^(\d+) Moodle items need checking$/,
+      function (n) {
+        return "عناصر من مودل تحتاج مراجعة: " + n;
+      },
+    ],
     [
       /^Every ([A-Z]+ \d+) exam is open book, so the plan puts memorizing time into understanding and practice instead\.$/,
       function (c) {

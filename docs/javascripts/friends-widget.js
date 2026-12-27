@@ -400,10 +400,17 @@
         }
         var m = modal(
           L("Ask a friend", "اسأل صديقًا"),
-          (opts.context || opts.title
+          (opts.context || opts.title || opts.section
             ? '<div class="sfw-quote">' + (opts.title ? "<b>" + esc(opts.title) + "</b>" : "") +
+              (opts.material || opts.section
+                ? '<em class="sfw-tag">' + esc([opts.material, opts.section].filter(Boolean).join(" › ")) + "</em>"
+                : "") +
               (opts.context ? "<span>" + esc(opts.context) + "</span>" : "") + "</div>"
             : "") +
+            (opts.pageField
+              ? '<label class="sfw-label">' + esc(opts.pageField) + ' <input class="sfw-input" id="sfw-ask-page" type="number" min="1" max="2000" inputmode="numeric" placeholder="' +
+                esc(L("e.g. 12", "مثلًا ١٢")) + '"></label>'
+              : "") +
             '<label class="sfw-label">' + L("Who?", "مَن؟") + '<select class="sfw-input" id="sfw-ask-to">' + friendOptions(list, opts.toUid) + "</select></label>" +
             '<label class="sfw-label">' + L("Your question", "سؤالك") +
             '<textarea class="sfw-input" id="sfw-ask-note" rows="3" maxlength="1000" placeholder="' +
@@ -412,7 +419,8 @@
             '<button type="button" class="sfw-btn primary" id="sfw-ask-send">' + L("Send", "إرسال") + "</button>",
         );
         var note = m.querySelector("#sfw-ask-note");
-        note.focus();
+        var pageIn = m.querySelector("#sfw-ask-page");
+        (pageIn || note).focus();
         m.querySelector("#sfw-ask-send").addEventListener("click", function () {
           var btn = this;
           var text = note.value.trim();
@@ -421,13 +429,22 @@
             return;
           }
           var to = m.querySelector("#sfw-ask-to").value;
+          var url = opts.url;
+          var section = opts.section || "";
+          var pg = pageIn ? parseInt(pageIn.value, 10) : 0;
+          if (pg > 0) {
+            section = (opts.pageWord || L("Page ", "صفحة ")) + pg;
+            url = String(url || "").split(/[?#]/)[0] + "?at=p:" + pg;
+          }
           btn.disabled = true;
           db.collection("asks")
             .add({
               fromUid: user.uid,
               toUid: to,
-              pageUrl: onSite(opts.url) ? String(opts.url).slice(0, 400) : "",
+              pageUrl: onSite(url) ? String(url).slice(0, 400) : "",
               pageTitle: String(opts.title || "").slice(0, 160),
+              material: String(opts.material || "").slice(0, 80),
+              section: section.slice(0, 200),
               context: String(opts.context || "").slice(0, 400),
               note: text.slice(0, 1000),
               replies: [],
@@ -435,7 +452,7 @@
               updatedAt: ts(),
             })
             .then(function () {
-              notify(to, "ask", text, "asks");
+              notify(to, "ask", (section ? "[" + section.slice(0, 60) + "] " : "") + text, "asks");
               closeModal();
               toast(L("Sent. Their answer will show up in Friends → Asks.", "تم الإرسال. سيظهر الرد في الأصدقاء ← الأسئلة."));
             })
@@ -577,9 +594,8 @@
         var r = c.getBoundingClientRect();
         if (r.bottom > 120 && r.height) {
           var n = c.getAttribute("data-slide") || c.getAttribute("data-n");
-          var h = c.querySelector("h2,h3");
           return {
-            label: L("Slide ", "شريحة ") + n + (h ? " · " + plain(h.textContent, 120) : ""),
+            label: L("Slide ", "شريحة ") + n + (slideTitle(c) ? " · " + slideTitle(c) : ""),
             anchor: c.id ? "#" + c.id : "",
           };
         }
@@ -588,6 +604,471 @@
     var pdf = /^#page-\d+$/.exec(location.hash);
     if (pdf) return { label: L("Page ", "صفحة ") + location.hash.slice(6), anchor: location.hash };
     return null;
+  }
+
+  // ── Ask anywhere ───────────────────────────────────────────────────────
+  // On course pages, every slide, section heading and exam question gets a
+  // small "Ask" button, and selecting text offers "Ask a friend". Course
+  // content mostly lives in same-site iframes (slide breakdowns, annotated
+  // slides, quizzes), so this decorates those documents from out here. Each
+  // question is tagged with the course and kind of material, the section (or
+  // slide, or question number) and a link back to that spot.
+  var SLIDE_SEL = "section.card[data-slide], article.sheet[data-n], section.slide";
+  var QNUM_SEL = ".qnum, .q-num, .question-number, .ex-part-label";
+  var QWRAP_SEL = ".q, .ex-part, .q-card, .qcard, .question, .question-card, .quiz-q, .quiz-item, .exam-question, .q-row, [data-qno]";
+  var QBARE_SEL = ".q-card, .qcard, .question-card, .quiz-q, .quiz-item, .exam-question, [data-qno]";
+  var QTEXT_SEL = ".q-text, .question-text, .prompt, .ex-part-prompt, .qtext, .q-prompt, .stem, .question-body";
+  var SKIP_SEL = "nav, body > header, body > footer, [role=banner], [role=contentinfo], aside, .sidebar, .breadcrumb, .toc, [class*='tree-'], [class*='shoug-footer'], [data-no-ask], #sfw-menu, #sfw-modal, button, a, label, input, textarea, select";
+  var MATERIALS = [
+    [/\/annotated-slides\//, "Annotated slides", "شرائح مشروحة"],
+    [/\/slide-breakdowns?\//, "Slide breakdown", "تفصيل الشرائح"],
+    [/\/slides(-with-notes)?\//, "Slides", "الشرائح"],
+    [/\/exams\//, "Exam practice", "تدريب الاختبارات"],
+    [/\/extra-resou?r?ces\//, "Study material", "مواد دراسية"],
+    [/\/mock-exam\//, "Mock exam", "اختبار تجريبي"],
+    [/\/review\//, "Review", "مراجعة"],
+    [/\/study-pack\//, "Study pack", "حزمة المذاكرة"],
+    [/\/syllabus\//, "Syllabus", "الخطة الدراسية"],
+    [/\/video-explanations\//, "Video explanation", "شرح بالفيديو"],
+    [/\/cheat-sheet\//, "Cheat sheet", "ملخص"],
+  ];
+
+  /** "SE 401 · Slide breakdown" for a path. */
+  function materialOf(path) {
+    var c = courseOf(path);
+    var kind = null;
+    for (var i = 0; i < MATERIALS.length && !kind; i++) {
+      if (MATERIALS[i][0].test(path)) kind = L(MATERIALS[i][1], MATERIALS[i][2]);
+    }
+    if (!kind && !c) return "";
+    return (c ? c.name + (kind ? " · " : "") : "") + (kind || "");
+  }
+
+  /** Text of an element without our own buttons in it. */
+  function textOf(el, max) {
+    if (!el) return "";
+    var c = el.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll(".sfw-ask"), function (b) {
+      b.remove();
+    });
+    Array.prototype.forEach.call(c.querySelectorAll("br"), function (b) {
+      b.replaceWith(" ");
+    });
+    return plain(c.textContent, max || 120);
+  }
+
+  function skipped(el, isTop) {
+    if (!el || el.closest(SKIP_SEL)) return true;
+    if (isTop && !el.closest("main, [role=main], article, .md-content, .rendered-content, .sys-main")) return true;
+    return false;
+  }
+
+  /** Same-site documents showing course content: this page and visible frames. */
+  function askDocs() {
+    var out = [document];
+    (function walk(doc, depth) {
+      Array.prototype.forEach.call(doc.querySelectorAll("iframe"), function (f) {
+        try {
+          var d = f.contentDocument;
+          if (!d || !d.body || !f.getClientRects().length) return;
+          if (d.location.origin !== location.origin) return;
+          out.push(d);
+          if (depth < 1) walk(d, depth + 1);
+        } catch (e) {}
+      });
+    })(document, 0);
+    return out;
+  }
+
+  function slideNumber(card) {
+    var n = card.getAttribute("data-slide") || card.getAttribute("data-n");
+    if (n) return n;
+    var tag = card.querySelector(".slide-tag, .slide-num, .slide-number");
+    var m = tag && /\d+/.exec(tag.textContent);
+    if (m) return m[0];
+    var all = card.ownerDocument.querySelectorAll(SLIDE_SEL);
+    return String(Array.prototype.indexOf.call(all, card) + 1);
+  }
+
+  /** A slide's title, skipping headings that only say "Slide 3". */
+  function slideTitle(card) {
+    var hs = card.querySelectorAll("h2, h3");
+    for (var i = 0; i < hs.length; i++) {
+      var t = textOf(hs[i], 80);
+      if (t && !/^(slide|شريحة)\s*\d+$/i.test(t)) return t;
+    }
+    return "";
+  }
+
+  /** The question an element belongs to: { n, label, text, wrap } or null. */
+  function questionOf(el) {
+    var num = null;
+    var wrap = el.closest(QWRAP_SEL);
+    if (el.classList && el.classList.contains("sfw-ask") && el.previousElementSibling && el.previousElementSibling.matches(QNUM_SEL))
+      num = el.previousElementSibling;
+    if (!num && wrap) num = wrap.querySelector(QNUM_SEL);
+    if (!num && !wrap) return null;
+    if (!wrap) {
+      wrap = num.parentElement;
+      while (wrap && wrap.parentElement && wrap.tagName !== "BODY" && textOf(wrap, 400).length < 40) wrap = wrap.parentElement;
+    }
+    var n = "";
+    var m = num && /\d+/.exec(num.textContent);
+    if (m) n = m[0];
+    else if (wrap.getAttribute("data-qno")) n = wrap.getAttribute("data-qno");
+    else if (wrap.getAttribute("data-i")) n = String(+wrap.getAttribute("data-i") + 1);
+    var t = wrap.querySelector(QTEXT_SEL);
+    var text = t ? textOf(t, 300) : textOf(wrap, 300).replace(num ? textOf(num, 20) : "", "").trim();
+    var raw = num ? textOf(num, 30) : "";
+    var label = n ? L("Question ", "سؤال ") + n : L("A question", "سؤال");
+    if (/^(page|part)\b/i.test(raw)) label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase(); // scanned papers
+    return { n: n, label: label, text: text, wrap: wrap };
+  }
+
+  function headingsOf(doc) {
+    var isTop = doc === document;
+    return Array.prototype.filter.call(doc.querySelectorAll("h1, h2, h3"), function (h) {
+      return !skipped(h, isTop) && textOf(h, 10);
+    });
+  }
+
+  /** "Section › Subsection" for where an element sits. */
+  function trailOf(el, doc, noTitle) {
+    var cur = {};
+    var hs = headingsOf(doc);
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (h !== el && !h.contains(el) && !(h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+      var lv = +h.tagName.charAt(1);
+      cur[lv] = h;
+      for (var d = lv + 1; d <= 3; d++) delete cur[d];
+    }
+    var parts = [cur[2], cur[3]].filter(Boolean).map(function (h) {
+      return textOf(h, 70);
+    });
+    if (!parts.length && !noTitle && cur[1] && doc !== document) parts.push(textOf(cur[1], 90));
+    return parts.join(" › ");
+  }
+
+  /** Where an element is: { section, context, loc } (loc goes in the link). */
+  function describe(el, doc) {
+    var parts = [];
+    var loc = "";
+    var context = "";
+    var slide = el.closest(SLIDE_SEL);
+    if (slide) {
+      var n = slideNumber(slide);
+      var st = slideTitle(slide);
+      parts.push(L("Slide ", "شريحة ") + n + (st ? " · " + st : ""));
+      loc = "s" + n;
+    }
+    var q = questionOf(el);
+    if (!slide) {
+      var trail = trailOf(el, doc, !!q);
+      if (trail) parts.push(trail);
+    }
+    if (q) {
+      parts.push(q.label);
+      context = q.text;
+      if (q.n) loc = "q" + q.n;
+    }
+    if (!loc) {
+      var hs = headingsOf(doc);
+      var at = -1;
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i] === el || hs[i].contains(el) || hs[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) at = i;
+        else break;
+      }
+      if (at >= 0) loc = "h" + at;
+    }
+    return { section: parts.join(" › ").slice(0, 200), context: context, loc: loc };
+  }
+
+  function askFrom(el, doc, quote) {
+    var d = describe(el, doc);
+    var title = pageTitle();
+    if (doc !== document) {
+      var inner = doc.querySelector("h1");
+      var it = inner ? textOf(inner, 120) : "";
+      var lo = title.toLowerCase();
+      if (it && lo.indexOf(it.toLowerCase()) < 0 && it.toLowerCase().indexOf(lo) < 0) title = title + " — " + it;
+    }
+    openAsk({
+      url: location.pathname + (d.loc ? "#ask=" + d.loc : ""),
+      title: title.slice(0, 160),
+      material: materialOf(location.pathname),
+      section: d.section,
+      context: quote ? "“" + plain(quote, 380) + "”" : d.context,
+    });
+  }
+
+  function askButton(kind, label) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "sfw-ask";
+    b.setAttribute("data-k", kind);
+    b.setAttribute("title", label);
+    b.setAttribute("aria-label", label);
+    b.innerHTML = '<span aria-hidden="true">❓</span><span class="sfw-ask-t">' + esc(L("Ask", "اسأل")) + "</span>";
+    return b;
+  }
+
+  var ASK_CSS = [
+    ".sfw-ask{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;padding:1px 8px;border-radius:99px;border:1px solid rgba(184,41,234,.5);background:rgba(184,41,234,.1);color:#b829ea;font:600 11px/1.6 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;vertical-align:middle;cursor:pointer;opacity:0;transition:opacity .15s,background .15s;white-space:nowrap}",
+    ".sfw-ask:hover{background:rgba(184,41,234,.22)}.sfw-ask:focus-visible{opacity:1;outline:2px solid #b829ea;outline-offset:2px}",
+    "h1:hover>.sfw-ask,h2:hover>.sfw-ask,h3:hover>.sfw-ask,[data-sfw-slide]:hover .sfw-ask[data-k=slide],.sfw-ask[data-k=q],.sfw-ask[data-k=pdf]{opacity:1}",
+    ".sfw-ask[data-k=q]{opacity:.8}.sfw-ask[data-k=slide]{opacity:.45}",
+    ".sfw-ask[data-k=pdf]{margin:0 0 8px;padding:5px 12px;font-size:12px}",
+    "@media (hover:none){.sfw-ask{opacity:.75}}",
+    "@media print{.sfw-ask,.sfw-sel{display:none!important}}",
+    ".sfw-sel{position:absolute;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;border:1px solid #b829ea;background:#140a26;color:#fff;font:600 12px/1.4 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35);white-space:nowrap}",
+    ".sfw-sel:hover{background:#b829ea}",
+    ".sfw-flash{outline:3px solid #b829ea!important;outline-offset:4px;border-radius:6px;transition:outline-color 1.2s}",
+    ".sfw-flash.sfw-fade{outline-color:transparent!important}",
+  ].join("\n");
+
+  /** Put the Ask buttons into one document (safe to call again). */
+  function decorate(doc) {
+    if (!doc.body) return;
+    var isTop = doc === document;
+    if (!doc.getElementById("sfw-ask-css")) {
+      var st = doc.createElement("style");
+      st.id = "sfw-ask-css";
+      st.textContent = ASK_CSS;
+      (doc.head || doc.body).appendChild(st);
+    }
+    var aboutSlide = L("Ask a friend about this slide", "اسأل صديقًا عن هذه الشريحة");
+    var aboutQ = L("Ask a friend about this question", "اسأل صديقًا عن هذا السؤال");
+    var aboutSec = L("Ask a friend about this section", "اسأل صديقًا عن هذا القسم");
+    // Slides: one button in the slide's heading.
+    Array.prototype.forEach.call(doc.querySelectorAll(SLIDE_SEL), function (card) {
+      if (card.hasAttribute("data-sfw-slide") || skipped(card, false)) return;
+      card.setAttribute("data-sfw-slide", "");
+      var h = card.querySelector("h2, h3");
+      var b = askButton("slide", aboutSlide);
+      if (h) h.appendChild(b);
+      else card.insertBefore(b, card.firstChild);
+    });
+    // Questions: right after the question number, or at the top of the card.
+    Array.prototype.forEach.call(doc.querySelectorAll(QNUM_SEL), function (num) {
+      var next = num.nextElementSibling;
+      if ((next && next.classList.contains("sfw-ask")) || skipped(num, isTop)) return;
+      num.insertAdjacentElement("afterend", askButton("q", aboutQ));
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll(QBARE_SEL), function (card) {
+      if (card.querySelector(".sfw-ask") || card.querySelector(QNUM_SEL) || skipped(card, isTop)) return;
+      if (card.parentElement && card.parentElement.closest(QBARE_SEL)) return;
+      var h = card.querySelector("h3, h4, " + QTEXT_SEL);
+      var b = askButton("q", aboutQ);
+      if (h && h.tagName.charAt(0) === "H") h.appendChild(b);
+      else card.insertBefore(b, card.firstChild);
+    });
+    // Section headings (not inside slides or questions, which have their own).
+    Array.prototype.forEach.call(doc.querySelectorAll(isTop ? "h2, h3" : "h1, h2, h3"), function (h) {
+      if (h.querySelector(".sfw-ask") || skipped(h, isTop)) return;
+      if (isTop && h.tagName === "H1") return;
+      if (h.closest(SLIDE_SEL)) return;
+      var qw = h.closest(QWRAP_SEL);
+      if (qw) {
+        if (!qw.querySelector(".sfw-ask")) h.appendChild(askButton("q", aboutQ));
+        return;
+      }
+      h.appendChild(askButton("h", aboutSec));
+    });
+    // PDFs (slide decks, scanned papers): the browser's viewer can't tell us
+    // the page, so this button asks for it.
+    if (isTop) {
+      Array.prototype.forEach.call(doc.querySelectorAll(".pdf-embed, [data-pdf-src]"), function (host) {
+        var prev = host.previousElementSibling;
+        if (prev && prev.classList.contains("sfw-pdfbar")) return;
+        var bar = doc.createElement("div");
+        bar.className = "sfw-pdfbar";
+        var b = askButton("pdf", L("Ask a friend about a slide in this file", "اسأل صديقًا عن شريحة في هذا الملف"));
+        b.querySelector(".sfw-ask-t").textContent = /\/slides/.test(location.pathname)
+          ? L("Ask a friend about a slide", "اسأل صديقًا عن شريحة")
+          : L("Ask a friend about a page", "اسأل صديقًا عن صفحة");
+        bar.appendChild(b);
+        host.parentNode.insertBefore(bar, host);
+      });
+    }
+    if (!doc.__sfwAsk) {
+      doc.__sfwAsk = true;
+      doc.addEventListener(
+        "click",
+        function (e) {
+          var b = e.target.closest && e.target.closest(".sfw-ask, .sfw-sel");
+          if (!b) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (b.classList.contains("sfw-sel")) {
+            var q = b.__quote;
+            var anchor = b.__anchor;
+            hideSel(doc);
+            if (anchor) askFrom(anchor, doc, q);
+            return;
+          }
+          if (b.getAttribute("data-k") === "pdf") {
+            var deck = /\/slides/.test(location.pathname);
+            openAsk({
+              url: location.pathname,
+              title: pageTitle(),
+              material: materialOf(location.pathname),
+              pageField: deck ? L("Slide number", "رقم الشريحة") : L("Page number", "رقم الصفحة"),
+              pageWord: deck ? L("Slide ", "شريحة ") : L("Page ", "صفحة "),
+            });
+            return;
+          }
+          askFrom(b, doc);
+        },
+        true,
+      );
+      var selTimer = null;
+      doc.addEventListener("selectionchange", function () {
+        clearTimeout(selTimer);
+        selTimer = setTimeout(function () {
+          showSel(doc);
+        }, 350);
+      });
+      doc.addEventListener("scroll", function () {
+        hideSel(doc);
+      }, true);
+      var moTimer = null;
+      new MutationObserver(function () {
+        clearTimeout(moTimer);
+        moTimer = setTimeout(function () {
+          if (askOn) decorate(doc);
+        }, 400);
+      }).observe(doc.body, { childList: true, subtree: true });
+    }
+  }
+
+  function hideSel(doc) {
+    var c = doc.querySelector(".sfw-sel");
+    if (c) c.remove();
+  }
+
+  /** Selected some text? Offer to ask about it. */
+  function showSel(doc) {
+    hideSel(doc);
+    if (!askOn) return;
+    var sel = doc.getSelection && doc.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    var text = String(sel).replace(/\s+/g, " ").trim();
+    if (text.length < 3) return;
+    var range = sel.getRangeAt(0);
+    var node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+    if (!node || node.closest("input, textarea, [contenteditable=true], #sfw-modal, #sfw-menu, nav, aside, [class*='tree-']")) return;
+    if (doc === document && !node.closest("main, [role=main], article, .md-content, .rendered-content, .sys-main")) return;
+    var r = range.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    var win = doc.defaultView;
+    var chip = doc.createElement("button");
+    chip.type = "button";
+    chip.className = "sfw-sel";
+    chip.innerHTML = '<span aria-hidden="true">❓</span>' + esc(L("Ask a friend about this", "اسأل صديقًا عن هذا"));
+    chip.__quote = text;
+    chip.__anchor = node;
+    chip.addEventListener("mousedown", function (e) {
+      e.preventDefault(); // keep the selection
+    });
+    doc.body.appendChild(chip);
+    var top = r.bottom + win.scrollY + 8;
+    var left = Math.max(8, Math.min(r.left + win.scrollX, win.scrollX + win.innerWidth - chip.offsetWidth - 12));
+    if (r.bottom + chip.offsetHeight + 16 > win.innerHeight) top = r.top + win.scrollY - chip.offsetHeight - 8;
+    chip.style.top = top + "px";
+    chip.style.left = left + "px";
+  }
+
+  var askOn = false;
+  var askTimer = null;
+  function askablePage() {
+    var p = location.pathname;
+    if (p.indexOf("/academics/") !== 0 || /\/academics\/(mock-exam|schedule-planner)\//.test(p)) return false;
+    return !document.body.hasAttribute("data-no-friends");
+  }
+  function decorateAll() {
+    if (!askOn) return;
+    askDocs().forEach(function (d) {
+      try {
+        decorate(d);
+      } catch (e) {
+        console.warn("[friends] ask buttons", e);
+      }
+    });
+  }
+  function startAskAnywhere() {
+    if (askOn || !askablePage()) return;
+    askOn = true;
+    decorateAll();
+    // Frames load late (and the Arabic panel's frame appears on a language
+    // switch); check again every few seconds — decorate() skips what's done.
+    askTimer = setInterval(decorateAll, 3000);
+    openAskTarget();
+  }
+  function stopAskAnywhere() {
+    askOn = false;
+    clearInterval(askTimer);
+    askDocs().forEach(function (d) {
+      Array.prototype.forEach.call(d.querySelectorAll(".sfw-ask, .sfw-sel, .sfw-pdfbar"), function (b) {
+        b.remove();
+      });
+      Array.prototype.forEach.call(d.querySelectorAll("[data-sfw-slide]"), function (c) {
+        c.removeAttribute("data-sfw-slide");
+      });
+    });
+  }
+
+  /** Opened from a friend's question (#ask=s12 / q4 / h3): scroll to that spot. */
+  function openAskTarget() {
+    var m = /^#ask=([sqh])(\d+)$/.exec(location.hash);
+    if (!m) return;
+    var tries = 0;
+    (function look() {
+      var found = null;
+      askDocs().some(function (doc) {
+        if (m[1] === "s") {
+          found = Array.prototype.filter.call(doc.querySelectorAll(SLIDE_SEL), function (c) {
+            return slideNumber(c) === m[2];
+          })[0];
+        } else if (m[1] === "q") {
+          found = Array.prototype.filter.call(doc.querySelectorAll(QNUM_SEL), function (n) {
+            var d = /\d+/.exec(n.textContent);
+            return d && d[0] === m[2];
+          })[0];
+          if (found) found = questionOf(found).wrap;
+        } else if (doc !== document) {
+          found = headingsOf(doc)[+m[2]];
+        }
+        return !!found;
+      });
+      if (!found) {
+        if (++tries < 20) setTimeout(look, 500);
+        return;
+      }
+      // Not scrollIntoView: it also scrolls overflow:hidden page wrappers.
+      var win = found.ownerDocument.defaultView;
+      win.scrollBy(0, found.getBoundingClientRect().top - win.innerHeight / 3);
+      if (win !== window && win.frameElement) {
+        var fr = win.frameElement;
+        var y = fr.getBoundingClientRect().top + found.getBoundingClientRect().top - window.innerHeight / 3;
+        var box = null;
+        for (var p = fr.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+          var o = getComputedStyle(p).overflowY;
+          if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) {
+            box = p;
+            break;
+          }
+        }
+        (box || document.scrollingElement || document.documentElement).scrollTop += y;
+      }
+      found.classList.add("sfw-flash");
+      setTimeout(function () {
+        found.classList.add("sfw-fade");
+      }, 2200);
+      setTimeout(function () {
+        found.classList.remove("sfw-flash", "sfw-fade");
+      }, 3600);
+    })();
   }
 
   // ── Course-page button ─────────────────────────────────────────────────
@@ -646,7 +1127,7 @@
       menu.remove();
       var url = location.pathname + (slide && slide.anchor ? slide.anchor : "");
       var title = pageTitle();
-      if (b.dataset.m === "ask") openAsk({ url: url, title: title, context: slide ? slide.label : "" });
+      if (b.dataset.m === "ask") openAsk({ url: url, title: title, material: materialOf(location.pathname), section: slide ? slide.label : "" });
       else if (b.dataset.m === "folder")
         openFolderPicker({ url: url, title: slide ? title + " — " + slide.label : title });
       else if (b.dataset.m === "focus") {
@@ -748,6 +1229,7 @@
       ".sfw-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}",
       ".sfw-quote{border-inline-start:3px solid var(--sp);background:var(--sr);padding:8px 12px;border-radius:6px;font-size:.82rem;display:flex;flex-direction:column;gap:3px}",
       ".sfw-quote span{color:var(--sd)}",
+      ".sfw-quote .sfw-tag{font-style:normal;font-size:.72rem;color:var(--sp);font-weight:600}",
       ".sfw-label{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--sd)}",
       ".sfw-input{background:var(--sr);color:var(--st);border:1px solid var(--sl);border-radius:8px;padding:9px 11px;font:inherit;font-size:.86rem;outline:none;width:100%}",
       ".sfw-input:focus{border-color:var(--sp)}",
@@ -778,7 +1260,13 @@
   // mock-exam.js: "Ask a friend" on a reviewed question, and finished exams.
   window.addEventListener("shoug:ask-friend", function (e) {
     var d = e.detail || {};
-    openAsk({ url: d.url, title: d.title, context: plain(d.context, 400) });
+    openAsk({
+      url: d.url,
+      title: d.title,
+      material: d.material || materialOf(String(d.url || location.pathname)),
+      section: d.section || "",
+      context: plain(d.context, 400),
+    });
   });
   window.addEventListener("shoug:mock-finished", function (e) {
     var d = e.detail || {};
@@ -809,6 +1297,7 @@
       friendsCache = null;
       settle(false);
       clearInterval(beatTimer);
+      stopAskAnywhere();
       ["sfw-btn", "sfw-menu", "sfw-focus"].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.remove();
@@ -833,6 +1322,7 @@
         settle(true);
         if (!p.username) return; // no community profile: nothing to show
         injectButton();
+        startAskAnywhere();
         renderFocusChip();
         refreshStudyingHere();
         if (courseOf(location.pathname) || focusState()) writePresence();
@@ -888,6 +1378,7 @@
       }
     },
     openAsk: openAsk,
+    materialOf: materialOf,
     openFolderPicker: openFolderPicker,
     myFolders: myFolders,
     addToFolder: addToFolder,

@@ -40,15 +40,34 @@
     <style>
       :root {
         --bg: #050508;
-        --surface: #0a0514;
-        --raised: #110822;
+        --surface: #110a1f;
+        --raised: #1b1130;
         --brand: #b829ea;
-        --red: #ff2a4b;
-        --green: #22c55e;
+        --on-brand: #0a0514;
+        --brand-text: #cf6bf3;
+        --tint: rgba(184, 41, 234, 0.14);
+        --red: #ff5c75;
         --text: #f8f7fb;
-        --dim: #8f8b9a;
-        --muted: #4a4258;
-        --border: rgba(255, 255, 255, 0.07);
+        --dim: #b3adc0;
+        --muted: #938ca3;
+        --border: rgba(255, 255, 255, 0.09);
+        --lift: none;
+      }
+
+      body.shoug-light-mode {
+        --bg: #f6f4fb;
+        --surface: #ffffff;
+        --raised: #f1ecfa;
+        --brand: #9a1fc7;
+        --on-brand: #ffffff;
+        --brand-text: #8a18b5;
+        --tint: rgba(154, 31, 199, 0.09);
+        --red: #c8102e;
+        --text: #16111f;
+        --dim: #524b61;
+        --muted: #6a6279;
+        --border: rgba(22, 17, 31, 0.1);
+        --lift: 0 10px 30px rgba(72, 32, 104, 0.07);
       }
 
       * {
@@ -62,16 +81,42 @@
         color: var(--text);
         font-family: "Inter", sans-serif;
         min-height: 100vh;
-        padding-top: 0;
       }
 
       .page {
-        max-width: 1800px;
+        max-width: 1100px;
         margin: 0 auto;
-        padding: 48px clamp(16px, 3vw, 56px) 100px;
+        padding: 48px clamp(16px, 3vw, 40px) 100px;
       }
 
-      /* Breadcrumb */
+      /* Shared shell rules style every button and field on the site, so the
+         rules below start with .page to win over them. */
+      .page button,
+      .page input,
+      .page textarea,
+      .page select {
+        font-family: inherit;
+      }
+
+      .page button {
+        cursor: pointer;
+      }
+
+      .page button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .page a:focus-visible,
+      .page button:focus-visible,
+      .page input:focus-visible,
+      .page select:focus-visible,
+      .page textarea:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+      }
+
+      /* Page header */
       .breadcrumb {
         font-family: "JetBrains Mono", monospace;
         font-size: 0.62rem;
@@ -86,28 +131,22 @@
       .breadcrumb a {
         color: var(--muted);
         text-decoration: none;
-        transition: color 150ms;
       }
 
-      .breadcrumb a:hover {
-        color: var(--brand);
+      .breadcrumb a:hover,
+      .breadcrumb-cur {
+        color: var(--brand-text);
       }
 
       .breadcrumb-sep {
         opacity: 0.4;
       }
 
-      .breadcrumb-cur {
-        color: var(--brand);
-      }
-
-      /* Page header */
       .page-eyebrow {
         font-family: "JetBrains Mono", monospace;
         font-size: 0.6rem;
-        color: var(--brand);
+        color: var(--brand-text);
         letter-spacing: 0.2em;
-        text-transform: uppercase;
         margin-bottom: 8px;
       }
 
@@ -120,775 +159,628 @@
       }
 
       .page-sub {
-        font-size: 0.875rem;
+        font-size: 0.95rem;
         color: var(--dim);
-        margin-bottom: 36px;
+        margin-bottom: 28px;
       }
 
-      /* States */
-      .state-box {
+      /* Loading, signed out, empty */
+      .state-wrap,
+      .tab-empty,
+      .tab-loading {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 100px 0;
+        gap: 18px;
+        padding: 72px 16px;
         text-align: center;
-        gap: 14px;
-      }
-
-      .state-tag {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.62rem;
-        color: var(--muted);
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-      }
-
-      .state-msg {
-        font-family: "JetBrains Mono", monospace;
         font-size: 0.95rem;
+        line-height: 1.6;
         color: var(--dim);
       }
 
-      .state-btn {
-        display: inline-flex;
-        align-items: center;
-        height: 36px;
-        padding: 0 20px;
-        border: 1px solid var(--brand);
-        background: transparent;
-        color: var(--brand);
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.68rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        cursor: pointer;
-        text-decoration: none;
-        transition: background 150ms;
-        margin-top: 6px;
+      .state-wrap svg,
+      .tab-empty svg {
+        width: 72px;
+        height: 72px;
+        padding: 20px;
+        border-radius: 50%;
+        background: var(--tint);
+        color: var(--brand-text);
       }
 
-      .state-btn:hover {
-        background: rgba(184, 41, 234, 0.12);
-      }
-
-      /* Profile setup (shown if no username) */
-      .setup-card {
-        background: var(--surface);
-        border: 1px solid rgba(184, 41, 234, 0.25);
-        padding: 32px;
-        max-width: 560px;
-        width: 100%;
-      }
-
-      .setup-tag {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.6rem;
-        color: var(--brand);
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        margin-bottom: 8px;
-      }
-
-      .setup-title {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 1.1rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
-        margin-bottom: 6px;
-      }
-
-      .setup-sub {
-        font-size: 0.82rem;
-        color: var(--dim);
-        margin-bottom: 24px;
-      }
-
-      .setup-field {
-        display: flex;
-        flex-direction: column;
-        margin-bottom: 14px;
-      }
-
-      .setup-label {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--muted);
-        margin-bottom: 5px;
-      }
-
-      .setup-input {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: var(--text);
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.82rem;
-        padding: 10px 12px;
-        outline: none;
-        width: 100%;
-        transition: border-color 150ms;
-      }
-
-      .setup-input:focus {
-        border-color: rgba(184, 41, 234, 0.5);
-      }
-
-      .major-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-      }
-
-      .major-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: var(--dim);
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        padding: 12px 6px;
-        cursor: pointer;
-        transition:
-          background 150ms,
-          border-color 150ms,
-          color 150ms;
-        text-align: center;
-        line-height: 1.4;
-        width: 100%;
-      }
-
-      .major-group-label {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.55rem;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--muted);
-        margin: 10px 0 6px;
-      }
-
-      .major-group-label:first-of-type {
-        margin-top: 2px;
-      }
-
-      .major-card:hover {
-        background: rgba(184, 41, 234, 0.08);
-        border-color: rgba(184, 41, 234, 0.3);
-        color: var(--brand);
-      }
-
-      .major-card.selected {
-        background: rgba(184, 41, 234, 0.15);
-        border-color: var(--brand);
-        color: var(--brand);
-      }
-
-      @media (max-width: 480px) {
-        .major-grid {
-          grid-template-columns: repeat(2, 1fr);
-        }
-      }
-
-      textarea.setup-input {
-        resize: vertical;
-      }
-
-      .setup-error {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.62rem;
-        color: var(--red);
-        min-height: 16px;
-        margin-bottom: 8px;
-      }
-
-      .setup-submit {
-        height: 40px;
-        width: 100%;
-        background: var(--brand);
-        color: #0a0514;
+      .page .pill-btn {
+        min-height: 42px;
+        padding: 0 22px;
         border: none;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.7rem;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        cursor: pointer;
-        transition: background 150ms;
+        border-radius: 99px;
+        background: var(--brand);
+        color: var(--on-brand);
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: filter 150ms;
       }
 
-      .setup-submit:hover {
-        background: #c940f5;
+      .page .pill-btn:hover {
+        filter: brightness(1.12);
       }
 
-      .setup-submit:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-
-      /* Tab nav */
+      /* Section tabs (same look on /community/friends/) */
       .comm-tabs {
         display: flex;
-        gap: 0;
-        border-bottom: 1px solid var(--border);
+        gap: 4px;
+        width: fit-content;
+        max-width: 100%;
+        padding: 5px;
         margin-bottom: 32px;
+        border-radius: 99px;
+        background: var(--surface);
+        box-shadow: var(--lift);
+        overflow-x: auto;
+        scrollbar-width: none;
       }
 
-      .comm-tab {
-        padding: 10px 20px;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.65rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--muted);
-        border: none;
-        background: transparent;
-        cursor: pointer;
-        border-bottom: 2px solid transparent;
-        margin-bottom: -1px;
-        transition:
-          color 120ms,
-          border-color 120ms;
-      }
-
-      .comm-tab:hover {
-        color: var(--text);
-      }
-
-      .comm-tab.active {
-        color: var(--brand);
-        border-bottom-color: var(--brand);
-      }
-
-      /* Generic tab helpers */
-      .tab-loading {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.68rem;
-        color: var(--muted);
-        padding: 48px 0;
-        text-align: center;
-      }
-
-      .tab-empty {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.72rem;
-        color: var(--muted);
-        padding: 64px 0;
-        text-align: center;
-      }
-
-      .tab-panel {
+      .comm-tabs::-webkit-scrollbar {
         display: none;
       }
 
-      .tab-panel.active {
+      .page .comm-tab {
+        flex-shrink: 0;
+        padding: 10px 18px;
+        border: none;
+        border-radius: 99px;
+        background: transparent;
+        color: var(--dim);
+        font-size: 0.86rem;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        white-space: nowrap;
+        transition:
+          color 120ms,
+          background 120ms;
+      }
+
+      .page .comm-tab:hover {
+        background: var(--raised);
+        color: var(--text);
+      }
+
+      .page .comm-tab.active {
+        background: var(--brand);
+        color: var(--on-brand);
+      }
+
+      .page .comm-tab:focus-visible {
+        outline-offset: -3px;
+      }
+
+      .comm-view {
+        display: none;
+      }
+
+      .comm-view.active {
         display: block;
       }
 
-      /* User avatar */
       .u-avatar {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-family: "JetBrains Mono", monospace;
-        font-weight: 800;
         flex-shrink: 0;
-        border-radius: 0;
+        border-radius: 50%;
+        font-weight: 600;
       }
 
-      /* Browse tab */
-      .hide-me {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        max-width: 640px;
-        margin-bottom: 24px;
-        cursor: pointer;
-      }
-      .hide-me input {
-        width: 18px;
-        height: 18px;
-        margin: 1px 0 0;
-        flex-shrink: 0;
-        cursor: pointer;
-        accent-color: #8423a8;
-      }
-      .hide-me-title {
-        display: block;
-        color: var(--text);
-        font-size: 0.8rem;
-        font-weight: 700;
-      }
-      .hide-me-hint {
-        display: block;
-        margin-top: 4px;
-        color: var(--muted);
-        font-size: 0.72rem;
-        line-height: 1.6;
-      }
-
-      .browse-search-wrap {
-        margin-bottom: 24px;
-      }
-
-      .browse-search {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: var(--text);
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.8rem;
-        padding: 10px 14px;
-        outline: none;
-        width: 100%;
-        max-width: 400px;
-        transition: border-color 150ms;
-      }
-
-      .browse-search:focus {
-        border-color: rgba(184, 41, 234, 0.5);
-      }
-
-      .user-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 14px;
-      }
-
-      .user-card {
+      /* Rounded sheet used behind lists and forms */
+      .sheet {
         background: var(--surface);
-        border: 1px solid var(--border);
-        padding: 18px;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        text-decoration: none;
-        color: inherit;
-        transition:
-          border-color 150ms,
-          background 150ms;
-        cursor: pointer;
+        border-radius: 24px;
+        box-shadow: var(--lift);
       }
 
-      .user-card:hover {
-        border-color: rgba(255, 255, 255, 0.14);
-        background: var(--raised);
-      }
-
-      .user-card-info {
-        flex: 1;
-        min-width: 0;
-      }
-
-      .user-card-name {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.78rem;
-        font-weight: 800;
-        margin-bottom: 2px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .user-card-username {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.6rem;
-        color: var(--muted);
-      }
-
-      .user-card-stat {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        flex-shrink: 0;
-      }
-
-      .user-card-num {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 1.1rem;
-        font-weight: 800;
-      }
-
-      .user-card-label {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.52rem;
-        color: var(--muted);
-      }
-
-      /* Activity feed */
-      .feed-title {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.62rem;
-        color: var(--muted);
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        margin-bottom: 20px;
-      }
-
-      .feed-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-
-      .feed-item {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        padding: 16px 18px;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        text-decoration: none;
-        color: inherit;
-        transition: border-color 150ms;
-      }
-
-      .feed-item:hover {
-        border-color: rgba(255, 255, 255, 0.14);
-      }
-
-      .feed-info {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .feed-name {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.78rem;
-        font-weight: 800;
-      }
-
-      .feed-meta {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.6rem;
-        color: var(--muted);
-      }
-
-      .feed-btn {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.62rem;
-        font-weight: 700;
-        flex-shrink: 0;
-      }
-
-      /* Leaderboard */
-      .lb-title {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.62rem;
-        color: var(--muted);
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
+      .sect-title {
+        font-size: 1.15rem;
+        font-weight: 600;
         margin-bottom: 4px;
       }
 
-      .lb-subtitle {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
-        color: var(--muted);
+      .sect-sub {
+        color: var(--dim);
+        font-size: 0.88rem;
+      }
+
+      /* Browse */
+      .browse-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px 40px;
+        flex-wrap: wrap;
         margin-bottom: 28px;
       }
 
-      .lb-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
+      .browse-search-wrap {
+        position: relative;
+        flex: 1 1 300px;
+        max-width: 440px;
       }
 
-      .lb-row {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        padding: 14px 18px;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        text-decoration: none;
-        color: inherit;
-        transition: border-color 150ms;
-      }
-
-      .lb-row:hover {
-        border-color: rgba(255, 255, 255, 0.12);
-      }
-
-      .lb-row.lb-me {
-        border-color: rgba(184, 41, 234, 0.3);
-      }
-
-      .lb-rank {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 1rem;
-        font-weight: 800;
-        width: 28px;
-        text-align: center;
-        flex-shrink: 0;
-      }
-
-      .lb-info {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .lb-name {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.78rem;
-        font-weight: 800;
-      }
-
-      .lb-username {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.6rem;
+      .browse-search-wrap svg {
+        position: absolute;
+        inset-inline-start: 18px;
+        top: 50%;
+        width: 18px;
+        height: 18px;
+        transform: translateY(-50%);
         color: var(--muted);
+        pointer-events: none;
       }
 
-      .lb-count {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 1rem;
-        font-weight: 800;
-        flex-shrink: 0;
+      .page .browse-search {
+        width: 100%;
+        height: 48px;
+        padding-inline: 46px 18px;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.92rem;
       }
 
-      /* Leaderboard podium */
-      .lb-podium {
+      .page ::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+
+      .hide-me {
         display: flex;
-        flex-direction: row;
-        justify-content: center;
-        align-items: flex-end;
-        gap: 16px;
-        margin-bottom: 40px;
+        flex: 1 1 300px;
+        max-width: 440px;
+        align-items: flex-start;
+        gap: 14px;
+        cursor: pointer;
       }
 
-      .lb-podium-item {
+      .page .hide-me input {
+        appearance: none;
+        position: relative;
+        flex-shrink: 0;
+        width: 44px;
+        height: 26px;
+        border: none;
+        border-radius: 99px;
+        background: var(--muted);
+        cursor: pointer;
+        transition: background 150ms;
+      }
+
+      .page .hide-me input::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        inset-inline-start: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #fff;
+        transition: inset-inline-start 150ms;
+      }
+
+      .page .hide-me input:checked {
+        background: var(--brand);
+      }
+
+      .page .hide-me input:checked::after {
+        inset-inline-start: 21px;
+      }
+
+      .hide-me-title {
+        display: block;
+        color: var(--text);
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .hide-me-hint {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+
+      .people {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+        gap: 16px;
+      }
+
+      .person {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        text-decoration: none;
+        min-width: 0;
+        padding: 26px 16px 20px;
+        border-radius: 24px;
+        background: var(--surface);
+        box-shadow: var(--lift);
         color: inherit;
-      }
-
-      .lb-podium-slot {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0 24px;
-        width: 100%;
-      }
-
-      .lb-podium-rank {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 1.8rem;
-        font-weight: 800;
-      }
-
-      .lb-podium-name {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.72rem;
-        font-weight: 800;
         text-align: center;
-        max-width: 120px;
+        text-decoration: none;
+        transition:
+          background 150ms,
+          transform 150ms;
+      }
+
+      .person:hover {
+        background: var(--raised);
+        transform: translateY(-3px);
+      }
+
+      .person-name {
+        max-width: 100%;
+        margin-top: 14px;
+        font-size: 0.95rem;
+        font-weight: 600;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
-      .lb-podium-score {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.62rem;
+      .person-handle {
+        max-width: 100%;
+        margin-top: 2px;
         color: var(--muted);
+        font-size: 0.8rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
-      .lb-podium-avatar {
-        width: 42px;
-        height: 42px;
+      .person-stat {
+        margin-top: 14px;
+        padding: 5px 13px;
+        border-radius: 99px;
+        background: var(--tint);
+        color: var(--dim);
+        font-size: 0.78rem;
+      }
+
+      .person-stat b,
+      .lb-count b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Activity and leaderboard rows */
+      .rows {
+        margin-top: 18px;
+        padding: 8px;
+      }
+
+      .row {
         display: flex;
         align-items: center;
-        justify-content: center;
+        gap: 14px;
+        padding: 12px 16px;
+        border-radius: 18px;
+        color: inherit;
+        text-decoration: none;
+        transition: background 150ms;
       }
 
-      .lb-section-label {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
+      .row:hover {
+        background: var(--raised);
+      }
+
+      .row.lb-me {
+        background: var(--tint);
+      }
+
+      .row-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .row-name {
+        display: block;
+        font-size: 0.92rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      .row-meta {
+        display: block;
+        margin-top: 2px;
         color: var(--muted);
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        margin-bottom: 12px;
+        font-size: 0.8rem;
+        overflow-wrap: anywhere;
+      }
+
+      .row-go {
+        flex-shrink: 0;
+        color: var(--brand-text);
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      .lb-rank {
+        flex-shrink: 0;
+        width: 26px;
+        color: var(--muted);
+        font-weight: 600;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
       }
 
       .lb-bar {
-        height: 3px;
-        background: rgba(255, 255, 255, 0.06);
-        border-radius: 2px;
-        margin-top: 4px;
-        width: 100%;
+        flex: 0 1 260px;
+        height: 8px;
+        border-radius: 99px;
+        background: var(--raised);
+        overflow: hidden;
+      }
+
+      .row:hover .lb-bar,
+      .lb-me .lb-bar {
+        background: var(--border);
       }
 
       .lb-bar-fill {
+        display: block;
         height: 100%;
-        border-radius: 2px;
+        border-radius: 99px;
+        background: var(--brand);
       }
 
-      .lb-me-label {
-        font-size: 0.5rem;
-        background: rgba(184, 41, 234, 0.15);
-        border: 1px solid rgba(184, 41, 234, 0.3);
-        color: #b829ea;
-        padding: 1px 6px;
-        margin-left: 6px;
-        vertical-align: middle;
+      .lb-count {
+        flex-shrink: 0;
+        min-width: 86px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        text-align: end;
+        font-variant-numeric: tabular-nums;
       }
 
-      .lb-you-row {
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-        margin-top: 16px;
+      .lb-count b {
+        font-size: 1rem;
+      }
+
+      .lb-me-tag {
+        display: inline-block;
+        padding: 2px 9px;
+        margin-inline-start: 6px;
+        border-radius: 99px;
+        background: var(--brand);
+        color: var(--on-brand);
+        font-size: 0.7rem;
+        font-weight: 600;
+        vertical-align: 1px;
+      }
+
+      .lb-podium {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 170px));
+        justify-content: center;
+        align-items: end;
+        gap: 14px;
+        margin: 28px 0 40px;
+      }
+
+      .lb-podium-item {
+        --medal: #f59e0b;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 0;
+        color: inherit;
+        text-align: center;
+        text-decoration: none;
+      }
+
+      .lb-podium-item.p2 {
+        --medal: #94a3b8;
+      }
+
+      .lb-podium-item.p3 {
+        --medal: #cd7f32;
+      }
+
+      .lb-podium-face {
+        display: flex;
+        padding: 4px;
+        border: 3px solid var(--medal);
+        border-radius: 50%;
+      }
+
+      .lb-podium-name {
+        max-width: 100%;
+        margin-top: 12px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .lb-podium-item .lb-me-tag {
+        margin: 4px 0 0;
+      }
+
+      .lb-podium-score {
+        margin: 2px 0 14px;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .lb-podium-step {
+        width: 100%;
+        height: 116px;
+        padding-top: 14px;
+        border-radius: 24px 24px 12px 12px;
+        background: color-mix(in srgb, var(--medal) 24%, var(--surface));
+        color: var(--text);
+        font-size: 1.7rem;
+        font-weight: 600;
+        line-height: 1;
+        transition: filter 150ms;
+      }
+
+      .p2 .lb-podium-step {
+        height: 84px;
+      }
+
+      .p3 .lb-podium-step {
+        height: 60px;
+      }
+
+      .lb-podium-item:hover .lb-podium-step {
+        filter: brightness(1.06);
+      }
+
+      .lb-yours {
+        margin-top: 28px;
       }
 
       /* Discussions */
-      .discuss-guidelines {
-        background: rgba(184, 41, 234, 0.06);
-        border: 1px solid rgba(184, 41, 234, 0.18);
-        padding: 14px 18px;
-        margin-bottom: 20px;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.64rem;
-        color: var(--dim);
-        line-height: 1.7;
-        letter-spacing: 0.02em;
+      .talk {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 1fr);
+        align-items: start;
+        gap: 28px;
       }
 
-      .discuss-guidelines strong {
-        color: var(--text);
+      .talk-side {
+        position: sticky;
+        top: 84px;
       }
 
-      .discuss-guidelines-tag {
-        display: block;
-        color: var(--brand);
-        font-size: 0.58rem;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        margin-bottom: 5px;
-      }
-
-      body.shoug-light-mode .discuss-guidelines {
-        background: rgba(184, 41, 234, 0.04);
-        border-color: rgba(184, 41, 234, 0.2);
-      }
-
-      .discuss-select-wrap {
-        margin-bottom: 24px;
-      }
-
-      .discuss-select {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: var(--text);
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.75rem;
-        padding: 10px 14px;
-        outline: none;
-        cursor: pointer;
-        min-width: 320px;
-        transition: border-color 150ms;
-      }
-
-      .discuss-select:focus {
-        border-color: rgba(184, 41, 234, 0.5);
-      }
-
-      .comments-list {
+      .channels {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        margin-bottom: 20px;
-        max-height: 520px;
+        gap: 2px;
+        max-height: min(560px, calc(100vh - 290px));
+        min-height: 220px;
+        padding: 10px;
         overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
       }
 
-      .comment {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        padding: 14px 16px;
-      }
-
-      .comment.comment-me {
-        border-color: rgba(184, 41, 234, 0.2);
-      }
-
-      .comment-header {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 8px;
-        flex-wrap: wrap;
-      }
-
-      .comment-author {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.72rem;
-        font-weight: 800;
-      }
-
-      .comment-username {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.62rem;
-        color: var(--muted);
-      }
-
-      .comment-time {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.6rem;
-        color: var(--muted);
-        margin-left: auto;
-      }
-
-      .comment-delete {
-        margin-left: 8px;
-        background: transparent;
+      .page .channel {
+        display: block;
+        flex-shrink: 0;
+        width: 100%;
+        padding: 10px 14px;
         border: none;
-        color: var(--muted);
-        font-size: 0.65rem;
-        cursor: pointer;
-        padding: 0 4px;
-        transition: color 150ms;
-      }
-
-      .comment-delete:hover {
-        color: var(--red);
-      }
-
-      .comment-text {
-        font-size: 0.82rem;
+        border-radius: 16px;
+        background: transparent;
         color: var(--text);
+        text-align: start;
+        transition: background 120ms;
+      }
+
+      .page .channel:hover {
+        background: var(--raised);
+      }
+
+      .page .channel[aria-current="true"] {
+        background: var(--tint);
+      }
+
+      .page .channel:focus-visible {
+        outline-offset: -2px;
+      }
+
+      .channel b {
+        display: block;
+        font-size: 0.86rem;
+        font-weight: 600;
+      }
+
+      .channel[aria-current="true"] b {
+        color: var(--brand-text);
+      }
+
+      .channel span {
+        display: block;
+        margin-top: 1px;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.35;
+      }
+
+      .page .discuss-select {
+        display: none;
+        width: 100%;
+        height: 48px;
+        padding-inline: 18px 46px;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        appearance: none;
+        background: var(--surface)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+          no-repeat right 18px center;
+        color: var(--text);
+        font-size: 0.92rem;
+        text-overflow: ellipsis;
+        color-scheme: dark;
+      }
+
+      body.shoug-light-mode .page .discuss-select {
+        color-scheme: light;
+      }
+
+      [dir="rtl"] .page .discuss-select {
+        background-position: left 18px center;
+      }
+
+      .guidelines {
+        padding: 18px 14px 0;
+        color: var(--muted);
+        font-size: 0.8rem;
         line-height: 1.6;
-        white-space: pre-wrap;
-        word-break: break-word;
+      }
+
+      .guidelines strong {
+        color: var(--dim);
+        font-weight: 600;
+      }
+
+      .guidelines-title {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .talk-title {
+        margin-bottom: 16px;
+        font-size: 1.15rem;
+        font-weight: 600;
+        line-height: 1.4;
       }
 
       .comment-form {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        padding: 16px;
+        padding: 18px 20px 14px;
+        margin-bottom: 32px;
       }
 
-      .comment-input {
-        background: transparent;
-        border: none;
-        color: var(--text);
-        font-family: "Inter", sans-serif;
-        font-size: 0.85rem;
-        line-height: 1.5;
+      .comment-form:focus-within {
+        box-shadow: 0 0 0 2px var(--brand);
+      }
+
+      .page .comment-input {
+        display: block;
         width: 100%;
+        min-height: 64px;
+        border: none;
         outline: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 0.95rem;
+        line-height: 1.55;
         resize: vertical;
       }
 
@@ -896,270 +788,275 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-top: 12px;
         gap: 12px;
+        margin-top: 10px;
       }
 
       .comment-hint {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
-        color: var(--muted);
-        display: inline-flex;
+        display: flex;
         align-items: center;
-        gap: 6px;
-      }
-
-      .comment-submit {
-        height: 34px;
-        padding: 0 18px;
-        background: var(--brand);
-        color: #0a0514;
-        border: none;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.65rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        cursor: pointer;
-        transition: background 150ms;
-      }
-
-      .comment-submit:hover {
-        background: #c940f5;
-      }
-
-      .comment-submit:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-
-      /* Reply threads */
-      .comment-reply-wrap {
-        display: flex;
-        flex-direction: column;
-      }
-
-      .comment-replies {
-        margin-left: 40px;
-        border-left: 2px solid rgba(255, 255, 255, 0.06);
-        padding-left: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin-top: 6px;
-      }
-
-      body.shoug-light-mode .comment-replies {
-        border-left-color: rgba(22, 17, 31, 0.08);
-      }
-
-      .comment--reply {
-        background: rgba(255, 255, 255, 0.015);
-      }
-
-      body.shoug-light-mode .comment--reply {
-        background: rgba(22, 17, 31, 0.015);
-      }
-
-      .comment-reply-to {
-        font-size: 0.58rem;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        min-width: 0;
         color: var(--muted);
-        font-style: italic;
+        font-size: 0.78rem;
+      }
+
+      .comment-hint strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .comments-list {
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+      }
+
+      .comment {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .comment-main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .comment-header {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .comment-author {
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .comment-text {
+        width: fit-content;
+        max-width: min(100%, 68ch);
+        padding: 11px 16px;
+        border-radius: 20px;
+        border-start-start-radius: 6px;
+        background: var(--surface);
+        box-shadow: var(--lift);
+        font-size: 0.92rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .comment-me .comment-text {
+        background: var(--tint);
+        box-shadow: none;
       }
 
       .comment-actions {
-        margin-top: 6px;
+        display: flex;
+        gap: 4px;
+        margin: 4px 0 0;
+        margin-inline-start: 4px;
       }
 
-      .comment-reply-btn {
-        background: transparent;
+      .page .link-btn {
+        min-height: 30px;
+        padding: 0 12px;
         border: none;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
+        border-radius: 99px;
+        background: transparent;
         color: var(--muted);
-        cursor: pointer;
-        padding: 0;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        transition: color 120ms;
+        font-size: 0.8rem;
+        font-weight: 600;
       }
 
-      .comment-reply-btn:hover {
-        color: var(--brand);
+      .page .link-btn:hover {
+        background: var(--tint);
+        color: var(--brand-text);
+      }
+
+      .page .comment-delete:hover {
+        color: var(--red);
+      }
+
+      .comment-replies {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 14px;
+        margin-inline-start: 52px;
       }
 
       .comment-inline-form {
-        margin-top: 8px;
         display: none;
-        flex-direction: row;
-        gap: 8px;
-        align-items: flex-start;
+        margin-top: 10px;
+        margin-inline-start: 52px;
       }
 
       .comment-inline-form.open {
-        display: flex;
+        display: block;
       }
 
-      .comment-inline-input {
-        flex: 1;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+      .page .comment-inline-input {
+        display: block;
+        width: 100%;
+        min-height: 64px;
+        padding: 12px 16px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        background: var(--surface);
         color: var(--text);
-        font-family: "Inter", sans-serif;
-        font-size: 0.82rem;
-        padding: 8px 11px;
-        outline: none;
-        resize: vertical;
-        transition: border-color 150ms;
-        min-height: 56px;
+        font-size: 0.92rem;
         line-height: 1.5;
-        box-sizing: border-box;
-      }
-
-      .comment-inline-input:focus {
-        border-color: rgba(184, 41, 234, 0.45);
+        resize: vertical;
       }
 
       .comment-inline-actions {
         display: flex;
-        flex-direction: column;
+        align-items: center;
         gap: 6px;
-        flex-shrink: 0;
+        margin-top: 8px;
       }
 
-      .comment-inline-post {
-        height: 32px;
-        padding: 0 14px;
-        background: var(--brand);
-        color: #0a0514;
-        border: none;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
-        font-weight: 800;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        cursor: pointer;
-        transition: background 150ms;
-        white-space: nowrap;
+      .page .comment-inline-post {
+        min-height: 36px;
+        padding: 0 18px;
+        font-size: 0.82rem;
       }
 
-      .comment-inline-post:hover {
-        background: #c940f5;
+      /* Profile setup (shown if no username) */
+      .setup-sheet {
+        width: 100%;
+        max-width: 640px;
+        padding: clamp(22px, 5vw, 40px);
+        color: var(--text);
+        text-align: start;
       }
 
-      .comment-inline-post:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
+      .setup-title {
+        margin-bottom: 6px;
+        font-size: 1.4rem;
+        font-weight: 600;
       }
 
-      .comment-inline-cancel {
-        height: 32px;
-        padding: 0 10px;
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+      .setup-sub {
+        margin-bottom: 26px;
+        color: var(--dim);
+        font-size: 0.92rem;
+        line-height: 1.55;
+      }
+
+      .setup-field {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 20px;
+      }
+
+      .page .setup-label {
+        margin-bottom: 7px;
+        color: var(--text);
+        font-size: 0.86rem;
+        font-weight: 600;
+      }
+
+      .setup-label .opt {
         color: var(--muted);
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.58rem;
-        cursor: pointer;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-weight: 400;
+      }
+
+      .page .setup-input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--raised);
+        color: var(--text);
+        font-size: 0.92rem;
+      }
+
+      .page textarea.setup-input {
+        resize: vertical;
+      }
+
+      .major-group {
+        margin: 12px 0 8px;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      .major-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .page .major-pick {
+        padding: 9px 16px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        background: transparent;
+        color: var(--dim);
+        font-size: 0.84rem;
+        line-height: 1.35;
+        text-align: start;
         transition:
-          border-color 150ms,
+          background 150ms,
           color 150ms;
       }
 
-      .comment-inline-cancel:hover {
-        border-color: rgba(255, 255, 255, 0.2);
-        color: var(--dim);
+      .page .major-pick:hover {
+        background: var(--tint);
+        color: var(--text);
       }
 
-      body.shoug-light-mode .comment-inline-input {
-        color: #16111f;
-        background: rgba(0, 0, 0, 0.02);
-        border-color: rgba(0, 0, 0, 0.1);
+      .page .major-pick.selected {
+        border-color: var(--brand);
+        background: var(--brand);
+        color: var(--on-brand);
       }
 
-      body.shoug-light-mode .comment-inline-cancel {
-        border-color: rgba(0, 0, 0, 0.12);
+      .setup-error {
+        min-height: 20px;
+        margin-bottom: 8px;
+        color: var(--red);
+        font-size: 0.84rem;
       }
 
-      /* Light mode */
-      body.shoug-light-mode {
-        --bg: #f6f4fb;
-        --surface: #ffffff;
-        --raised: #f1edf9;
-        --text: #16111f;
-        --dim: #5b5568;
-        --muted: #6e6780;
-        --border: rgba(22, 17, 31, 0.12);
-        background: #f6f4fb;
-        color: #16111f;
+      .page .setup-submit {
+        width: 100%;
+        min-height: 48px;
       }
 
-      /* Dark mode's white-tinted fills and borders disappear on a light page */
-      body.shoug-light-mode .comment-inline-input,
-      body.shoug-light-mode .setup-input,
-      body.shoug-light-mode .browse-search,
-      body.shoug-light-mode .discuss-select {
-        background: #fff;
-        border-color: rgba(22, 17, 31, 0.18);
-        color: #16111f;
-      }
+      @media (max-width: 860px) {
+        .talk {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+        }
 
-      body.shoug-light-mode .comment-input::placeholder,
-      body.shoug-light-mode .comment-inline-input::placeholder,
-      body.shoug-light-mode .browse-search::placeholder {
-        color: #6e6780;
-      }
+        /* Course picker first, then the discussion, then the guidelines */
+        .talk-side {
+          display: contents;
+        }
 
-      body.shoug-light-mode .comment-replies {
-        border-left-color: rgba(22, 17, 31, 0.14);
-      }
+        .guidelines {
+          order: 3;
+          padding: 0;
+        }
 
-      body.shoug-light-mode .major-card {
-        background: #fff;
-        border-color: rgba(22, 17, 31, 0.14);
-      }
+        .channels {
+          display: none;
+        }
 
-      body.shoug-light-mode .user-card:hover,
-      body.shoug-light-mode .feed-item:hover,
-      body.shoug-light-mode .lb-row:hover,
-      body.shoug-light-mode .comment-inline-cancel:hover {
-        border-color: rgba(22, 17, 31, 0.28);
-      }
-
-      body.shoug-light-mode .lb-bar {
-        background: rgba(22, 17, 31, 0.08);
-      }
-
-      body.shoug-light-mode .lb-you-row {
-        border-top-color: rgba(22, 17, 31, 0.12);
-      }
-
-      body.shoug-light-mode .comment-inline-cancel {
-        border-color: rgba(22, 17, 31, 0.18);
-      }
-
-      body.shoug-light-mode .setup-card,
-      body.shoug-light-mode .user-card,
-      body.shoug-light-mode .feed-item,
-      body.shoug-light-mode .lb-row,
-      body.shoug-light-mode .comment,
-      body.shoug-light-mode .comment-form {
-        background: #fff;
-        border-color: rgba(22, 17, 31, 0.1);
-      }
-
-      body.shoug-light-mode .setup-input,
-      body.shoug-light-mode .browse-search,
-      body.shoug-light-mode .discuss-select {
-        color: #16111f;
-        background: rgba(0, 0, 0, 0.03);
-        border-color: rgba(0, 0, 0, 0.12);
-      }
-
-      body.shoug-light-mode .comment-input {
-        color: #16111f;
+        .page .discuss-select {
+          display: block;
+        }
       }
 
       @media (max-width: 700px) {
@@ -1168,21 +1065,53 @@
         }
 
         .page-title {
-          font-size: 1.5rem;
+          font-size: 1.7rem;
         }
 
-        .comm-tab {
-          padding: 10px 12px;
-          font-size: 0.6rem;
+        .page .comm-tab {
+          padding: 10px 14px;
         }
 
-        .user-grid {
-          grid-template-columns: 1fr;
+        .people {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
         }
 
-        .discuss-select {
+        .row {
+          gap: 10px;
+          padding: 12px 10px;
+        }
+
+        .lb-bar,
+        .keys {
+          display: none;
+        }
+
+        .lb-count {
           min-width: 0;
-          width: 100%;
+        }
+
+        .lb-podium {
+          gap: 8px;
+        }
+
+        .comment-replies,
+        .comment-inline-form {
+          margin-inline-start: 28px;
+        }
+
+        .page .browse-search,
+        .page .comment-input,
+        .page .comment-inline-input,
+        .page .discuss-select,
+        .page .setup-input {
+          font-size: 1rem; /* stops iPhones zooming in on focus */
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .page * {
+          transition: none !important;
         }
       }
 
@@ -1315,20 +1244,30 @@
       </p>
 
       <!-- loading -->
-      <div id="loading-state" class="state-box">
-        <div class="state-tag" data-ar-text="// جار التحميل…">// Loading…</div>
+      <div id="loading-state" class="state-wrap">
+        <div data-ar-text="جار التحميل…">Loading…</div>
       </div>
 
       <!-- signed out -->
-      <div id="signout-state" class="state-box" style="display: none">
-        <div class="state-tag" data-ar-text="// تم رفض الوصول">
-          // Access Denied
-        </div>
-        <div class="state-msg" data-ar-text="سجل الدخول للوصول إلى المجتمع.">
+      <div id="signout-state" class="state-wrap" style="display: none">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1 1 21 11.5Z"
+          />
+        </svg>
+        <div class="state-text" data-ar-text="سجل الدخول للوصول إلى المجتمع.">
           Sign in to access the community.
         </div>
         <button
-          class="state-btn"
+          class="pill-btn"
           id="open-signin-btn"
           data-ar-text="تسجيل الدخول"
         >
@@ -1337,11 +1276,8 @@
       </div>
 
       <!-- profile setup (signed in but no username) -->
-      <div id="setup-state" class="state-box" style="display: none">
-        <div class="setup-card">
-          <div class="setup-tag" data-ar-text="// إعداد الملف الشخصي">
-            // Set Up Profile
-          </div>
+      <div id="setup-state" class="state-wrap" style="display: none">
+        <div class="sheet setup-sheet">
           <div class="setup-title" data-ar-text="انضم إلى المجتمع">
             Join the Community
           </div>
@@ -1355,9 +1291,7 @@
           <div class="setup-field">
             <label class="setup-label"
               ><span data-ar-text="اسم المستخدم">Username</span>
-              <span
-                style="font-size: 0.52rem; color: var(--muted)"
-                data-ar-text="(3-20 حرفا، a-z 0-9 _)"
+              <span class="opt" data-ar-text="(3-20 حرفا، a-z 0-9 _)"
                 >(3–20 chars, a-z 0-9 _)</span
               ></label
             >
@@ -1382,16 +1316,13 @@
           <div class="setup-field">
             <label class="setup-label" data-ar-text="التخصص">Major</label>
             <input type="hidden" id="setup-major" value="" />
-            <div
-              class="major-group-label"
-              data-ar-text="كلية علوم الحاسب والمعلومات"
-            >
+            <div class="major-group" data-ar-text="كلية علوم الحاسب والمعلومات">
               College of Computer &amp; Information Sciences
             </div>
-            <div class="major-grid">
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Computer Science (CS)"
                 data-has-tracks="true"
                 data-ar-text="علوم الحاسب (CS)"
@@ -1400,7 +1331,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Information Systems (IS)"
                 data-has-tracks="true"
                 data-ar-text="نظم المعلومات (IS)"
@@ -1409,7 +1340,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Software Engineering (SE)"
                 data-has-tracks="true"
                 data-ar-text="هندسة البرمجيات (SE)"
@@ -1417,13 +1348,13 @@
                 Software Engineering (SE)
               </button>
             </div>
-            <div class="major-group-label" data-ar-text="كلية إدارة الأعمال">
+            <div class="major-group" data-ar-text="كلية إدارة الأعمال">
               College of Business Administration
             </div>
-            <div class="major-grid">
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Accounting (ACC)"
                 data-ar-text="المحاسبة (ACC)"
               >
@@ -1431,7 +1362,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Finance (FIN)"
                 data-ar-text="المالية (FIN)"
               >
@@ -1439,7 +1370,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Marketing (MKT)"
                 data-ar-text="التسويق (MKT)"
               >
@@ -1447,7 +1378,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Human Resource Management (HRM)"
                 data-ar-text="إدارة الموارد البشرية (HRM)"
               >
@@ -1455,20 +1386,20 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Aviation Management (AVM)"
                 data-ar-text="إدارة الطيران (AVM)"
               >
                 Aviation Management (AVM)
               </button>
             </div>
-            <div class="major-group-label" data-ar-text="كلية الهندسة">
+            <div class="major-group" data-ar-text="كلية الهندسة">
               College of Engineering
             </div>
-            <div class="major-grid">
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Electrical Engineering (EE)"
                 data-ar-text="الهندسة الكهربائية (EE)"
               >
@@ -1476,7 +1407,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Communication &amp; Network Engineering (CNE)"
                 data-ar-text="هندسة الاتصالات والشبكات (CNE)"
               >
@@ -1484,7 +1415,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Civil &amp; Environmental Engineering (CEE)"
                 data-ar-text="الهندسة المدنية والبيئية (CEE)"
               >
@@ -1492,7 +1423,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Construction Engineering Management (CEM)"
                 data-ar-text="إدارة هندسة التشييد (CEM)"
               >
@@ -1500,20 +1431,20 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Production &amp; Manufacturing Engineering Management (PMEM)"
                 data-ar-text="إدارة هندسة الإنتاج والتصنيع (PMEM)"
               >
                 Production &amp; Manufacturing Engineering Management (PMEM)
               </button>
             </div>
-            <div class="major-group-label" data-ar-text="كلية العمارة والتصميم">
+            <div class="major-group" data-ar-text="كلية العمارة والتصميم">
               College of Architecture &amp; Design
             </div>
-            <div class="major-grid">
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Architecture (ARCH)"
                 data-ar-text="العمارة (ARCH)"
               >
@@ -1521,20 +1452,20 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Interior Design (ID)"
                 data-ar-text="التصميم الداخلي (ID)"
               >
                 Interior Design (ID)
               </button>
             </div>
-            <div class="major-group-label" data-ar-text="كلية القانون">
+            <div class="major-group" data-ar-text="كلية القانون">
               College of Law
             </div>
-            <div class="major-grid">
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Law (LAW)"
                 data-ar-text="القانون (LAW)"
               >
@@ -1542,15 +1473,15 @@
               </button>
             </div>
             <div
-              class="major-group-label"
+              class="major-group"
               data-ar-text="كلية العلوم والدراسات الإنسانية"
             >
               College of Humanities &amp; Sciences
             </div>
-            <div class="major-grid">
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Applied Linguistics (AL)"
                 data-ar-text="اللغويات التطبيقية (AL)"
               >
@@ -1558,20 +1489,20 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Translation (TRA)"
                 data-ar-text="الترجمة (TRA)"
               >
                 Translation (TRA)
               </button>
             </div>
-            <div class="major-group-label" data-ar-text="السنة التحضيرية">
+            <div class="major-group" data-ar-text="السنة التحضيرية">
               Preparatory Year
             </div>
-            <div class="major-grid">
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-major="Preparatory Year (PY)"
                 data-ar-text="السنة التحضيرية (PY)"
               >
@@ -1582,20 +1513,15 @@
           <div class="setup-field" id="setup-track-field" style="display: none">
             <label class="setup-label"
               ><span data-ar-text="المسار">Track</span>
-              <span
-                style="color: var(--muted)"
-                data-ar-text="(اختياري — اضغط للتبديل)"
+              <span class="opt" data-ar-text="(اختياري — اضغط للتبديل)"
                 >(optional — click to toggle)</span
               ></label
             >
             <input type="hidden" id="setup-track" value="" />
-            <div
-              class="major-grid"
-              style="grid-template-columns: repeat(2, 1fr)"
-            >
+            <div class="major-list">
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-track="Artificial Intelligence & Data Science (AI&DS)"
                 data-ar-text="الذكاء الاصطناعي وعلوم البيانات (AI&amp;DS)"
               >
@@ -1603,7 +1529,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-track="Cyber Security (CYS)"
                 data-ar-text="الأمن السيبراني (CYS)"
               >
@@ -1611,7 +1537,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-track="Digital Media Systems (DMS)"
                 data-ar-text="نظم الوسائط الرقمية (DMS)"
               >
@@ -1619,7 +1545,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-track="Digital Transformation (DX)"
                 data-ar-text="التحول الرقمي (DX)"
               >
@@ -1627,7 +1553,7 @@
               </button>
               <button
                 type="button"
-                class="major-card"
+                class="major-pick"
                 data-track="Business Computing & E-Commerce (BCE)"
                 data-ar-text="حوسبة الأعمال والتجارة الإلكترونية (BCE)"
               >
@@ -1638,7 +1564,7 @@
           <div class="setup-field">
             <label class="setup-label"
               ><span data-ar-text="نبذة عنك">Bio</span>
-              <span style="color: var(--muted)" data-ar-text="(اختياري)"
+              <span class="opt" data-ar-text="(اختياري)"
                 >(optional)</span
               ></label
             >
@@ -1652,7 +1578,7 @@
           </div>
           <div class="setup-error" id="setup-error"></div>
           <button
-            class="setup-submit"
+            class="pill-btn setup-submit"
             id="setup-submit"
             data-ar-text="إنشاء الملف الشخصي"
           >
@@ -1663,7 +1589,7 @@
 
       <!-- main app -->
       <div id="app" style="display: none">
-        <nav class="comm-tabs">
+        <nav class="comm-tabs" aria-label="Community sections">
           <button
             class="comm-tab"
             id="browse"
@@ -1690,6 +1616,7 @@
           </button>
           <button
             class="comm-tab active"
+            aria-current="true"
             id="discuss"
             data-tab="discuss"
             data-ar-text="النقاشات"
@@ -1699,17 +1626,16 @@
           <a
             class="comm-tab"
             href="/community/friends/"
-            style="text-decoration: none"
             data-ar-text="الأصدقاء"
           >
             Friends
           </a>
         </nav>
 
-        <div id="tab-browse" class="tab-panel"></div>
-        <div id="tab-feed" class="tab-panel"></div>
-        <div id="tab-leaderboard" class="tab-panel"></div>
-        <div id="tab-discuss" class="tab-panel active"></div>
+        <div id="tab-browse" class="comm-view"></div>
+        <div id="tab-feed" class="comm-view"></div>
+        <div id="tab-leaderboard" class="comm-view"></div>
+        <div id="tab-discuss" class="comm-view active"></div>
       </div>
     </main>
 
@@ -1757,26 +1683,28 @@
             failedLoadFeed: "Failed to load feed.",
             loadingLeaderboard: "Loading leaderboard…",
             noUsersYet: "No users yet.",
-            restOfRankings: "// Rest of Rankings",
-            yourRank: "// Your Rank",
-            leaderboardTitle: "// LEADERBOARD",
+            restOfRankings: "Rest of rankings",
+            yourRank: "Your rank",
+            leaderboardTitle: "Leaderboard",
             leaderboardSubtitle: "Top students by pages completed",
             pagesWord: "pages",
             youLabel: "you",
             failedLoadLeaderboard: "Failed to load leaderboard.",
-            guidelinesTag: "// Community Guidelines",
+            guidelinesTag: "Community guidelines",
             guidelinesLine1:
               "Keep all discussions <strong>respectful</strong>, <strong>helpful</strong>, and <strong>on-topic</strong> to CS, SE, CYS, AI, or DX.",
             guidelinesLine2:
               "No spam, offensive language, or sharing of exam answers.",
             guidelinesLine3:
               "Violations may result in removal from the community.",
-            selectChannel: "Select a channel…",
-            selectChannelHint: "Select a channel above to see its discussion.",
+            selectChannel: "Choose a course…",
+            selectChannelHint:
+              "Choose a course to read and join its discussion.",
             failedLoadComments: "Failed to load comments.",
             loadingDots: "Loading…",
-            replyBtn: "↳ Reply",
+            replyBtn: "Reply",
             writeReplyPlaceholder: "Write a reply…",
+            deleteWord: "Delete",
             replyWord: "Reply",
             cancelWord: "Cancel",
             noComments: "No comments yet — be the first!",
@@ -1824,26 +1752,27 @@
             failedLoadFeed: "فشل تحميل الأحداث.",
             loadingLeaderboard: "جار تحميل لوحة الصدارة…",
             noUsersYet: "لا يوجد مستخدمون حتى الآن.",
-            restOfRankings: "// باقي التصنيفات",
-            yourRank: "// ترتيبك",
-            leaderboardTitle: "// لوحة الصدارة",
+            restOfRankings: "باقي التصنيفات",
+            yourRank: "ترتيبك",
+            leaderboardTitle: "لوحة الصدارة",
             leaderboardSubtitle: "أفضل الطلاب حسب الصفحات المكتملة",
             pagesWord: "صفحة",
             youLabel: "أنت",
             failedLoadLeaderboard: "فشل تحميل لوحة الصدارة.",
-            guidelinesTag: "// إرشادات المجتمع",
+            guidelinesTag: "إرشادات المجتمع",
             guidelinesLine1:
               "حافظ على أن تكون جميع النقاشات <strong>محترمة</strong>، <strong>مفيدة</strong>، و<strong>متعلقة بالموضوع</strong> الخاص ب CS أو SE أو CYS أو AI أو DX.",
             guidelinesLine2:
               "يمنع نشر السبام أو اللغة المسيئة أو مشاركة إجابات الاختبارات.",
             guidelinesLine3:
               "قد يؤدي انتهاك هذه القواعد إلى الإزالة من المجتمع.",
-            selectChannel: "اختر قناة…",
-            selectChannelHint: "اختر قناة أعلاه لعرض نقاشها.",
+            selectChannel: "اختر مادة…",
+            selectChannelHint: "اختر مادة لقراءة نقاشها والمشاركة فيه.",
             failedLoadComments: "فشل تحميل التعليقات.",
             loadingDots: "جار التحميل…",
-            replyBtn: "↳ رد",
+            replyBtn: "رد",
             writeReplyPlaceholder: "اكتب ردا…",
+            deleteWord: "حذف",
             replyWord: "رد",
             cancelWord: "إلغاء",
             noComments: "لا توجد تعليقات حتى الآن — كن أول من يعلق!",
@@ -1964,6 +1893,15 @@
             .replace(/"/g, "&quot;");
         }
 
+        // <bdi> keeps English names intact inside Arabic text.
+        function nameHtml(u) {
+          return (
+            "<bdi>" +
+            escHtml(u.displayName || u.username || L().unknown) +
+            "</bdi>"
+          );
+        }
+
         var AVATAR_PRESETS = [
           "av-f1.webp",
           "av-f2.webp",
@@ -2027,6 +1965,11 @@
           );
         }
 
+        var CHAT_ICON =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1 1 21 11.5Z"/></svg>';
+        var SEARCH_ICON =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+
         function show(id) {
           ["loading-state", "signout-state", "setup-state", "app"].forEach(
             function (s) {
@@ -2047,11 +1990,24 @@
             });
           });
 
+        // On phones the tab strip scrolls sideways: keep the open tab in view.
+        function showActiveTab() {
+          var strip = document.querySelector(".comm-tabs");
+          var tab = strip.querySelector(".active");
+          var s = strip.getBoundingClientRect();
+          var t = tab.getBoundingClientRect();
+          strip.scrollLeft += t.left + t.width / 2 - (s.left + s.width / 2);
+        }
+
         function switchTab(name) {
           document.querySelectorAll(".comm-tab").forEach(function (b) {
-            b.classList.toggle("active", b.dataset.tab === name);
+            var on = b.dataset.tab === name;
+            b.classList.toggle("active", on);
+            if (on) b.setAttribute("aria-current", "true");
+            else b.removeAttribute("aria-current");
           });
-          document.querySelectorAll(".tab-panel").forEach(function (p) {
+          showActiveTab();
+          document.querySelectorAll(".comm-view").forEach(function (p) {
             p.classList.remove("active");
           });
           var panel = document.getElementById("tab-" + name);
@@ -2141,79 +2097,69 @@
         }
 
         function renderBrowse(query) {
-          _lastBrowseQuery = query;
           var panel = document.getElementById("tab-browse");
-          var q = query.toLowerCase();
-          var users = q
-            ? allUsers.filter(function (u) {
-                return (
-                  (u.username || "").includes(q) ||
-                  (u.displayName || "").toLowerCase().includes(q)
-                );
-              })
-            : allUsers;
-          var others = users.filter(function (u) {
-            return u.uid !== currentUser.uid;
-          });
-
-          var html =
-            hideMeHtml() +
-            '<div class="browse-search-wrap"><input class="browse-search" id="browse-q" placeholder="' +
+          panel.innerHTML =
+            '<div class="browse-top"><div class="browse-search-wrap">' +
+            SEARCH_ICON +
+            '<input class="browse-search" id="browse-q" type="search" placeholder="' +
+            escHtml(L().searchPlaceholder) +
+            '" aria-label="' +
             escHtml(L().searchPlaceholder) +
             '" value="' +
             escHtml(query) +
-            '"></div>';
-          if (!others.length) {
-            html +=
-              '<div class="tab-empty">' +
-              (q ? L().noUsersMatch : L().noOtherUsers) +
-              "</div>";
-          } else {
-            html +=
-              '<div class="user-grid">' +
-              others
-                .map(function (u) {
-                  var c = /^#[0-9a-fA-F]{3,8}$/.test(u.avatarColor)
-                    ? u.avatarColor
-                    : "#b829ea";
-                  return (
-                    '<a class="user-card" href="/community/profile/?u=' +
-                    escHtml(u.uid) +
-                    '">' +
-                    avatar(u, 40) +
-                    '<div class="user-card-info">' +
-                    '<div class="user-card-name">' +
-                    escHtml(u.displayName || u.username || L().unknown) +
-                    "</div>" +
-                    '<div class="user-card-username">@' +
-                    escHtml(u.username || "") +
-                    "</div>" +
-                    "</div>" +
-                    '<div class="user-card-stat"><span class="user-card-num" style="color:' +
-                    c +
-                    '">' +
-                    (Number(u.totalCompleted) || 0) +
-                    '</span><span class="user-card-label">' +
-                    L().completedWord +
-                    "</span></div>" +
-                    "</a>"
-                  );
-                })
-                .join("") +
-              "</div>";
-          }
-          panel.innerHTML = html;
+            '"></div>' +
+            hideMeHtml() +
+            '</div><div id="browse-list"></div>';
           document
             .getElementById("hide-me")
             .addEventListener("change", function () {
               saveHideMe(this);
             });
-          var inp = document.getElementById("browse-q");
-          if (inp) {
-            inp.addEventListener("input", function () {
-              renderBrowse(this.value.trim());
+          // Only the list is redrawn while typing, so the box keeps focus.
+          document
+            .getElementById("browse-q")
+            .addEventListener("input", function () {
+              renderPeople(this.value.trim());
             });
-          }
+          renderPeople(query);
+        }
+
+        function renderPeople(query) {
+          _lastBrowseQuery = query;
+          var q = query.toLowerCase();
+          var others = allUsers.filter(function (u) {
+            return (
+              u.uid !== currentUser.uid &&
+              (!q ||
+                (u.username || "").includes(q) ||
+                (u.displayName || "").toLowerCase().includes(q))
+            );
+          });
+          document.getElementById("browse-list").innerHTML = others.length
+            ? '<div class="people">' +
+              others
+                .map(function (u) {
+                  return (
+                    '<a class="person" href="/community/profile/?u=' +
+                    escHtml(u.uid) +
+                    '">' +
+                    avatar(u, 72) +
+                    '<span class="person-name">' +
+                    nameHtml(u) +
+                    '</span><span class="person-handle" dir="ltr">@' +
+                    escHtml(u.username || "") +
+                    '</span><span class="person-stat"><b>' +
+                    (Number(u.totalCompleted) || 0) +
+                    "</b> " +
+                    L().completedWord +
+                    "</span></a>"
+                  );
+                })
+                .join("") +
+              "</div>"
+            : '<div class="tab-empty">' +
+              (q ? L().noUsersMatch : L().noOtherUsers) +
+              "</div>";
         }
 
         // ── Activity feed ─────────────────────────────────────────────────────────
@@ -2279,30 +2225,24 @@
           }
           if (!_feedUsers) return;
           var html =
-            '<div class="feed-title">' +
+            '<h2 class="sect-title">' +
             L().peopleYouFollow +
-            '</div><div class="feed-list">';
+            '</h2><div class="sheet rows">';
           _feedUsers.forEach(function (u) {
             html +=
-              '<a class="feed-item" href="/community/profile/?u=' +
+              '<a class="row" href="/community/profile/?u=' +
               escHtml(u.uid) +
               '">' +
-              avatar(u, 32) +
-              '<div class="feed-info"><span class="feed-name">' +
-              escHtml(u.displayName || u.username || L().unknown) +
-              '</span><span class="feed-meta">@' +
+              avatar(u, 46) +
+              '<span class="row-info"><span class="row-name">' +
+              nameHtml(u) +
+              '</span><span class="row-meta"><bdi>@' +
               escHtml(u.username || "") +
-              " · " +
+              "</bdi> · " +
               L().pagesCompleted(Number(u.totalCompleted) || 0) +
-              "</span></div>" +
-              '<span class="feed-btn" style="color:' +
-              (/^#[0-9a-fA-F]{3,8}$/.test(u.avatarColor)
-                ? u.avatarColor
-                : "#b829ea") +
-              '">' +
+              '</span></span><span class="row-go">' +
               L().viewArrow +
-              "</span>" +
-              "</a>";
+              "</span></a>";
           });
           html += "</div>";
           panel.innerHTML = html;
@@ -2384,160 +2324,93 @@
             return u.uid === currentUser.uid;
           });
 
-          var MEDAL_COLORS = { 1: "#f59e0b", 2: "#94a3b8", 3: "#cd7f32" };
-          var MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" };
-          var SLOT_HEIGHTS = { 1: 80, 2: 60, 3: 48 };
+          var youTag =
+            ' <span class="lb-me-tag">' + escHtml(L().youLabel) + "</span>";
+
+          function pages(u) {
+            return Number(u.totalCompleted) || 0;
+          }
+
+          function rowHtml(u, rank) {
+            var isMe = u.uid === currentUser.uid;
+            return (
+              '<a class="row' +
+              (isMe ? " lb-me" : "") +
+              '" href="/community/profile/?u=' +
+              escHtml(u.uid) +
+              '"><span class="lb-rank">' +
+              rank +
+              "</span>" +
+              avatar(u, 42) +
+              '<span class="row-info"><span class="row-name">' +
+              nameHtml(u) +
+              (isMe ? youTag : "") +
+              '</span><span class="row-meta"><bdi>@' +
+              escHtml(u.username || "") +
+              '</bdi></span></span><span class="lb-bar"><span class="lb-bar-fill" style="width:' +
+              Math.round((pages(u) / topScore) * 100) +
+              '%"></span></span><span class="lb-count"><b>' +
+              pages(u) +
+              "</b> " +
+              L().pagesWord +
+              "</span></a>"
+            );
+          }
 
           // Podium order: 2nd, 1st, 3rd
-          var podiumOrder = [1, 0, 2].filter(function (i) {
-            return top3[i];
-          });
-
           var podiumHtml = '<div class="lb-podium">';
-          podiumOrder.forEach(function (idx) {
+          [1, 0, 2].forEach(function (idx) {
             var u = top3[idx];
+            if (!u) return;
             var rank = idx + 1;
-            var mc = MEDAL_COLORS[rank];
-            var h = SLOT_HEIGHTS[rank];
-            var isMe = u.uid === currentUser.uid;
             podiumHtml +=
-              '<a class="lb-podium-item" href="/community/profile/?u=' +
+              '<a class="lb-podium-item p' +
+              rank +
+              '" href="/community/profile/?u=' +
               escHtml(u.uid) +
-              '">' +
-              '<div class="lb-podium-avatar">' +
-              avatar(u, 42) +
-              "</div>" +
-              '<div class="lb-podium-name">' +
-              escHtml(u.displayName || u.username || L().unknown) +
-              (isMe
-                ? ' <span class="lb-me-label">' + L().youLabel + "</span>"
-                : "") +
-              "</div>" +
-              '<div class="lb-podium-score">' +
-              (Number(u.totalCompleted) || 0) +
+              '"><span class="lb-podium-face">' +
+              avatar(u, rank === 1 ? 92 : 70) +
+              '</span><span class="lb-podium-name">' +
+              nameHtml(u) +
+              "</span>" +
+              (u.uid === currentUser.uid ? youTag : "") +
+              '<span class="lb-podium-score">' +
+              pages(u) +
               " " +
               L().pagesWord +
-              "</div>" +
-              '<div class="lb-podium-slot" style="height:' +
-              h +
-              "px;background:" +
-              mc +
-              "1a;border-top:3px solid " +
-              mc +
-              ";box-shadow:0 0 18px " +
-              mc +
-              '33;">' +
-              '<span class="lb-podium-rank">' +
-              MEDALS[rank] +
-              "</span>" +
-              "</div>" +
-              "</a>";
+              '</span><span class="lb-podium-step">' +
+              rank +
+              "</span></a>";
           });
           podiumHtml += "</div>";
 
-          var restHtml = "";
-          if (rest.length) {
-            restHtml +=
-              '<div class="lb-section-label">' +
+          var restHtml = rest.length
+            ? '<h3 class="sect-title">' +
               L().restOfRankings +
-              '</div><div class="lb-list">';
-            rest.forEach(function (u, i) {
-              var rank = i + 4;
-              var isMe = u.uid === currentUser.uid;
-              var c = /^#[0-9a-fA-F]{3,8}$/.test(u.avatarColor)
-                ? u.avatarColor
-                : "#b829ea";
-              var pct = Math.round(
-                ((Number(u.totalCompleted) || 0) / topScore) * 100,
-              );
-              restHtml +=
-                '<a class="lb-row' +
-                (isMe ? " lb-me" : "") +
-                '" href="/community/profile/?u=' +
-                escHtml(u.uid) +
-                '">' +
-                '<span class="lb-rank" style="color:var(--muted)">' +
-                rank +
-                "</span>" +
-                avatar(u, 32) +
-                '<div class="lb-info">' +
-                '<span class="lb-name">' +
-                escHtml(u.displayName || u.username || L().unknown) +
-                (isMe
-                  ? ' <span class="lb-me-label">' + L().youLabel + "</span>"
-                  : "") +
-                "</span>" +
-                '<span class="lb-username">@' +
-                escHtml(u.username || "") +
-                "</span>" +
-                '<div class="lb-bar"><div class="lb-bar-fill" style="width:' +
-                pct +
-                "%;background:" +
-                c +
-                '"></div></div>' +
-                "</div>" +
-                '<span class="lb-count" style="color:' +
-                c +
-                '">' +
-                (Number(u.totalCompleted) || 0) +
-                ' <span style="color:var(--muted);font-size:.58rem">' +
-                L().pagesWord +
-                "</span></span>" +
-                "</a>";
-            });
-            restHtml += "</div>";
-          }
+              '</h3><div class="sheet rows">' +
+              rest
+                .map(function (u, i) {
+                  return rowHtml(u, i + 4);
+                })
+                .join("") +
+              "</div>"
+            : "";
 
-          var youRowHtml = "";
-          if (meInTop50 === -1 && _lbMeData) {
-            var me = _lbMeData;
-            var c = /^#[0-9a-fA-F]{3,8}$/.test(me.avatarColor)
-              ? me.avatarColor
-              : "#b829ea";
-            var pct = Math.round(
-              ((Number(me.totalCompleted) || 0) / topScore) * 100,
-            );
-            youRowHtml =
-              '<div class="lb-section-label lb-you-row">' +
-              L().yourRank +
-              '</div><div class="lb-list">' +
-              '<a class="lb-row lb-me" href="/community/profile/?u=' +
-              escHtml(me.uid) +
-              '">' +
-              '<span class="lb-rank" style="color:var(--muted)">—</span>' +
-              avatar(me, 32) +
-              '<div class="lb-info">' +
-              '<span class="lb-name">' +
-              escHtml(me.displayName || me.username || L().unknown) +
-              ' <span class="lb-me-label">' +
-              L().youLabel +
-              "</span></span>" +
-              '<span class="lb-username">@' +
-              escHtml(me.username || "") +
-              "</span>" +
-              '<div class="lb-bar"><div class="lb-bar-fill" style="width:' +
-              pct +
-              "%;background:" +
-              c +
-              '"></div></div>' +
-              "</div>" +
-              '<span class="lb-count" style="color:' +
-              c +
-              '">' +
-              (Number(me.totalCompleted) || 0) +
-              ' <span style="color:var(--muted);font-size:.58rem">' +
-              L().pagesWord +
-              "</span></span>" +
-              "</a></div>";
-          }
+          var youRowHtml =
+            meInTop50 === -1 && _lbMeData
+              ? '<h3 class="sect-title lb-yours">' +
+                L().yourRank +
+                '</h3><div class="sheet rows">' +
+                rowHtml(_lbMeData, "—") +
+                "</div>"
+              : "";
 
           panel.innerHTML =
-            '<div class="lb-title">' +
+            '<h2 class="sect-title">' +
             L().leaderboardTitle +
-            "</div>" +
-            '<div class="lb-subtitle">' +
+            '</h2><p class="sect-sub">' +
             L().leaderboardSubtitle +
-            "</div>" +
+            "</p>" +
             podiumHtml +
             restHtml +
             youRowHtml;
@@ -2570,31 +2443,63 @@
               '<option value="' + c.id + '">' + escHtml(label) + "</option>"
             );
           }).join("");
+          var channels = COURSES.filter(function (c) {
+            return !c.disabled;
+          })
+            .map(function (c) {
+              var parts = channelLabel(c.id).split(" — ");
+              return (
+                '<button type="button" class="channel" data-id="' +
+                c.id +
+                '"><b>' +
+                escHtml(parts[0]) +
+                "</b><span>" +
+                escHtml(parts[1] || "") +
+                "</span></button>"
+              );
+            })
+            .join("");
           panel.innerHTML = [
-            '<div class="discuss-guidelines">',
-            '  <span class="discuss-guidelines-tag">' +
-              L().guidelinesTag +
-              "</span>",
-            "  " + L().guidelinesLine1,
-            "  " + L().guidelinesLine2,
-            "  " + L().guidelinesLine3,
-            "</div>",
-            '<div class="discuss-select-wrap">',
-            '  <select class="discuss-select" id="discuss-select"><option value="">' +
+            '<div class="talk"><div class="talk-side">',
+            '<div class="sheet channels">' + channels + "</div>",
+            // Phones get a dropdown in place of the list
+            '<select class="discuss-select" id="discuss-select" aria-label="' +
+              escHtml(L().selectChannel) +
+              '"><option value="">' +
               escHtml(L().selectChannel) +
               "</option>" +
               opts +
               "</select>",
-            "</div>",
-            '<div id="discuss-body"><div class="tab-empty">' +
+            '<p class="guidelines"><span class="guidelines-title">' +
+              L().guidelinesTag +
+              "</span>",
+            L().guidelinesLine1,
+            L().guidelinesLine2,
+            L().guidelinesLine3,
+            '</p></div><div id="discuss-body"><div class="tab-empty">' +
+              CHAT_ICON +
+              "<span>" +
               L().selectChannelHint +
-              "</div></div>",
-          ].join("");
-          var sel = document.getElementById("discuss-select");
-          if (activeCourse) sel.value = activeCourse;
-          sel.addEventListener("change", function () {
-            if (this.value) openCourse(this.value);
+              '</span><button type="button" class="pill-btn" id="open-general">' +
+              escHtml(L().generalDiscussion) +
+              "</button></div></div></div>",
+          ].join(" ");
+          document
+            .getElementById("discuss-select")
+            .addEventListener("change", function () {
+              if (this.value) openCourse(this.value);
+            });
+          panel.querySelectorAll(".channel").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              openCourse(btn.dataset.id);
+            });
           });
+          document
+            .getElementById("open-general")
+            .addEventListener("click", function () {
+              openCourse("general");
+            });
+          markChannel();
           if (activeCourse && _lastSnap) {
             renderComments(activeCourse, _lastSnap);
           } else if (activeCourse) {
@@ -2603,8 +2508,28 @@
           }
         }
 
+        function channelLabel(id) {
+          if (id === "general") return L().generalDiscussion;
+          var c = COURSES.find(function (x) {
+            return x.id === id;
+          });
+          return c ? c.label : id;
+        }
+
+        function markChannel() {
+          document.getElementById("discuss-select").value = activeCourse || "";
+          document.querySelectorAll(".channel").forEach(function (btn) {
+            btn.setAttribute(
+              "aria-current",
+              btn.dataset.id === activeCourse ? "true" : "false",
+            );
+          });
+        }
+
         function openCourse(courseId) {
+          if (courseId === activeCourse && discussUnsub) return;
           activeCourse = courseId;
+          markChannel();
           _lastSnap = null;
           if (discussUnsub) {
             discussUnsub();
@@ -2692,47 +2617,38 @@
             return (
               '<div class="comment' +
               (isMe ? " comment-me" : "") +
-              (isReply ? " comment--reply" : "") +
               '">' +
-              '<div class="comment-header">' +
-              avatar(c, 22) +
-              (isReply && c.replyToUsername
-                ? '<span class="comment-reply-to">↳ @' +
-                  escHtml(c.replyToUsername) +
-                  "&nbsp;&nbsp;</span>"
-                : "") +
-              '<span class="comment-author" style="color:' +
-              (/^#[0-9a-fA-F]{3,8}$/.test(c.avatarColor)
-                ? c.avatarColor
-                : "#b829ea") +
-              '">' +
-              escHtml(c.displayName || c.username || "Unknown") +
-              "</span>" +
-              '<span class="comment-username">@' +
+              avatar(c, isReply ? 32 : 40) +
+              '<div class="comment-main"><div class="comment-header"><span class="comment-author">' +
+              nameHtml(c) +
+              "</span><bdi>@" +
               escHtml(c.username || "") +
-              "</span>" +
-              '<span class="comment-time">' +
+              "</bdi><span>" +
               escHtml(fmtTime(c.createdAt)) +
-              "</span>" +
-              (isMe
-                ? '<button class="comment-delete" data-id="' +
-                  escHtml(c.id) +
-                  '" data-course="' +
-                  escHtml(courseId) +
-                  '">✕</button>'
-                : "") +
-              "</div>" +
-              '<div class="comment-text">' +
+              '</span></div><div class="comment-text" dir="auto">' +
               escHtml(c.text) +
               "</div>" +
-              (!isReply
-                ? '<div class="comment-actions"><button class="comment-reply-btn" data-id="' +
-                  escHtml(c.id) +
-                  '">' +
-                  L().replyBtn +
-                  "</button></div>"
-                : "") +
-              "</div>"
+              (isReply && !isMe
+                ? ""
+                : '<div class="comment-actions">' +
+                  (isReply
+                    ? ""
+                    : '<button type="button" class="link-btn comment-reply-btn" data-id="' +
+                      escHtml(c.id) +
+                      '">' +
+                      L().replyBtn +
+                      "</button>") +
+                  (isMe
+                    ? '<button type="button" class="link-btn comment-delete" data-id="' +
+                      escHtml(c.id) +
+                      '" data-course="' +
+                      escHtml(courseId) +
+                      '">' +
+                      L().deleteWord +
+                      "</button>"
+                    : "") +
+                  "</div>") +
+              "</div></div>"
             );
           }
 
@@ -2750,10 +2666,10 @@
                     escHtml(L().writeReplyPlaceholder) +
                     '" rows="2" maxlength="500"></textarea>' +
                     '<div class="comment-inline-actions">' +
-                    '<button class="comment-inline-post">' +
+                    '<button class="pill-btn comment-inline-post">' +
                     L().replyWord +
                     "</button>" +
-                    '<button class="comment-inline-cancel">' +
+                    '<button class="link-btn comment-inline-cancel">' +
                     L().cancelWord +
                     "</button>" +
                     "</div></div>";
@@ -2770,39 +2686,38 @@
                   return html + "</div>";
                 })
                 .join("")
-            : '<div class="tab-empty" style="padding:32px 0">' +
-              L().noComments +
-              "</div>";
+            : '<div class="tab-empty">' + CHAT_ICON + L().noComments + "</div>";
 
           body.innerHTML = [
-            '<div class="comments-list">' + listHtml + "</div>",
-            '<div class="comment-form">',
+            '<h2 class="talk-title">' +
+              escHtml(channelLabel(courseId)) +
+              "</h2>",
+            '<div class="sheet comment-form">',
             '  <textarea class="comment-input" id="comment-input" placeholder="' +
               escHtml(L().addCommentPlaceholder) +
-              '" rows="3" maxlength="1000"></textarea>',
+              '" aria-label="' +
+              escHtml(L().addCommentPlaceholder) +
+              '" rows="2" maxlength="1000"></textarea>',
             '  <div class="comment-form-footer">',
             '    <span class="comment-hint">' +
-              avatar(currentProfile, 18) +
-              " " +
+              avatar(currentProfile, 26) +
+              "<span>" +
               L().postingAs(
-                '<strong style="color:' +
-                  (/^#[0-9a-fA-F]{3,8}$/.test(currentProfile.avatarColor)
-                    ? currentProfile.avatarColor
-                    : "#b829ea") +
-                  '">' +
+                "<strong>" +
                   escHtml(
                     currentProfile.displayName || currentProfile.username || "",
                   ) +
                   "</strong>",
               ) +
-              " &nbsp;·&nbsp; " +
+              '</span><span class="keys">' +
               L().ctrlEnterToPost +
-              "</span>",
-            '    <button class="comment-submit" id="comment-submit">' +
+              "</span></span>",
+            '    <button type="button" class="pill-btn comment-submit" id="comment-submit">' +
               L().postWord +
               "</button>",
             "  </div>",
             "</div>",
+            '<div class="comments-list">' + listHtml + "</div>",
           ].join("");
 
           document
@@ -2990,11 +2905,11 @@
               this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
             });
           document
-            .querySelectorAll(".major-card[data-major]")
+            .querySelectorAll(".major-pick[data-major]")
             .forEach(function (card) {
               card.addEventListener("click", function () {
                 document
-                  .querySelectorAll(".major-card[data-major]")
+                  .querySelectorAll(".major-pick[data-major]")
                   .forEach(function (c) {
                     c.classList.remove("selected");
                   });
@@ -3008,7 +2923,7 @@
                 if (!hasTracks) {
                   document.getElementById("setup-track").value = "";
                   document
-                    .querySelectorAll(".major-card[data-track]")
+                    .querySelectorAll(".major-pick[data-track]")
                     .forEach(function (c) {
                       c.classList.remove("selected");
                     });
@@ -3016,7 +2931,7 @@
               });
             });
           document
-            .querySelectorAll(".major-card[data-track]")
+            .querySelectorAll(".major-pick[data-track]")
             .forEach(function (card) {
               card.addEventListener("click", function () {
                 if (card.classList.contains("selected")) {
@@ -3025,7 +2940,7 @@
                   return;
                 }
                 document
-                  .querySelectorAll(".major-card[data-track]")
+                  .querySelectorAll(".major-pick[data-track]")
                   .forEach(function (c) {
                     c.classList.remove("selected");
                   });
@@ -3096,6 +3011,7 @@
                   ]).then(function () {
                     currentProfile = profile;
                     show("app");
+                    showActiveTab();
                     loadDiscuss();
                   });
                 })
@@ -3113,6 +3029,13 @@
           if (loaded.leaderboard) renderLeaderboard();
           if (loaded.discuss) renderDiscussPanel();
         };
+
+        // The site-wide language button changes <html lang> without calling
+        // setLang above, so redraw this page's own text when that happens.
+        new MutationObserver(function () {
+          applyPlaceholders();
+          window.__shougRerender();
+        }).observe(document.documentElement, { attributeFilter: ["lang"] });
 
         // ── Auth ──────────────────────────────────────────────────────────────────
         var _rendered = false;
@@ -3134,7 +3057,10 @@
                 var startTab = location.hash.slice(1);
                 if (/^(browse|feed|leaderboard|discuss)$/.test(startTab))
                   switchTab(startTab);
-                else loadDiscuss();
+                else {
+                  showActiveTab();
+                  loadDiscuss();
+                }
               } else {
                 setupProfileFlow(user.uid);
               }

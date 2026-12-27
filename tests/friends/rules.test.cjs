@@ -351,6 +351,26 @@ test("asks: friends only, replies only ever added at the end", async () => {
   await assertFails(as("cal").doc("asks/k1").get());
 });
 
+test("asks: tagged with the material and section it's about", async () => {
+  const ask = {
+    fromUid: "bea",
+    toUid: "ana",
+    pageUrl: "/academics/cybersecurity/cys403/exams/02-quiz/#ask=q3",
+    pageTitle: "Chapter 2 Quiz",
+    material: "CYS 403 · Exam practice",
+    section: "Multiple choice › Question 3",
+    context: "The amount of risk remaining after countermeasures is called:",
+    note: "Why residual?",
+    replies: [],
+    createdAt: now(),
+    updatedAt: now(),
+  };
+  await assertSucceeds(as("bea").doc("asks/t1").set(ask));
+  await assertFails(as("bea").doc("asks/t2").set({ ...ask, section: "x".repeat(201) }));
+  await assertFails(as("bea").doc("asks/t3").set({ ...ask, material: 5 }));
+  await assertFails(as("bea").doc("asks/t4").set({ ...ask, extra: "no" }));
+});
+
 test("shared folders: members add, only the owner manages, members may leave", async () => {
   const folder = { ownerUid: "ana", name: "Final review", members: ["ana", "bea"], items: [], updatedAt: now() };
   await assertSucceeds(as("ana").doc("sharedFolders/f1").set(folder));

@@ -2986,7 +2986,10 @@
         new CustomEvent("shoug:ask-friend", {
           detail: {
             url: "/academics/mock-exam/",
-            title: exam.name + " mock exam · Q" + (i + 1),
+            title: exam.name + " mock exam",
+            material: "Mock exam",
+            section:
+              "Question " + (i + 1) + (q.c ? " · " + String(q.c).slice(0, 80) : ""),
             context: q.q,
           },
         }),

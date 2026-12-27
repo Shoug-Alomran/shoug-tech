@@ -214,6 +214,7 @@ test("study and bookmark data can't be put on the public profile", async () => {
     "degreePlan",
     "academicPlanGrids",
     "bookmarkFolders",
+    "moodleSync",
   ]) {
     await assertFails(me.set({ [field]: { x: 1 } }, { merge: true }));
   }

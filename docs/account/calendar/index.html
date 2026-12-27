@@ -5087,6 +5087,52 @@
           margin-top: 8px;
         }
       }
+
+      /* Moodle window (moodle-sync.js) */
+      .moodle-note {
+        margin-bottom: 10px;
+      }
+      .moodle-steps {
+        margin: 0 0 12px;
+        padding-inline-start: 20px;
+        font-size: 0.86rem;
+        line-height: 1.7;
+        color: var(--text);
+      }
+      #moodle-editor a.btn {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+      }
+      #moodle-editor .field {
+        margin-top: 12px;
+      }
+      .moodle-error {
+        margin: 8px 0;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .moodle-heading {
+        margin: 16px 0 8px;
+        font-size: 0.8rem;
+        font-weight: 850;
+        color: var(--text);
+      }
+      #moodle-editor label.moodle-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        cursor: pointer;
+      }
+      #moodle-editor div.moodle-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #moodle-editor .moodle-row .field {
+        margin: 0;
+      }
+      #moodle-editor .moodle-what {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
     </style>
     <link rel="stylesheet" href="/styles/account-header.css?v=1" />
     <link rel="stylesheet" href="/styles/calendar-study-plan.css?v=20261126m" />
@@ -5502,6 +5548,9 @@
                 </div>
                 <div class="aw-head-actions">
                   <a class="btn muted" href="/account/analytics/">Analytics</a>
+                  <button class="btn muted" id="moodle-btn" type="button">
+                    Connect Moodle
+                  </button>
                   <button
                     class="btn solid"
                     id="side-add-assignment-btn"
@@ -5511,6 +5560,12 @@
                   </button>
                 </div>
               </div>
+              <div
+                class="panel-sub moodle-note"
+                id="moodle-note"
+                role="status"
+                hidden
+              ></div>
               <div class="aw-filters">
                 <div
                   class="assignment-tabs aw-status"
@@ -6868,6 +6923,7 @@
           classAttendance = [],
           todos = [],
           studyPlan = {},
+          moodleSync = {},
           todoShowDone = false,
           todoShowAllPlan = false,
           editingTodoId = "",
@@ -7921,6 +7977,10 @@
           studyPlan =
             data.calendarStudyPlan && typeof data.calendarStudyPlan === "object"
               ? data.calendarStudyPlan
+              : {};
+          moodleSync =
+            data.moodleSync && typeof data.moodleSync === "object"
+              ? data.moodleSync
               : {};
           grades = Array.isArray(data.calendarGrades)
             ? data.calendarGrades
@@ -16005,8 +16065,43 @@
         };
         document.dispatchEvent(new CustomEvent("shoug:calendar-ai-ready"));
 
+        // Bridge for moodle-sync.js (assignments from the student's Moodle).
+        var moodleReady = false,
+          moodleHost = {
+            get user() {
+              return currentUser;
+            },
+            get items() {
+              return items;
+            },
+            get state() {
+              return moodleSync;
+            },
+            isWork: isWork,
+            itemCourse: itemCourse,
+            toast: toast,
+            save: function (state) {
+              moodleSync = state;
+              return persist({ moodleSync: firestoreSafe(state) }).then(
+                function () {
+                  renderAll();
+                  if (activeDayKey) openDay(activeDayKey);
+                  document.dispatchEvent(
+                    new CustomEvent("shoug:calendar-reminders-changed"),
+                  );
+                },
+              );
+            },
+          };
+        function startMoodle() {
+          if (moodleReady && currentUser && window.__shougMoodle)
+            window.__shougMoodle.ready(moodleHost);
+        }
+        document.addEventListener("shoug:moodle-ready", startMoodle);
+
         window.__shoug_onAuth = function (user) {
           syncDueReminderButton();
+          moodleReady = false;
           if (!user) {
             currentUser = null;
             show("signed-out-state");
@@ -16046,6 +16141,12 @@
                   persist({ calendarPsuAcademicVersion: "" });
                 purgeDuplicateExams(duplicateExamIds);
                 maybeImportPlan();
+                // Only from the server's copy: syncing onto an old cached
+                // calendar would save it over newer changes.
+                if (!doc.metadata.fromCache) {
+                  moodleReady = true;
+                  startMoodle();
+                }
                 // Runs on load and after every save: keeps the copy of these
                 // classes that friends see current (friend-share.js).
                 if (
@@ -16088,7 +16189,8 @@
       defer
     ></script>
     <script src="/javascripts/calendar-views.js?v=20261109d" defer></script>
-    <script src="/javascripts/calendar-arabic.js?v=20261220b" defer></script>
+    <script src="/javascripts/calendar-arabic.js?v=20261227a" defer></script>
+    <script src="/javascripts/moodle-sync.js?v=1" defer></script>
     <script src="/javascripts/study-sync.js" defer></script>
     <script src="/javascripts/study-plan.js?v=20261226a" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>
