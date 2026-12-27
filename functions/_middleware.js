@@ -42,7 +42,7 @@ const THEME_TAG =
 // "Mark as complete" on study documents opened on their own ("Open in new
 // tab"); it exits at once inside a wrapper's iframe or on a full site page.
 const STANDALONE_PROGRESS_TAG =
-  '<script defer src="/javascripts/standalone-progress.js?v=1"></script>';
+  '<script defer src="/javascripts/standalone-progress.js?v=2"></script>';
 // The study toolbar (docs/javascripts/study-bar.js): keeps Ask a friend, notes,
 // bookmark and "Mark as complete" off the material, and loads the friends
 // feature, which the Worker's copy of firebase-auth.js doesn't.

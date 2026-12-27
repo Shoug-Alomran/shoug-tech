@@ -168,6 +168,9 @@
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
+  // Tells standalone-progress.js that this copy saves to __shougProgressPath.
+  window.__shougSharesProgress = true;
+
   function progressUrl() {
     // A study document opened on its own ("Open in new tab") records progress
     // under the page that presents it (standalone-progress.js sets this).
