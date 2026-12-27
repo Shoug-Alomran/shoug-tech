@@ -35,7 +35,7 @@
 
   /* ------------------------------------------------------------------ text */
   var UI =
-    ".sr-ui,.sb-btn,.sb-saved,.sb-toast,.bd-language,.bd-contents,.sg-ai-panel,.sg-ai-launch,.sg-page-search,.sys-time,.sfx-lightbox";
+    ".sr-ui,.sfw-ask,.sfw-sel,.sb-btn,.sb-saved,.sb-toast,.bd-language,.bd-contents,.sg-ai-panel,.sg-ai-launch,.sg-page-search,.sys-time,.sfx-lightbox";
   var BREAK = "\u2028"; // a <br>: a pause inside one block
   var SKIP_COMMON =
     "script,style,noscript,template,svg,canvas,iframe,video,audio,img,button,select,textarea,input,nav,annotation," +
@@ -445,7 +445,7 @@
     "h2+.sr-btn.sr-head{display:flex;width:max-content;margin:-4px 0 12px;font-size:12px;min-height:28px;padding:3px 9px;opacity:.85}" +
     ".sr-reading{outline:2px solid #6f95ff;outline-offset:6px;border-radius:4px}" +
     ".sr-now{background:rgba(111,149,255,.16);box-shadow:0 0 0 4px rgba(111,149,255,.16);border-radius:3px}" +
-    "html body #sr-launch,html body #sr-player{position:fixed!important;z-index:99990!important;left:16px!important;bottom:16px!important;font:600 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:#fff!important;background:#16111f!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:12px!important;box-shadow:0 12px 32px rgba(0,0,0,.35)!important}" +
+    "html body #sr-launch,html body #sr-player{position:fixed!important;z-index:99990!important;left:16px!important;bottom:calc(16px + var(--study-bar-h,0px))!important;font:600 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:#fff!important;background:#16111f!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:12px!important;box-shadow:0 12px 32px rgba(0,0,0,.35)!important}" +
     "html body #sr-launch{appearance:none!important;display:inline-flex!important;align-items:center!important;gap:7px!important;min-height:40px!important;padding:8px 14px!important;cursor:pointer!important}" +
     "html body #sr-launch:hover{background:#2a2140!important}" +
     "html body #sr-player{display:flex!important;flex-direction:column!important;gap:8px!important;width:min(400px,calc(100vw - 32px))!important;padding:10px 12px!important}" +
@@ -475,7 +475,7 @@
     "html body #sr-launch.sr-bubble svg{width:20px!important;height:20px!important}" +
     "html body #sr-launch{touch-action:none!important}" +
     "html body .sr-dragging{transition:none!important;opacity:.92!important;user-select:none!important}" +
-    "@media (max-width:520px){html body #sr-launch,html body #sr-player{left:8px!important;bottom:8px!important}html body #sr-player{width:calc(100vw - 16px)!important}}" +
+    "@media (max-width:520px){html body #sr-launch,html body #sr-player{left:8px!important;bottom:calc(8px + var(--study-bar-h,0px))!important}html body #sr-player{width:calc(100vw - 16px)!important}}" +
     "@media print{.sr-btn,#sr-launch,#sr-player{display:none!important}.sr-reading{outline:0}.sr-now{background:none;box-shadow:none}}";
 
   var style = document.createElement("style");
@@ -615,6 +615,9 @@
   var dragMoved = false;
   try {
     pos = JSON.parse(LS.get("shoug-reader-pos") || "null");
+    // Pages keep their own title and toolbar along the top: a button left there
+    // on one page would cover them on the next, so go back to the corner.
+    if (pos && pos.y < 120) pos = null;
   } catch (e) {}
 
   function visibleBox() {
@@ -637,13 +640,18 @@
     if (pos) clampInto(visibleBox());
   }
 
+  function floor() {
+    var bar = document.getElementById("shoug-study-bar");
+    return window.innerHeight - (bar ? bar.offsetHeight : 0);
+  }
+
   // Keep the box fully on screen (the window shrank, or the player is bigger than the button).
   function clampInto(node) {
     if (!pos) return;
     var w = node.offsetWidth;
     var h = node.offsetHeight;
     var x = Math.max(4, Math.min(pos.x, window.innerWidth - w - 4));
-    var y = Math.max(4, Math.min(pos.y, window.innerHeight - h - 4));
+    var y = Math.max(4, Math.min(pos.y, floor() - h - 4));
     if (x !== pos.x || y !== pos.y) {
       node.style.setProperty("left", x + "px", "important");
       node.style.setProperty("top", y + "px", "important");

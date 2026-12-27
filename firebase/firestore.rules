@@ -459,7 +459,9 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'updatedAt'])
         && request.resource.data.replies.size() == resource.data.replies.size() + 1
         && request.resource.data.replies.size() <= 60
-        && request.resource.data.replies[0:resource.data.replies.size()] == resource.data.replies
+        // [0:0] is an error in rules, so the first reply skips this check.
+        && (resource.data.replies.size() == 0
+          || request.resource.data.replies[0:resource.data.replies.size()] == resource.data.replies)
         && request.resource.data.replies[resource.data.replies.size()].keys().hasOnly(['uid', 'text', 'at'])
         && request.resource.data.replies[resource.data.replies.size()].uid == request.auth.uid
         && request.resource.data.replies[resource.data.replies.size()].text is string

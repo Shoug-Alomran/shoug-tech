@@ -8667,6 +8667,22 @@
             "</div></div>"
           );
         }
+        // A day cell only has room for a few events. When some must be hidden,
+        // exams take the first slots so a class never pushes one out of view.
+        function examsFirst(list, limit) {
+          if (list.length <= limit) return list;
+          function isExam(e) {
+            return e.kind === "exam";
+          }
+          return list
+            .filter(isExam)
+            .concat(
+              list.filter(function (e) {
+                return !isExam(e);
+              }),
+            )
+            .slice(0, limit);
+        }
         function renderWeekRow(days, m) {
           var eventsByKey = {},
             rangeMap = {};
@@ -8703,7 +8719,7 @@
                 ev = eventsByKey[k].filter(function (e) {
                   return !isRangeEvent(e) && !e.hideInMonth;
                 }),
-                visible = ev.slice(0, 3);
+                visible = examsFirst(ev, 3);
               return (
                 '<div class="day ' +
                 (d.getMonth() !== m ? "outside " : "") +
@@ -16199,7 +16215,7 @@
       src="/javascripts/calendar-assistant.js?v=20260902-2"
       defer
     ></script>
-    <script src="/javascripts/calendar-views.js?v=20261109d" defer></script>
+    <script src="/javascripts/calendar-views.js?v=20261227a" defer></script>
     <script src="/javascripts/calendar-arabic.js?v=20261227c" defer></script>
     <script src="/javascripts/moodle-sync.js?v=1" defer></script>
     <script src="/javascripts/study-sync.js" defer></script>

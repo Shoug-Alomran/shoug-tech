@@ -3371,7 +3371,7 @@
           injectCommentSection(user);
           // Ask a friend, shared folders, "studying now" and the focus timer.
           if (!window.__shougFriendsWidget)
-            loadScript("/javascripts/friends-widget.js?v=3");
+            loadScript("/javascripts/friends-widget.js?v=4");
         }
         startExamReminder(user);
       }

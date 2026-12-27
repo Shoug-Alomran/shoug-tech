@@ -43,6 +43,16 @@ const THEME_TAG =
 // tab"); it exits at once inside a wrapper's iframe or on a full site page.
 const STANDALONE_PROGRESS_TAG =
   '<script defer src="/javascripts/standalone-progress.js?v=1"></script>';
+// The study toolbar (docs/javascripts/study-bar.js): keeps Ask a friend, notes,
+// bookmark and "Mark as complete" off the material, and loads the friends
+// feature, which the Worker's copy of firebase-auth.js doesn't.
+const STUDY_BAR_TAG =
+  '<script defer src="/javascripts/study-bar.js?v=1"></script>';
+// iPad: no "Home" in the header, which has no room for it (the logo links home).
+// Here because the live docs/styles/site-shell.css, which has the same rule, is
+// an old copy served by the course-access Worker. iPads call themselves Macs, but
+// no Mac has a touchscreen; a CSS test would also match touchscreen laptops.
+const IPAD_HOME = `<script>if(/iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute("data-ipad","")</script><style>[data-ipad] .shoug-header-nav a[href="/"],[data-ipad] .topbar .apptabs a[href="/"]{display:none!important}</style>`;
 // The administrator's "Admin" header tab (docs/javascripts/admin-nav.js).
 const ADMIN_NAV_TAG =
   '<script defer src="/javascripts/admin-nav.js?v=1"></script>';
@@ -68,8 +78,11 @@ function withSiteScripts(response, path) {
   if (!response.ok || !type.includes("text/html")) return response;
   const tags =
     THEME_TAG +
+    IPAD_HOME +
     NOTIFICATIONS_TAG +
-    (path.startsWith("/academics/") ? STANDALONE_PROGRESS_TAG : "") +
+    (path.startsWith("/academics/")
+      ? STUDY_BAR_TAG + STANDALONE_PROGRESS_TAG
+      : "") +
     (path.startsWith("/admin")
       ? ADMIN_NAV_TAG
       : ANALYTICS_TAG + ADMIN_NAV_TAG + TIPS_TAG);

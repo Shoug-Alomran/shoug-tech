@@ -1105,6 +1105,17 @@
         }),
         dots = document.createElement("div");
       dots.className = "pd-dots";
+      // Only four dots fit, so exams come first when some must be dropped.
+      if (ev.length > 4)
+        ev = ev
+          .filter(function (e) {
+            return e.kind === "exam";
+          })
+          .concat(
+            ev.filter(function (e) {
+              return e.kind !== "exam";
+            }),
+          );
       dots.innerHTML = ev
         .slice(0, 4)
         .map(function (e) {
