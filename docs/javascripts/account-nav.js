@@ -7,8 +7,8 @@
  * firebase-auth.js still builds the bar itself with a flat list of tabs, which
  * this script replaces. The live site serves firebase-auth.js from the
  * course-access Worker's bundled copy, so tabs kept here ship without a Worker
- * deploy. The avatar menu in firebase-auth.js lists the same pages in the same
- * order: keep the two in sync.
+ * deploy. The avatar menu in firebase-auth.js has one link per area; the other
+ * pages are reached from these tabs, so every page must be listed here.
  */
 (function () {
   "use strict";

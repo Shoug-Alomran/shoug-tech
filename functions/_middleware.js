@@ -46,6 +46,9 @@ const STANDALONE_PROGRESS_TAG =
 // The administrator's "Admin" header tab (docs/javascripts/admin-nav.js).
 const ADMIN_NAV_TAG =
   '<script defer src="/javascripts/admin-nav.js?v=1"></script>';
+// Hover tips for newcomers (docs/javascripts/site-tips.js). Added here because
+// the course-access Worker serves its own copy of mobile-navigation.js.
+const TIPS_TAG = '<script defer src="/javascripts/site-tips.js?v=1"></script>';
 
 // Microsoft Clarity (heatmaps and session replay). About 2,900 pages carry the
 // snippet in their own <head>; the generated study pages (annotated slides,
@@ -62,7 +65,9 @@ function withSiteScripts(response, path) {
   const tags =
     THEME_TAG +
     (path.startsWith("/academics/") ? STANDALONE_PROGRESS_TAG : "") +
-    (path.startsWith("/admin") ? ADMIN_NAV_TAG : ANALYTICS_TAG + ADMIN_NAV_TAG);
+    (path.startsWith("/admin")
+      ? ADMIN_NAV_TAG
+      : ANALYTICS_TAG + ADMIN_NAV_TAG + TIPS_TAG);
   const wantClarity = !NO_CLARITY.test(path);
   let hasClarity = false;
   return new HTMLRewriter()

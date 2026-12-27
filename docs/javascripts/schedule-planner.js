@@ -347,6 +347,48 @@
     );
   }
 
+  /**
+   * After PSU's last day to add courses the sections stay on show; this note
+   * just says registration is over. Dates: psu-academic-calendar.js.
+   */
+  function registrationNote() {
+    var cal = window.SHOUG_PSU_ACADEMIC_CALENDAR || {};
+    var r = (cal.registration || {})[state.term];
+    var now = Date.now();
+    if (!term || !r || now < Date.parse(r.addEnds)) return "";
+    var when = function (iso) {
+      return new Date(iso).toLocaleDateString(dateLocale(), {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: "Asia/Riyadh",
+      });
+    };
+    var add = when(r.addEnds);
+    var drop = r.dropEnds && when(r.dropEnds);
+    var canDrop = drop && now < Date.parse(r.dropEnds);
+    return (
+      L(
+        "<b>Registration is closed for this term.</b> The last day to add courses was " +
+          add +
+          ".",
+        "<b>انتهى التسجيل لهذا الفصل.</b> كان آخر يوم لإضافة المقررات " +
+          add +
+          ".",
+      ) +
+      (canDrop
+        ? L(
+            " You can still drop courses until " + drop + ", 1:00 PM.",
+            " يمكنك حذف المقررات حتى " + drop + "، الساعة 1:00 م.",
+          )
+        : "") +
+      L(
+        " You can still browse all sections here.",
+        " ما زال بإمكانك تصفح جميع الشعب هنا.",
+      )
+    );
+  }
+
   function loadTerm() {
     var file = state.term + "-" + state.campus + ".json";
     $("updated").textContent = L("Loading…", "جارٍ التحميل…");
@@ -398,11 +440,15 @@
         renderList();
         regenerate();
       })
-      .catch(function () {
-        $("updated").textContent = L(
-          "No timetable for this campus yet",
-          "لا يوجد جدول لهذا المقر بعد",
-        );
+      .catch(function (err) {
+        console.error(err);
+        // Listed in index.json but unreadable is a fault, not "not published".
+        $("updated").textContent = index.files[file]
+          ? L("Timetable couldn't load", "تعذّر تحميل الجدول")
+          : L(
+              "No timetable for this campus yet",
+              "لا يوجد جدول لهذا المقر بعد",
+            );
         term = null;
         byCourse = {};
         renderList();
@@ -1873,6 +1919,8 @@
             ". إن كان في تقويمك فأضفه مجددًا لتحديثه.",
           ),
       );
+    var regNote = registrationNote();
+    if (regNote) notes.push(regNote);
     $("notice").innerHTML = notes.length
       ? '<div class="notice">' + notes.join("<br>") + "</div>"
       : "";

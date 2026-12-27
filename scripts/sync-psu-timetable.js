@@ -289,7 +289,19 @@ async function main() {
     ? JSON.parse(fs.readFileSync(indexPath, "utf8"))
     : { files: {} };
   index.source = URL_;
-  index.terms = options(home, "semesterItems");
+  const listed = options(home, "semesterItems");
+  // Edugate can drop a term from its list once registration is over. Keep the
+  // newest term we have sections for, so the planner still shows it.
+  const newest = (index.terms || [])
+    .filter((t) =>
+      Object.keys(CAMPUSES).some((c) => index.files[`${t.value}-${c}.json`]),
+    )
+    .pop();
+  if (newest && !listed.some((t) => t.value === newest.value)) {
+    listed.push(newest);
+    listed.sort((a, b) => a.value.localeCompare(b.value));
+  }
+  index.terms = listed;
   index.departments = index.departments || [];
   let changed = false;
 
@@ -317,10 +329,18 @@ async function main() {
       // Only rewrite (and bump updatedAt) when sections really changed, so an
       // unchanged run commits nothing and doesn't redeploy the site.
       if (fs.existsSync(filePath)) {
-        const old = JSON.parse(fs.readFileSync(filePath, "utf8"));
+        // A damaged file (say, a merge conflict committed by mistake) must be
+        // replaced, not crash every later sync.
+        let old = null;
+        try {
+          old = JSON.parse(fs.readFileSync(filePath, "utf8"));
+        } catch {
+          console.warn(`  ${file} is not valid JSON; replacing it`);
+        }
         if (
+          old &&
           JSON.stringify({ courses: old.courses, sections: old.sections }) ===
-          JSON.stringify(body)
+            JSON.stringify(body)
         ) {
           console.log(`  ${file}: no changes`);
           continue;

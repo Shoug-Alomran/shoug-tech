@@ -64,7 +64,7 @@ Five JSON files in `docs/data/` are the only source for their sections. `scripts
 
 - **Markers:** each page marks the part it gets from data with `<!-- site-data:NAME -->` ... `<!-- /site-data:NAME -->`. Everything between the markers is overwritten on every render.
 - **Counts:** numbers that count entries carry `data-site-count="NAME"` and are filled in from the data. That covers the hero counts, the department course counts, the role count and the "Projects Completed" and "Workshops Delivered" stats.
-- **Normal case:** text in the data files is in normal case ("Vice President", "Attended", "Archive"). Where the design shows capitals, the page CSS sets `text-transform: uppercase`. That rule is on workshop kind tags and ring text, resource section names and tags, role organisations, the "Previously" line, department titles and course statuses. Acronyms stay in capitals in the data (OSINT, CI/CD, PSU).
+- **Normal case:** text in the data files is in normal case ("President", "Attended", "Archive"). Where the design shows capitals, the page CSS sets `text-transform: uppercase`. That rule is on workshop kind tags and ring text, resource section names and tags, role organisations, the "Previously" line, department titles and course statuses. Acronyms stay in capitals in the data (OSINT, CI/CD, PSU).
 - **Identical rendering:** I checked each move with full-page screenshots in Chrome, before and after, at 1440 px and 390 px wide, in English and in Arabic. All 52 are pixel-identical. The only differences were spots that also varied between two "before" runs (lazy-loaded images, a 6 px edge in Arabic mode). The project filter, the resource sections and the stat count-up were also tested in the browser.
 
 ### Generator

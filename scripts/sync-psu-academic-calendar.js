@@ -110,23 +110,34 @@ function findRow(rows, phrase) {
   return rows.find((row) => regex.test(row.event));
 }
 
-function extractEvents(html) {
+// Headings look like "Semester 262 - Second Semester 1448 AH - 2026 / 2027 CE".
+// The term code's last digit gives the semester; the page's own wording is
+// sometimes wrong for old terms.
+const SEMESTERS = { 1: "First", 2: "Second", 3: "Summer" };
+const FIRST_TERM = "253"; // older terms are not used on the site
+
+/**
+ * Returns the calendar events plus each term's registration dates, keyed by
+ * Edugate term ("20262"). PSU publishes no date for registration opening.
+ */
+function extractCalendar(html) {
   const events = [];
+  const registration = {};
   const headingRegex =
-    /<h4[^>]*>\s*(First|Second|Summer)\s+Semester\s+\d+H\/(\d{4})G\s+\(Term\s+(\d+)\)\s*<\/h4>/gi;
+    /<h4[^>]*>\s*\(?(?:Semester\s+)?(\d{2}[123])\)?\s*-[^<]*?(\d{4})\s*CE\s*<\/h4>/gi;
   const headings = [];
   let match;
   while ((match = headingRegex.exec(html))) {
     headings.push({
       index: match.index,
-      type: match[1],
+      type: SEMESTERS[match[1].slice(-1)],
       year: match[2],
-      term: match[3],
-      heading: match[0],
+      term: match[1],
     });
   }
 
   headings.forEach((heading, index) => {
+    if (heading.term < FIRST_TERM) return;
     const next = headings[index + 1] ? headings[index + 1].index : html.length;
     const section = html.slice(heading.index, next);
     const rows = [];
@@ -155,6 +166,17 @@ function extractEvents(html) {
       classesBegin && classesBegin.date && classesBegin.date.start,
     );
 
+    const addEnds = findRow(rows, "Last day to add courses");
+    const dropEnds = findRow(rows, "Last day to drop .*without a notation");
+    // Both deadlines are at 1:00 PM Riyadh time.
+    if (addEnds && addEnds.date)
+      registration[`20${heading.term}`] = {
+        addEnds: `${addEnds.date.start}T13:00:00+03:00`,
+        ...(dropEnds && dropEnds.date
+          ? { dropEnds: `${dropEnds.date.start}T13:00:00+03:00` }
+          : {}),
+      };
+
     const classesEnd = findRow(rows, "Last Day of Classes");
     addEvent(
       events,
@@ -165,9 +187,9 @@ function extractEvents(html) {
 
     const finalsStart = findRow(
       rows,
-      "(?:Final Exams start|Start of University-Level Final Exams)",
+      "^\\W*(?:Undergraduate )?Final examinations begin",
     );
-    const finalsEnd = findRow(rows, "Final Exams end");
+    const finalsEnd = findRow(rows, "Final examinations end");
     addEvent(
       events,
       `${base}-finals`,
@@ -185,8 +207,8 @@ function extractEvents(html) {
       nationalDay && nationalDay.date && nationalDay.date.end,
     );
 
-    const fitrStart = findRow(rows, "Beginning of Eidul-Fitr Holiday");
-    const fitrResume = findRow(rows, "Classes resume after Eidul-Fitr");
+    const fitrStart = findRow(rows, "Eid al-Fitr holiday begins");
+    const fitrResume = findRow(rows, "Classes resume after the Eid al-Fitr");
     addEvent(
       events,
       `${base}-eid-fitr`,
@@ -201,8 +223,8 @@ function extractEvents(html) {
       fitrResume && fitrResume.date && fitrResume.date.start,
     );
 
-    const adhaStart = findRow(rows, "Beginning of Eidul-Adha Holiday");
-    const adhaResume = findRow(rows, "Classes resume after Eidul-?\\s*Adha");
+    const adhaStart = findRow(rows, "Eid al-Adha holiday begins");
+    const adhaResume = findRow(rows, "Classes resume after the Eid al-Adha");
     addEvent(
       events,
       `${base}-eid-adha`,
@@ -218,12 +240,13 @@ function extractEvents(html) {
     );
   });
 
-  return events.sort(
+  events.sort(
     (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
   );
+  return { events, registration };
 }
 
-function render(events) {
+function render(events, registration) {
   const latestTerm = events.reduce((latest, event) => {
     const term = (event.id.match(/^psu-(\d+)/) || [])[1] || "";
     return term > latest ? term : latest;
@@ -240,6 +263,7 @@ function render(events) {
     {
       sourceUrl: SOURCE_URL,
       version,
+      registration,
       events,
     },
     null,
@@ -250,12 +274,12 @@ function render(events) {
 }
 
 async function main() {
-  const events = extractEvents(await fetchCalendarHtml());
+  const { events, registration } = extractCalendar(await fetchCalendarHtml());
   if (events.length < 6)
     throw new Error(
       `Only found ${events.length} PSU calendar events; refusing to overwrite.`,
     );
-  fs.writeFileSync(OUTPUT, render(events));
+  fs.writeFileSync(OUTPUT, render(events, registration));
   console.log(
     `Wrote ${events.length} PSU calendar events to ${path.relative(process.cwd(), OUTPUT)}`,
   );

@@ -379,13 +379,26 @@
       // site header's button rules, which otherwise restyle Sign Out.
       ".shoug-user-dropdown :is(.shoug-notif-hdr,.shoug-notif-empty,.shoug-notif-text,.shoug-notif-text strong,.shoug-notif-preview,.shoug-notif-time,.shoug-drop-email,.shoug-drop-link){font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:800;line-height:1.4;letter-spacing:.06em;text-transform:none}",
       ".shoug-user-dropdown .shoug-drop-link{padding:10px 14px}",
+      ".shoug-user-dropdown .shoug-drop-me{padding:12px 14px;border-bottom:1px solid rgba(128,128,128,.28)}",
+      ".shoug-user-dropdown .shoug-drop-me .shoug-drop-email{display:block;padding:3px 0 0;border:0;font-size:.62rem;font-weight:500;letter-spacing:0;color:#a7a2b3;text-align:inherit}",
+      "html[dir='rtl'] .shoug-user-dropdown .shoug-drop-me .shoug-drop-email{text-align:right}",
+      "body.shoug-light-mode .shoug-user-dropdown .shoug-drop-me .shoug-drop-email{color:#4a4258}",
+      ".shoug-drop-link:focus-visible{outline:2px solid var(--sg-accent,#b829ea);outline-offset:-2px}",
+      ".shoug-notif-row{position:relative;display:flex;align-items:stretch}",
+      ".shoug-notif-row .shoug-notif-item{flex:1;min-width:0}",
+      ".shoug-user-dropdown .shoug-notif-x{all:unset;box-sizing:border-box;flex:none;width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;color:#a7a2b3;font:400 1.05rem/1 system-ui,sans-serif;cursor:pointer}",
+      ".shoug-user-dropdown .shoug-notif-x:hover{color:#ff2a4b;background:rgba(255,42,75,.1)}",
+      ".shoug-user-dropdown .shoug-notif-x:focus-visible{outline:2px solid var(--sg-accent,#b829ea);outline-offset:-3px}",
+      "body.shoug-light-mode .shoug-user-dropdown .shoug-notif-x{color:#4a4258}",
+      "body.shoug-light-mode .shoug-user-dropdown .shoug-notif-x:hover{color:#c4142f}",
+      "@media(hover:none){.shoug-user-dropdown .shoug-notif-x{width:44px}}",
       ".shoug-user-dropdown .shoug-drop-group{border-top:1px solid rgba(128,128,128,.28)}",
       ".shoug-drop-link:hover{background:rgba(184,41,234,.1);color:#b829ea}",
       ".shoug-drop-link.red:hover{background:rgba(255,42,75,.1);color:#ff2a4b}",
       /* notification badge */
       ".shoug-notif-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;background:#ff2a4b;border-radius:8px;font-size:.52rem;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;padding:0 4px;pointer-events:none;font-family:'JetBrains Mono',monospace;line-height:1;box-shadow:0 0 0 2px #0a0514;}",
       /* notification section inside dropdown */
-      ".shoug-notif-section{border-bottom:1px solid rgba(255,255,255,.06);max-height:220px;overflow-y:auto;}",
+      ".shoug-notif-section{border-bottom:1px solid rgba(255,255,255,.06);max-height:260px;overflow-y:auto;}",
       ".shoug-notif-hdr{padding:7px 14px 4px;font-size:.5rem;color:#b829ea;letter-spacing:.18em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;}",
       ".shoug-notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px}",
       ".shoug-user-dropdown #shoug-notif-clear{all:unset;box-sizing:border-box;flex:none;min-height:32px;display:inline-flex;align-items:center;padding:0 14px;color:#a7a2b3;font:800 .62rem/1 'JetBrains Mono',monospace;letter-spacing:.04em;cursor:pointer}",
@@ -440,12 +453,6 @@
       ".complete-label{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:#8f8b9a}",
       "#shoug-complete-btn.done .complete-label{color:rgba(34,197,94,.85)}",
       /* exam reminder toast */
-      "#shoug-ob-dim{background:rgba(5,2,10,.84)}",
-      "#shoug-ob-card{--ob-bg:#0a0514;--ob-border:rgba(184,41,234,.45);--ob-tag:#b829ea;--ob-title:#f8f7fb;--ob-text:#a7a2b3;--ob-foot:#857c92;--ob-rule:rgba(255,255,255,.05);background:var(--ob-bg);border:1px solid var(--ob-border)}",
-      "#shoug-ob-card strong{color:var(--ob-title)!important}",
-      "body.shoug-light-mode #shoug-ob-dim{background:rgba(33,21,47,.42)}",
-      "body.shoug-light-mode #shoug-ob-card{--ob-bg:#fff;--ob-border:rgba(142,31,190,.45);--ob-tag:#8e1fbe;--ob-title:#21152f;--ob-text:#4f4560;--ob-foot:#6b6078;--ob-rule:rgba(33,21,47,.1);box-shadow:0 18px 50px rgba(33,21,47,.24)}",
-      "body.shoug-tour-open #shoug-exam-toast{display:none!important}",
       "#shoug-exam-toast{position:fixed;top:82px;left:50%;transform:translate(-50%,-16px);z-index:99997;width:min(760px,calc(100vw - 28px));display:none;align-items:stretch;background:#070b15;border:1px solid rgba(59,130,246,.28);box-shadow:0 18px 60px rgba(0,0,0,.48);opacity:0;transition:opacity 180ms ease,transform 180ms ease;font-family:'JetBrains Mono',monospace;overflow:hidden;}",
       "#shoug-exam-toast.open{display:flex;opacity:1;transform:translate(-50%,0);}",
       "#shoug-exam-toast::before{content:'';width:4px;background:#3b82f6;flex:0 0 4px;box-shadow:0 0 18px rgba(59,130,246,.75);}",
@@ -1269,6 +1276,7 @@
   // ── Notifications ─────────────────────────────────────────────────────────
 
   var _notifUnsub = null;
+  var _notifDocs = [];
 
   function timeAgo(date) {
     var s = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -1314,6 +1322,8 @@
     folder: " shared a folder with you",
   };
 
+  // A notification stays in the menu until it's opened, removed with its × or
+  // cleared. Opening the menu only clears the red number (see notifSeenAt).
   function renderNotifDropdown(docs) {
     var list = document.getElementById("shoug-notif-list");
     if (!list) return;
@@ -1324,9 +1334,15 @@
     }
     if (!docs || !docs.length) {
       list.innerHTML =
-        '<div class="shoug-notif-empty">No new notifications</div>';
+        '<div class="shoug-notif-empty">' +
+        (curNavLang() === "ar"
+          ? "لا توجد إشعارات جديدة"
+          : "No new notifications") +
+        "</div>";
       return;
     }
+    var removeLabel =
+      curNavLang() === "ar" ? "إزالة هذا الإشعار" : "Remove this notification";
     list.innerHTML = docs
       .map(function (d) {
         var n = d.data();
@@ -1343,10 +1359,12 @@
               .pop() || "page"
           : "page";
         return (
-          '<a class="shoug-notif-item unread" href="' +
+          '<div class="shoug-notif-row" data-notif="' +
+          escHtml(d.id) +
+          '"><a class="shoug-notif-item unread" href="' +
           escHtml(safeUrl) +
           '">' +
-          '<span class="shoug-notif-text"><strong>' +
+          '<span class="shoug-notif-text" dir="auto"><strong>' +
           escHtml(n.fromDisplayName || n.fromUsername || "Someone") +
           "</strong>" +
           (NOTIF_TEXT[n.type] ||
@@ -1356,14 +1374,18 @@
                 : "")) +
           "</span>" +
           (n.commentPreview
-            ? '<span class="shoug-notif-preview">"' +
+            ? '<span class="shoug-notif-preview" dir="auto">"' +
               escHtml(n.commentPreview) +
               '"</span>'
             : "") +
           '<span class="shoug-notif-time">' +
           when +
-          "</span>" +
-          "</a>"
+          "</span></a>" +
+          '<button type="button" class="shoug-notif-x" aria-label="' +
+          removeLabel +
+          '" title="' +
+          removeLabel +
+          '"><span aria-hidden="true">×</span></button></div>'
         );
       })
       .join("");
@@ -1383,7 +1405,6 @@
       .limit(20)
       .onSnapshot(
         function (snap) {
-          var count = snap.size;
           // Sorted here: ordering by createdAt in the query would need a
           // composite index that the project doesn't have.
           var docs = snap.docs.slice().sort(function (a, b) {
@@ -1394,40 +1415,111 @@
               (ta ? ta.toMillis() : Date.now())
             );
           });
-          var badge = document.getElementById("shoug-notif-badge");
-          if (badge) {
-            badge.textContent = count > 9 ? "9+" : String(count);
-            badge.style.display = count > 0 ? "flex" : "none";
-          }
-          // Don't wipe the visible list while the dropdown is open (happens right after
-          // markNotifsRead fires). The list will clear naturally the next time it opens.
-          var dropdownOpen = document.body.classList.contains("profile-open");
-          if (!dropdownOpen || count > 0) {
-            renderNotifDropdown(docs);
-          }
+          _notifDocs = docs;
+          if (document.body.classList.contains("profile-open"))
+            markNotifsSeen(user);
+          renderNotifBadge(user);
+          // Redrawing would drop keyboard focus from the list.
+          var inList =
+            document.activeElement &&
+            document.activeElement.closest("#shoug-notif-list");
+          renderNotifDropdown(docs);
+          if (inList) focusNotifList();
         },
         function () {},
       );
   }
 
-  // The "Clear all" button. If the save fails, Firestore rolls the change back
-  // and the listener above puts the notifications back in the list.
-  function clearNotifs(user) {
-    renderNotifDropdown([]);
-    var badge = document.getElementById("shoug-notif-badge");
-    if (badge) badge.style.display = "none";
-    markNotifsRead(user, true);
-  }
-
-  // Closing the menu marks the 20 notifications it showed; `all` marks every one
-  // (400 at a time: a batch holds at most 500 writes).
-  function markNotifsRead(user, all) {
-    var max = all ? 400 : 20;
-    firebase
+  function notifItems(user) {
+    return firebase
       .firestore()
       .collection("notifications")
       .doc(user.uid)
-      .collection("items")
+      .collection("items");
+  }
+
+  // When this account last opened the menu on this browser. The badge counts
+  // only what arrived after that.
+  function notifSeenAt(user) {
+    try {
+      return Number(localStorage.getItem("shoug-notif-seen-" + user.uid)) || 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function markNotifsSeen(user) {
+    var newest = _notifDocs.reduce(function (latest, d) {
+      var at = d.data().createdAt;
+      return Math.max(latest, at ? at.toMillis() : 0);
+    }, notifSeenAt(user));
+    try {
+      localStorage.setItem("shoug-notif-seen-" + user.uid, String(newest));
+    } catch (e) {}
+  }
+
+  function renderNotifBadge(user) {
+    var badge = document.getElementById("shoug-notif-badge");
+    if (!badge) return;
+    var seen = notifSeenAt(user);
+    var count = _notifDocs.filter(function (d) {
+      var at = d.data().createdAt;
+      return !at || at.toMillis() > seen;
+    }).length;
+    badge.textContent = count > 9 ? "9+" : String(count);
+    badge.style.display = count > 0 ? "flex" : "none";
+  }
+
+  function focusNotifList() {
+    var next =
+      document.querySelector("#shoug-notif-list .shoug-notif-x") ||
+      document.querySelector(".shoug-user-dropdown .shoug-drop-link");
+    if (next) next.focus();
+  }
+
+  // One notification: its × button, or opening it. If the save fails,
+  // Firestore rolls the change back and the listener puts it back in the list.
+  function removeNotif(user, id) {
+    return notifItems(user)
+      .doc(id)
+      .update({ read: true })
+      .catch(function () {});
+  }
+
+  function onNotifClick(user, event) {
+    var row = event.target.closest(".shoug-notif-row");
+    if (!row) return;
+    var id = row.getAttribute("data-notif");
+    if (event.target.closest(".shoug-notif-x")) {
+      // The row is gone by the time the document's own click handler runs, so
+      // it would take this for a click outside the menu and close it.
+      event.stopPropagation();
+      removeNotif(user, id);
+      return;
+    }
+    var link = event.target.closest("a.shoug-notif-item");
+    if (!link) return;
+    var saved = removeNotif(user, id);
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    // Leaving the page at once could cancel the save: give it a moment.
+    event.preventDefault();
+    var href = link.href;
+    var left = false;
+    function leave() {
+      if (left) return;
+      left = true;
+      location.href = href;
+    }
+    saved.then(leave);
+    setTimeout(leave, 600);
+  }
+
+  // The "Clear all" button: marks every unread notification, not only the 20
+  // shown (400 at a time: a batch holds at most 500 writes).
+  function clearNotifs(user) {
+    var max = 400;
+    notifItems(user)
       .where("read", "==", false)
       .limit(max)
       .get()
@@ -1438,7 +1530,7 @@
           batch.update(d.ref, { read: true });
         });
         return batch.commit().then(function () {
-          if (all && snap.size === max) markNotifsRead(user, true);
+          if (snap.size === max) clearNotifs(user);
         });
       })
       .catch(function () {});
@@ -1777,6 +1869,31 @@
     } catch (e) {}
   });
 
+  // ── Site tips (site-tips.js) ──────────────────────────────────────────────
+
+  function withSiteTips(callback) {
+    if (window.__shougTips) return callback(window.__shougTips);
+    var script = document.createElement("script");
+    script.src = "/javascripts/site-tips.js?v=1";
+    script.onload = function () {
+      if (window.__shougTips) callback(window.__shougTips);
+    };
+    document.head.appendChild(script);
+  }
+
+  // Tips are for newcomers. An account older than a day signing in on a new
+  // browser isn't one, unless they turned tips on themselves.
+  function quietTipsForOldAccount(user) {
+    var created =
+      user && Date.parse(user.metadata && user.metadata.creationTime);
+    if (
+      created &&
+      Date.now() - created > 24 * 60 * 60 * 1000 &&
+      window.__shougTips
+    )
+      window.__shougTips.returning();
+  }
+
   // ── Header button ─────────────────────────────────────────────────────────
 
   // Page zoom from styles/site-shell.css (large screens). getBoundingClientRect and
@@ -1834,31 +1951,28 @@
           escHtml((user.email || "U")[0].toUpperCase()) +
           "</span>",
         '<span class="shoug-notif-badge" id="shoug-notif-badge" style="display:none"></span>',
-        '<div class="shoug-user-dropdown">',
+        '<div class="shoug-user-dropdown" data-ar-own>',
+        '  <a class="shoug-drop-link shoug-drop-me" href="/community/profile/?u=' +
+          encodeURIComponent(user.uid) +
+          '"><span data-menu-ar="ملفي الشخصي">My Profile</span><span class="shoug-drop-email" id="shoug-drop-email" dir="ltr">' +
+          escHtml(user.email || "") +
+          "</span></a>",
         '  <div class="shoug-notif-section" id="shoug-notif-section">',
-        '    <div class="shoug-notif-head"><div class="shoug-notif-hdr">// Notifications</div>',
+        '    <div class="shoug-notif-head"><div class="shoug-notif-hdr" data-menu-ar="الإشعارات">Notifications</div>',
         '    <button type="button" id="shoug-notif-clear" hidden></button></div>',
         '    <div id="shoug-notif-list"><div class="shoug-notif-empty">No new notifications</div></div>',
         "  </div>",
-        '  <div class="shoug-drop-email" id="shoug-drop-email">' +
-          escHtml(user.email || "") +
-          "</div>",
-        // Same pages and order as the tabs in account-nav.js: keep in sync.
-        '  <a class="shoug-drop-link" href="/community/profile/?u=' +
-          encodeURIComponent(user.uid) +
-          '">My Profile</a>',
-        '  <a class="shoug-drop-link shoug-drop-group" href="' +
+        // One link per area. The other pages (Schedule Planner, Transcript,
+        // Analytics, Friends) are tabs on these ones: see account-nav.js.
+        '  <a class="shoug-drop-link" href="' +
           planGridHref() +
-          '">My Plan</a>',
-        '  <a class="shoug-drop-link" href="/academics/schedule-planner/">Schedule Planner</a>',
-        '  <a class="shoug-drop-link" href="/account/calendar/">Calendar</a>',
-        '  <a class="shoug-drop-link shoug-drop-group" href="/account/">My Progress</a>',
-        '  <a class="shoug-drop-link" href="/account/transcript/">My Transcript</a>',
-        '  <a class="shoug-drop-link" href="/account/analytics/">Study Analytics</a>',
-        '  <a class="shoug-drop-link shoug-drop-group" href="/community/">Community</a>',
-        '  <a class="shoug-drop-link" href="/community/friends/">Friends</a>',
-        '  <a class="shoug-drop-link shoug-drop-group" href="/bookmarks/">Bookmarks</a>',
-        '  <button class="shoug-drop-link red" id="shoug-signout">Sign Out</button>',
+          '" data-menu-ar="خطتي الدراسية">My Plan</a>',
+        '  <a class="shoug-drop-link" href="/account/calendar/" data-menu-ar="التقويم">Calendar</a>',
+        '  <a class="shoug-drop-link" href="/account/" data-menu-ar="تقدمي">My Progress</a>',
+        '  <a class="shoug-drop-link" href="/community/" data-menu-ar="المجتمع">Community</a>',
+        '  <a class="shoug-drop-link" href="/bookmarks/" data-menu-ar="المحفوظات">Bookmarks</a>',
+        '  <button type="button" class="shoug-drop-link shoug-drop-group" id="shoug-tips-toggle"></button>',
+        '  <button type="button" class="shoug-drop-link red" id="shoug-signout" data-menu-ar="تسجيل الخروج">Sign Out</button>',
         "</div>",
       ].join("");
       actions.insertBefore(el, actions.firstChild);
@@ -1877,14 +1991,10 @@
             return;
           var link = document.createElement("a");
           link.className = "shoug-drop-link";
-          link.href = "/admin/transfers/";
-          link.textContent = "Manage course payments";
-          el.querySelector("#shoug-signout").before(link);
-          var stats = document.createElement("a");
-          stats.className = "shoug-drop-link";
-          stats.href = "/admin/analytics/";
-          stats.textContent = "Site analytics";
-          el.querySelector("#shoug-signout").before(stats);
+          link.href = "/admin/";
+          link.textContent = "Admin";
+          link.setAttribute("data-menu-ar", "الإدارة");
+          el.querySelector("#shoug-tips-toggle").before(link);
         })
         .catch(function () {});
 
@@ -1894,11 +2004,11 @@
       // react to the resulting event for viewport clamping and marking
       // notifications read on close.
       document.addEventListener("shoug:profile-toggle", function (e) {
-        if (e.detail.open) {
-          keepUserDropdownInViewport(el);
-        } else {
-          markNotifsRead(user);
-        }
+        if (!e.detail.open || !el.isConnected) return;
+        keepUserDropdownInViewport(el);
+        labelMenu();
+        markNotifsSeen(user);
+        renderNotifBadge(user);
       });
       window.addEventListener("resize", function () {
         keepUserDropdownInViewport(el);
@@ -1916,6 +2026,41 @@
           clearNotifs(user);
         },
       );
+      el.querySelector("#shoug-notif-list").addEventListener(
+        "click",
+        function (event) {
+          onNotifClick(user, event);
+        },
+      );
+      var tipsToggle = el.querySelector("#shoug-tips-toggle");
+      // The site's translator skips the header, so the menu labels itself.
+      function labelMenu() {
+        el.querySelectorAll("[data-menu-ar]").forEach(function (item) {
+          if (!item.dataset.menuEn) item.dataset.menuEn = item.textContent;
+          item.textContent =
+            curNavLang() === "ar" ? item.dataset.menuAr : item.dataset.menuEn;
+        });
+        renderNotifDropdown(_notifDocs);
+        labelTipsToggle();
+      }
+      function labelTipsToggle() {
+        var on = !!(window.__shougTips && window.__shougTips.isOn());
+        tipsToggle.textContent =
+          curNavLang() === "ar"
+            ? on
+              ? "إيقاف نصائح الموقع"
+              : "إظهار نصائح الموقع"
+            : on
+              ? "Turn off site tips"
+              : "Show site tips";
+      }
+      labelTipsToggle();
+      tipsToggle.addEventListener("click", function () {
+        withSiteTips(function (tips) {
+          tips.set(!tips.isOn());
+          labelTipsToggle();
+        });
+      });
       startNotifListener(user);
 
       firebase
@@ -2554,1422 +2699,6 @@
       });
   }
 
-  // ── Onboarding ────────────────────────────────────────────────────────────
-
-  // The walkthrough is for first-time visitors only: one finished or skipped
-  // tour, on any page, ends it for good. Signed-in accounts older than a day
-  // count as returning, which also covers new browsers and devices.
-  var TOUR_SEEN_KEY = "shoug-tour-seen";
-  var TOUR_NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
-
-  function markTourSeen() {
-    try {
-      localStorage.setItem(TOUR_SEEN_KEY, "1");
-    } catch (e) {}
-  }
-
-  function tourAlreadySeen() {
-    try {
-      if (localStorage.getItem(TOUR_SEEN_KEY)) return true;
-      // Tours finished before this rule were recorded per section.
-      for (var i = 0; i < localStorage.length; i++) {
-        if (String(localStorage.key(i)).indexOf("shoug-ob-") === 0) {
-          markTourSeen();
-          return true;
-        }
-      }
-      var user = firebase.auth().currentUser;
-      if (user) {
-        var created = Date.parse(user.metadata && user.metadata.creationTime);
-        if (created && Date.now() - created > TOUR_NEW_ACCOUNT_MS) {
-          markTourSeen();
-          return true;
-        }
-        return false;
-      }
-      // Still reconnecting: don't show it before knowing who this is.
-      return localStorage.getItem("shoug-was-signed-in") === "1";
-    } catch (e) {
-      // Without storage it can't remember being dismissed, so it stays away.
-      return true;
-    }
-  }
-
-  function showOnboarding(triggerEl) {
-    if (tourAlreadySeen()) return false;
-    // The instructor portal and course player are apps, not pages to tour.
-    if (/^\/(instructor|learn)(\/|$)/.test(location.pathname)) return false;
-
-    // Detect page context so each section type gets its own contextual walkthrough
-    var path = window.location.pathname;
-    var parts = path.replace(/\/$/, "").split("/").filter(Boolean);
-    // parts: [] = home, ["academics"] = hub, ["academics","computer-science"] = subject,
-    //        ["academics","computer-science","cs285"] = course overview, 4+ = content leaf
-
-    var context;
-    if (parts.length === 0) {
-      context = "home";
-    } else if (parts[0] === "academics") {
-      if (parts.length === 1) {
-        context = "academics-index";
-      } else if (parts.length === 2) {
-        context = "academics-subject";
-      } else {
-        context = "academics-course";
-      }
-    } else if (parts[0] === "resources") {
-      context = "resources";
-    } else if (parts[0] === "workshops") {
-      if (parts.length === 1) {
-        context = "workshops";
-      } else {
-        context = "workshop-detail";
-      }
-    } else if (parts[0] === "about") {
-      context = "about";
-    } else if (parts[0] === "work") {
-      if (parts.length === 1) {
-        context = "work";
-      } else {
-        context = "work-detail";
-      }
-    } else if (parts[0] === "community") {
-      if (parts.length === 1) {
-        context = "community";
-      } else {
-        context = "community-profile";
-      }
-    } else if (parts[0] === "account") {
-      if (parts[1] === "calendar") {
-        context = "account-calendar";
-      } else {
-        context = "account";
-      }
-    } else if (parts[0] === "bookmarks") {
-      context = "bookmarks";
-    } else if (parts[0] === "academic-plan-themes") {
-      // The grid pages ship their own "?" walkthrough; the site tour's backdrop
-      // would sit over their re-rendered course cards and swallow clicks.
-      if (parts[parts.length - 1] === "grid.html") return false;
-      context = "academic-plan-themes";
-    } else {
-      return false; // No walkthrough for unrecognised pages (policy, career-development, etc.)
-    }
-
-    // Header is z-index:10000 (fixed). Overlay below header = 9999 lets header show through.
-    // Overlay above header = 10001 covers everything (used for center/no-target steps).
-    var HDR_Z = 10000;
-    // Mobile nav drawer is z-index:10020 (see mobile-fixes.css) — card/arrow must sit above it
-    // so the walkthrough is still visible when it opens the drawer to highlight a nav link.
-    var CARD_Z = 10030;
-    var navMenuOpenedByOnboarding = false;
-
-    // ── Step sets per context ─────────────────────────────────────────────────
-
-    var steps;
-
-    if (context === "academics-index") {
-      // The six-track hub and its current planning and study tools.
-      steps = [
-        {
-          target: function () {
-            return document.querySelector(".hero");
-          },
-          position: "bottom",
-          tag: "Step 1 of 4 | Academics Hub",
-          title: "Course Content and Study Tools",
-          body: "Browse course notes, slides, breakdowns, quizzes, and exams. This hub also links to your planning and revision tools.",
-        },
-        {
-          target: function () {
-            return document.querySelector(".planner-banner");
-          },
-          position: "bottom",
-          tag: "Step 2 of 4 | Schedule Planner",
-          title: "Plan Around Your Week",
-          body: "Choose courses and campus, set free-time preferences, then compare clash-free schedules. Murshida can suggest courses, and you can save a schedule or copy section numbers.",
-        },
-        {
-          target: function () {
-            return document.querySelector(".hero-cta");
-          },
-          position: "bottom",
-          tag: "Step 3 of 4 | Revision Tools",
-          title: "Build a Pack or Take a Mock Exam",
-          body: "Make a printable course checklist from its study materials, or build a timed mock exam from quizzes and past papers and review your results by chapter.",
-        },
-        {
-          target: function () {
-            return document.querySelector(".hub-grid");
-          },
-          position: "top",
-          tag: "Step 4 of 4 | Subject Tracks",
-          title: "Six Subject Tracks",
-          body: "Choose Computer Science, Software Engineering, Cybersecurity, Information Systems, Math, Business, or Humanities to find material for each course.",
-        },
-      ];
-    } else if (context === "academics-subject") {
-      // Subject listing page like /academics/computer-science/
-      steps = [
-        {
-          target: function () {
-            return (
-              document.querySelector(".course-grid") ||
-              document.querySelector(".course-card") ||
-              document.querySelector(".course-row")
-            );
-          },
-          position: "bottom",
-          tag: "Subject Track",
-          title: "Pick a Course",
-          body: "Each card is a course. Open one for notes, slides, resources, and exams.",
-        },
-      ];
-    } else if (context === "academics-course") {
-      // Any course or content page under /academics/{subject}/{course}/...
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Course Page",
-          title: "What's on This Page",
-          body: "Course pages are split into sections. Use the sidebar or tabs to move around.",
-        },
-        {
-          target: function () {
-            return document.querySelector(".academic-sidebar");
-          },
-          position: "right",
-          tag: "Step 1 of 6 · Sidebar",
-          title: "Course Directory Sidebar",
-          body: "This is the course directory. Expand subjects and jump straight to any course or section.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".academic-sidebar .tree-toggle-button") ||
-              document.querySelector(".tree-toggle-button")
-            );
-          },
-          position: "right",
-          tag: "Step 2 of 6 · Expand / Collapse",
-          title: "Collapsible Subject Groups",
-          body: "Use <strong>[+]</strong> and <strong>[-]</strong> to expand or collapse course groups.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector("nav.sub-nav") ||
-              document.querySelector(".sub-nav")
-            );
-          },
-          position: "bottom",
-          tag: "Step 3 of 6 · Section Tabs",
-          title: "Course Sections",
-          body: "Use these tabs for overview, notes, slides, study material, and exams.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".meta-panel-container") ||
-              document.querySelector(".meta-panel")
-            );
-          },
-          position: "left",
-          tag: "Step 4 of 6 · Metadata Panel",
-          title: "Course Info Panel",
-          body: "Quick course facts live here: status, credits, prerequisites, and section links.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".tag-complete") ||
-              document.getElementById("shoug-complete-btn") ||
-              document.querySelector(".shoug-complete-btn")
-            );
-          },
-          position: "bottom",
-          tag: "Step 5 of 6 · Completion",
-          title: "Track What You've Studied",
-          body: "Use completion buttons to record what you've studied in your dashboard.",
-        },
-        {
-          target: null,
-          position: "center",
-          tag: "Step 6 of 6 · Page Tools",
-          title: "Three Tools on Every Study Page",
-          body: "Bottom-right tools let you mark complete, bookmark, and save private notes.",
-        },
-      ];
-    } else if (context === "resources") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Resources",
-          title: "A Curated Shelf of Tools & Links",
-          body: "A curated shelf of tools, docs, guides, and references.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".jump-nav") ||
-              document.querySelector(".jump-nav-inner")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 4 · Section Nav",
-          title: "Jump to Any Category",
-          body: "Use this bar to jump straight to a resource category.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".section-title-wrap") ||
-              document.querySelector(".section-num")
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 4 · Sections",
-          title: "Organised by Category",
-          body: "Numbered sections group related tools and links.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector("a.card") ||
-              document.querySelector(".card")
-            );
-          },
-          position: "bottom",
-          tag: "Step 3 of 4 · Resource Cards",
-          title: "Resource Cards",
-          body: "Each card opens a tool, guide, or reference. Tags show what it covers.",
-        },
-        {
-          target: function () {
-            return document.querySelector(".nav-alert");
-          },
-          position: "bottom",
-          tag: "Step 4 of 4 · Security Sections",
-          title: "Security-Flagged Content",
-          body: "<span style='color:#ff2a4b;'>Red</span> sections are security-focused. Use tools responsibly.",
-        },
-      ];
-    } else if (context === "workshops") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Workshops",
-          title: "Hands-On Sessions",
-          body: "Workshops are guided practical sessions with materials and notes.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".hero") ||
-              document.querySelector(".hero-title")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 3 · Overview",
-          title: "What's Here",
-          body: "This gives the quick workshop overview.",
-        },
-        {
-          target: function () {
-            return (
-              (triggerEl &&
-                triggerEl.closest &&
-                triggerEl.closest(".dossier-card")) ||
-              document.querySelector(".dossier-card") ||
-              document.querySelector(".workshops-hub")
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 3 · Workshop Cards",
-          title: "Workshop Dossiers",
-          body: "Each card opens one workshop's materials, notes, and session details.",
-        },
-        {
-          target: function () {
-            return document.querySelector('.dossier-card[data-accent="red"]');
-          },
-          position: "bottom",
-          tag: "Step 3 of 3 · Cybersecurity Workshop",
-          title: "Cybersecurity Crash Course",
-          body: "A hands-on offensive-security workshop with CTF labs and tools.",
-        },
-      ];
-
-      var triggeredWorkshopCard =
-        triggerEl && triggerEl.closest
-          ? triggerEl.closest(".dossier-card")
-          : null;
-      if (
-        triggeredWorkshopCard &&
-        triggeredWorkshopCard.getAttribute("data-accent") !== "red"
-      ) {
-        steps = steps.filter(function (step) {
-          return step.title !== "Cybersecurity Crash Course";
-        });
-      }
-    } else if (context === "about") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "About",
-          title: "The Person Behind SHOUG.TECH",
-          body: "A quick profile: background, roles, skills, and contact.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".identity-col") ||
-              document.querySelector(".display-name")
-            );
-          },
-          position: "right",
-          tag: "Step 1 of 3 · Identity",
-          title: "Who Built This",
-          body: "Name, roles, and a short personal intro live here.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".terminal-col") ||
-              document.querySelector(".terminal-block")
-            );
-          },
-          position: "left",
-          tag: "Step 2 of 3 · Terminal Block",
-          title: "Skills & Stats",
-          body: "A quick system-log view of skills, tools, and stats.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".shoug-contact-btn") ||
-              document.querySelector('a[href^="mailto"]')
-            );
-          },
-          position: "bottom",
-          tag: "Step 3 of 3 · Contact",
-          title: "Get in Touch",
-          body: "Use Contact to report errors, suggest resources, or reach out.",
-        },
-      ];
-    } else if (context === "work") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Work",
-          title: "Projects & Portfolio",
-          body: "Browse projects, case studies, and applied work.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".hero") ||
-              document.querySelector(".hero-title")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 3 · Hero",
-          title: "Work Overview",
-          body: "This summarizes the kinds of work featured here.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".panels-grid") ||
-              document.querySelector(".panel")
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 3 · Panels",
-          title: "Work Categories",
-          body: "Panels group projects by theme, role, or output.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".work-grid") ||
-              document.querySelector(".work-card")
-            );
-          },
-          position: "top",
-          tag: "Step 3 of 3 · Project Cards",
-          title: "Project Cards",
-          body: "Each card opens a project case study.",
-        },
-      ];
-    } else if (context === "workshop-detail") {
-      // Inside a specific workshop like /workshops/cybersecurity-crash-course/
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Workshop Dossier",
-          title: "Inside the Workshop",
-          body: "This is the full archive for one workshop.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".hero") ||
-              document.querySelector(".hero-content")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 2 · Overview",
-          title: "Workshop Brief",
-          body: "A quick brief: topic, audience, and session context.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".cards-grid") ||
-              document.querySelector(".workshop-card")
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 2 · Sections",
-          title: "Navigate the Dossier",
-          body: "Open a card for schedule, topics, handouts, labs, or reflection.",
-        },
-      ];
-    } else if (context === "work-detail") {
-      // Inside /work/projects/ or other work sub-pages
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Project Archive",
-          title: "Full Case Studies",
-          body: "A project archive with scope, stack, role, and outputs.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".filters") ||
-              document.querySelector(".filter-btn")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 2 · Filters",
-          title: "Filter by Category",
-          body: "Filter projects by domain or view everything.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".project-record") ||
-              document.querySelector(".project-list")
-            );
-          },
-          position: "top",
-          tag: "Step 2 of 2 · Project Records",
-          title: "Project Records",
-          body: "Records include summary, stack, role, docs, and GitHub links.",
-        },
-      ];
-    } else if (context === "community") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Community",
-          title: "Student Community Hub",
-          body: "Follow classmates, discuss courses, and compare progress.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".comm-tabs") ||
-              document.querySelector(".comm-tab")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 3 · Tabs",
-          title: "Four Sections",
-          body: "Tabs switch between Browse, Activity, Leaderboards, and Discussions.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector('button.comm-tab[data-tab="discuss"]') ||
-              document.querySelector("button.comm-tab")
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 3 · Discussions",
-          title: "Course Discussions",
-          body: "Pick a course, then ask questions or reply to classmates.",
-        },
-        {
-          target: function () {
-            return document.querySelector(
-              'button.comm-tab[data-tab="leaderboard"]',
-            );
-          },
-          position: "bottom",
-          tag: "Step 3 of 3 · Leaderboards",
-          title: "Leaderboard & Podium",
-          body: "Leaderboards rank students by completed pages.",
-        },
-      ];
-    } else if (context === "community-profile") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Student Profile",
-          title: "Public Profile Card",
-          body: "Profiles show study stats, course progress, and exams.",
-        },
-        {
-          target: function () {
-            return document.querySelector(".profile-stats");
-          },
-          position: "bottom",
-          tag: "Step 1 of 3 · Stats",
-          title: "Study Stats",
-          body: "Quick stats: completed pages, active courses, followers, and following.",
-        },
-        {
-          target: function () {
-            return document.getElementById("exam-section");
-          },
-          position: "top",
-          tag: "Step 2 of 3 · Exams",
-          title: "Exam Countdowns",
-          body: "Exam countdowns help track quizzes, midterms, and finals.",
-        },
-        {
-          target: function () {
-            return (
-              document.getElementById("follow-btn") ||
-              document.getElementById("edit-btn")
-            );
-          },
-          position: "bottom",
-          tag: "Step 3 of 3 · Follow",
-          title: "Follow or Edit",
-          body: "Follow classmates, or edit your own profile details.",
-        },
-      ];
-    } else if (context === "account-calendar") {
-      var calTab = function (name) {
-        return function () {
-          return document.querySelector('[data-cal-tab="' + name + '"]');
-        };
-      };
-      steps = [
-        {
-          target: calTab("classes"),
-          position: "bottom",
-          tag: "Calendar · Classes",
-          title: "Start With Your Classes",
-          body: "Add each class once, or import your whole EduGate schedule. Your absences are tracked here too.",
-        },
-        {
-          target: function () {
-            return document.getElementById("quick-add-btn");
-          },
-          position: "bottom",
-          tag: "Calendar · Add",
-          title: "Add Anything From Here",
-          body: "Events, assignments, projects, exams, classes and study sessions all start from this one button.",
-        },
-        {
-          target: function () {
-            return document.getElementById("today-dashboard");
-          },
-          position: "bottom",
-          tag: "Calendar · Today",
-          title: "Today at a Glance",
-          body: "Today’s classes, exams, study sessions and any real conflicts.",
-        },
-        {
-          target: function () {
-            return (
-              document.getElementById("month-grid") ||
-              document.getElementById("calendar-month-panel")
-            );
-          },
-          position: "top",
-          tag: "Calendar · Month",
-          title: "Open Any Day",
-          body: "Click a day to see its hours, add something, or change a single class meeting.",
-        },
-        {
-          target: calTab("assignments"),
-          position: "bottom",
-          tag: "Calendar · Assignments",
-          title: "Everything That’s Due",
-          body: "Mark work as submitted. On group projects, use <strong>I’ve Finished My Part</strong> so your partners’ timing doesn’t count against you.",
-        },
-        {
-          target: calTab("upcoming-exams"),
-          position: "bottom",
-          tag: "Calendar · Exams",
-          title: "Your Exams by Type",
-          body: "Quizzes, midterms and finals are listed separately, each with a countdown.",
-        },
-        {
-          target: calTab("study-plan"),
-          position: "bottom",
-          tag: "Calendar · Study Plan",
-          title: "A Schedule Built for You",
-          body: "Open <strong>Setup</strong>, tell it about your week and how each exam will ask, and it plans your study time. If your calendar changes, the plan moves with it.",
-        },
-        {
-          target: calTab("grades"),
-          position: "bottom",
-          tag: "Calendar · Grades",
-          title: "Just Type Your Scores",
-          body: "Each course lists its assessments from the syllabus. Fill in your scores to see your GPA and what you still need.",
-        },
-      ];
-    } else if (context === "account") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "My Progress",
-          title: "Your Personal Dashboard",
-          body: "Your study progress lives here, grouped by course and track.",
-        },
-        {
-          target: function () {
-            return (
-              document.getElementById("stats-row") ||
-              document.querySelector(".stats-row")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 3 · Stats Strip",
-          title: "Key Numbers at a Glance",
-          body: "Top stats summarize completions, streaks, courses, and study days.",
-        },
-        {
-          target: function () {
-            return (
-              document.getElementById("overview-row") ||
-              document.querySelector(".overview-row")
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 3 · Progress Overview",
-          title: "Progress Ring & Charts",
-          body: "Charts summarize completion, balance, and recent activity.",
-        },
-        {
-          target: function () {
-            return (
-              document.getElementById("track-grid") ||
-              document.querySelector(".track-grid")
-            );
-          },
-          position: "top",
-          tag: "Step 3 of 3 · Track Breakdown",
-          title: "Progress by Track",
-          body: "Track cards show progress by academic area.",
-        },
-      ];
-    } else if (context === "bookmarks") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Bookmarks",
-          title: "Your Personal Database",
-          body: "Saved pages live here, organized like a small database.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".folder-col") ||
-              document.querySelector(".folder-list")
-            );
-          },
-          position: "right",
-          tag: "Step 1 of 3 · Directories",
-          title: "Folder Sidebar",
-          body: "Folders filter your saved pages. Add folders when needed.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".table-col") ||
-              document.querySelector(".table-body")
-            );
-          },
-          position: "left",
-          tag: "Step 2 of 3 · Records Table",
-          title: "Bookmark Records",
-          body: "Rows are saved pages. Click one to inspect or reopen it.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".term-input-row") ||
-              document.querySelector(".term-input")
-            );
-          },
-          position: "top",
-          tag: "Step 3 of 3 · Terminal",
-          title: "Command Interface",
-          body: "Type <strong>help</strong> to see bookmark commands.",
-        },
-      ];
-    } else if (context === "academic-plan-themes") {
-      steps = [
-        {
-          target: null,
-          position: "center",
-          tag: "Academic Plan",
-          title: "Visualised Degree Plans",
-          body: "Your degree plan, shown in different visual layouts.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector(".hero") || document.querySelector("h1")
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 2 · Your Plan",
-          title: "Degree Plan Overview",
-          body: "Scroll through semesters from Year 1 to graduation.",
-        },
-        {
-          target: function () {
-            return (
-              document.querySelector("nav") ||
-              document.querySelector(".shoug-header-nav")
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 2 · Switch Themes",
-          title: "Try Other Layouts",
-          body: "Try another plan theme if this layout does not click.",
-        },
-      ];
-    } else {
-      // Home page and general site tour.
-      steps = [
-        {
-          target: function () {
-            return document.querySelector(
-              '.shoug-header-nav a[href="/academics/"]',
-            );
-          },
-          position: "bottom",
-          tag: "Step 1 of 8",
-          title: "Academics and Study Tools",
-          body: "Explore six academic tracks with course notes, slides, breakdowns, quizzes, and exams. The hub also has printable study packs and timed mock exams.",
-        },
-        {
-          target: function () {
-            return document.querySelector(
-              '.employer-links a[href="/academics/schedule-planner/"]',
-            );
-          },
-          position: "bottom",
-          tag: "Step 2 of 8",
-          title: "Plan Your PSU Schedule",
-          body: "Choose courses, set free-time preferences, compare clash-free schedules, and ask Murshida for course suggestions. Save a schedule or copy its section numbers.",
-        },
-        {
-          target: function () {
-            return document.querySelector('.shoug-header-nav a[href="/work/"]');
-          },
-          position: "bottom",
-          tag: "Step 3 of 8",
-          title: "Projects and Services",
-          body: "Browse project case studies and professional work, with a CV and recommendations for recruiters and Blueprint Studio services for clients.",
-        },
-        {
-          target: function () {
-            return document.querySelector(
-              '.shoug-header-nav a[href="/workshops/"]',
-            );
-          },
-          position: "bottom",
-          tag: "Step 4 of 8",
-          title: "Workshops and Events",
-          body: "Explore six documented workshops and events, with teaching materials, labs, event websites, rules, and reflections.",
-        },
-        {
-          target: function () {
-            return document.querySelector(
-              '.shoug-header-nav a[href="/resources/"]',
-            );
-          },
-          position: "bottom",
-          tag: "Step 5 of 8",
-          title: "Curated Resources",
-          body: "Find learning references, development tools, cybersecurity and OSINT resources, DevOps, operations, and creative links by category.",
-        },
-        {
-          target: function () {
-            return document.querySelector(
-              '.explore-item[href="/academic-plan-themes/academic-plan/"]',
-            );
-          },
-          position: "bottom",
-          tag: "Step 6 of 8",
-          title: "Explore Your Academic Plan",
-          body: "Choose a degree track and explore it as a checklist, roadmap, course stacks, searchable catalog, or interactive Registrar Grid.",
-        },
-        {
-          target: function () {
-            return document.querySelector(
-              '.shoug-header-nav a[href="/about/"]',
-            );
-          },
-          position: "bottom",
-          tag: "Step 7 of 8",
-          title: "About and Ask Shoug",
-          body: "Read about Shoug's roles and experience, or ask the site assistant about published projects, studies, and workshops.",
-        },
-        {
-          target: function () {
-            return (
-              document.getElementById("shoug-fb-user") ||
-              document.querySelector(".shoug-auth-btn") ||
-              document.querySelector(".shoug-header-actions")
-            );
-          },
-          position: "bottom",
-          tag: "Step 8 of 8",
-          title: "Your Study Workspace",
-          body: "Sign in to save progress, bookmarks, and notes. Your profile menu also opens your calendar, transcript, course progress, and student community.",
-        },
-      ];
-    }
-
-    // Keep the original contextual walkthrough content, but only for steps that
-    // can attach to a real UI element. No free-floating intro boxes.
-    function targetForStep(step) {
-      if (!step || !step.target) return null;
-      try {
-        return step.target();
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function stepCanRender(step) {
-      var el = targetForStep(step);
-      if (!el) return false;
-      var rect = el.getBoundingClientRect();
-      return !!(rect && rect.width > 0 && rect.height > 0);
-    }
-
-    steps = steps.filter(stepCanRender);
-    if (!steps.length) return false;
-
-    function stepTriggerScore(step) {
-      if (!triggerEl || !triggerEl.closest) return -1;
-      var target = targetForStep(step);
-      if (!target) return -1;
-      if (target === triggerEl) return 100;
-      if (target.contains(triggerEl))
-        return 80 - Math.min(target.querySelectorAll("*").length, 60);
-      if (triggerEl.contains(target)) return 60;
-      return -1;
-    }
-
-    function stepIsInView(step) {
-      var el = targetForStep(step);
-      if (!el) return false;
-      var rect = el.getBoundingClientRect();
-      return (
-        rect.right > 0 &&
-        rect.bottom > 0 &&
-        rect.left < window.innerWidth &&
-        rect.top < window.innerHeight
-      );
-    }
-
-    if (triggerEl) {
-      var matchedIndex = -1;
-      var matchedScore = -1;
-      steps.forEach(function (step, idx) {
-        var score = stepTriggerScore(step);
-        if (score > matchedScore) {
-          matchedScore = score;
-          matchedIndex = idx;
-        }
-      });
-      if (matchedIndex > 0) {
-        steps = steps.slice(matchedIndex).concat(steps.slice(0, matchedIndex));
-      }
-    } else {
-      var visibleIndex = steps.findIndex(stepIsInView);
-      if (visibleIndex > 0) {
-        steps = steps.slice(visibleIndex).concat(steps.slice(0, visibleIndex));
-      }
-    }
-
-    steps.forEach(function (step, idx) {
-      var label = step.tag || "";
-      var detail =
-        label.indexOf("·") !== -1
-          ? " · " + label.split("·").slice(1).join("·").trim()
-          : "";
-      step.tag = "Step " + (idx + 1) + " of " + steps.length + detail;
-    });
-    var current = 0;
-
-    // Dim backdrop — z-index swaps per step (below header for targeted, above for center)
-    var dimEl = document.createElement("div");
-    dimEl.id = "shoug-ob-dim";
-    dimEl.style.cssText = "position:fixed;inset:0;pointer-events:all;";
-
-    // Arrow (CSS triangle) — always above header
-    var arrowEl = document.createElement("div");
-    arrowEl.style.cssText =
-      "position:fixed;width:0;height:0;z-index:" +
-      CARD_Z +
-      ";pointer-events:none;display:none;";
-
-    // Tooltip card — always above header
-    var card = document.createElement("div");
-    card.id = "shoug-ob-card";
-    card.setAttribute("data-ar-own", "");
-    card.style.cssText =
-      "position:fixed;z-index:" +
-      CARD_Z +
-      ";width:min(400px,calc(100vw - 40px));max-width:calc(100vw - 16px);box-sizing:border-box;margin:0;font-family:'JetBrains Mono',monospace;pointer-events:all;";
-
-    document.body.classList.add("shoug-tour-open");
-    document.body.appendChild(dimEl);
-    document.body.appendChild(arrowEl);
-    document.body.appendChild(card);
-
-    var activeTargetEl = null;
-    var activePosition = "bottom";
-
-    function clearHighlight() {
-      document.querySelectorAll(".ob-hl").forEach(function (el) {
-        el.classList.remove("ob-hl");
-        if (el.dataset.obPositioned === "1") {
-          el.style.removeProperty("position");
-          delete el.dataset.obPositioned;
-        }
-        el.style.removeProperty("z-index");
-        el.style.removeProperty("box-shadow");
-        el.style.removeProperty("outline");
-        el.style.removeProperty("border-radius");
-      });
-    }
-
-    function highlight(el) {
-      clearHighlight();
-      if (!el) return;
-      el.classList.add("ob-hl");
-      if (getComputedStyle(el).position === "static") {
-        el.style.position = "relative";
-        el.dataset.obPositioned = "1";
-      }
-      el.style.zIndex = CARD_Z - 1 + "";
-      el.style.boxShadow =
-        "0 0 0 2px #b829ea, 0 0 0 5px rgba(184,41,234,.22), 0 0 28px rgba(184,41,234,.4)";
-      el.style.outline = "none";
-      el.style.borderRadius = "3px";
-    }
-
-    function positionCard(rect, position) {
-      // Work in layout px: divide zoomed measurements by the page zoom.
-      var Z = pageZoom();
-      if (rect && Z !== 1)
-        rect = {
-          left: rect.left / Z,
-          top: rect.top / Z,
-          right: rect.right / Z,
-          bottom: rect.bottom / Z,
-          width: rect.width / Z,
-          height: rect.height / Z,
-        };
-      var cw = card.offsetWidth || 400;
-      var ch = card.offsetHeight || 180;
-      var vw = window.innerWidth / Z;
-      var vh = window.innerHeight / Z;
-      var GAP = 14;
-      var top, left;
-
-      arrowEl.style.display = "none";
-
-      if (!rect) {
-        top = Math.max(8, Math.round((vh - ch) / 2));
-        left = Math.max(8, Math.round((vw - cw) / 2));
-        card.style.top = top + "px";
-        card.style.left = left + "px";
-        return;
-      }
-
-      var midX = rect.left + rect.width / 2;
-      var midY = rect.top + rect.height / 2;
-      var targetAbove = rect.bottom < 0;
-      var targetBelow = rect.top > vh;
-      var targetOffscreenY = targetAbove || targetBelow;
-      var anchoredMidX = Math.min(Math.max(midX, 24), vw - 24);
-
-      if (targetOffscreenY) {
-        top = targetAbove ? 12 : vh - ch - 12;
-        left = Math.min(Math.max(anchoredMidX - cw / 2, 12), vw - cw - 12);
-        arrowEl.style.cssText = targetAbove
-          ? [
-              "position:fixed",
-              "left:" + (anchoredMidX - 7) + "px",
-              "top:0",
-              "border-left:7px solid transparent",
-              "border-right:7px solid transparent",
-              "border-bottom:12px solid #b829ea",
-              "z-index:" + (CARD_Z + 2),
-              "pointer-events:none",
-              "display:block",
-            ].join(";")
-          : [
-              "position:fixed",
-              "left:" + (anchoredMidX - 7) + "px",
-              "top:" + (vh - 12) + "px",
-              "border-left:7px solid transparent",
-              "border-right:7px solid transparent",
-              "border-top:12px solid #b829ea",
-              "z-index:" + (CARD_Z + 2),
-              "pointer-events:none",
-              "display:block",
-            ].join(";");
-      } else if (position === "bottom") {
-        var canFitBelow = rect.bottom + GAP + ch <= vh - 12;
-        var canFitAbove = rect.top - GAP - ch >= 8;
-        var placeBelow = canFitBelow || (!canFitAbove && rect.top < vh / 2);
-        top = rect.bottom + GAP;
-        left = Math.min(Math.max(midX - cw / 2, 12), vw - cw - 12);
-        if (!placeBelow) top = rect.top - GAP - ch;
-        arrowEl.style.cssText = placeBelow
-          ? [
-              "position:fixed",
-              "left:" + (midX - 7) + "px",
-              "top:" + rect.bottom + "px",
-              "border-left:7px solid transparent",
-              "border-right:7px solid transparent",
-              "border-bottom:12px solid #b829ea",
-              "z-index:" + (CARD_Z + 2),
-              "pointer-events:none",
-              "display:block",
-            ].join(";")
-          : [
-              "position:fixed",
-              "left:" + (midX - 7) + "px",
-              "top:" + (rect.top - GAP) + "px",
-              "border-left:7px solid transparent",
-              "border-right:7px solid transparent",
-              "border-top:12px solid #b829ea",
-              "z-index:" + (CARD_Z + 2),
-              "pointer-events:none",
-              "display:block",
-            ].join(";");
-      } else if (position === "right") {
-        top = Math.min(Math.max(midY - ch / 2, 12), vh - ch - 12);
-        left = rect.right + GAP;
-        var flippedLeft = left + cw > vw - 12;
-        if (flippedLeft) left = rect.left - cw - GAP;
-        var arrowTop = Math.min(Math.max(midY - 7, top + 16), top + ch - 30);
-        arrowEl.style.cssText = [
-          "position:fixed",
-          "top:" + arrowTop + "px",
-          "left:" + (flippedLeft ? left + cw : left - 12) + "px",
-          "border-top:7px solid transparent",
-          "border-bottom:7px solid transparent",
-          flippedLeft
-            ? "border-right:12px solid #b829ea"
-            : "border-left:12px solid #b829ea",
-          "z-index:" + (CARD_Z + 2),
-          "pointer-events:none",
-          "display:block",
-        ].join(";");
-      } else if (position === "left") {
-        top = Math.min(Math.max(midY - ch / 2, 12), vh - ch - 12);
-        left = rect.left - cw - GAP;
-        var flippedRight = left < 12;
-        if (flippedRight) left = rect.right + GAP;
-        var arrowTop2 = Math.min(Math.max(midY - 7, top + 16), top + ch - 30);
-        arrowEl.style.cssText = [
-          "position:fixed",
-          "top:" + arrowTop2 + "px",
-          "left:" + (flippedRight ? left - 12 : left + cw) + "px",
-          "border-top:7px solid transparent",
-          "border-bottom:7px solid transparent",
-          flippedRight
-            ? "border-left:12px solid #b829ea"
-            : "border-right:12px solid #b829ea",
-          "z-index:" + (CARD_Z + 2),
-          "pointer-events:none",
-          "display:block",
-        ].join(";");
-      } else {
-        var canFitAbove2 = rect.top - GAP - ch >= 8;
-        var canFitBelow2 = rect.bottom + GAP + ch <= vh - 12;
-        var placeAbove = canFitAbove2 || (!canFitBelow2 && rect.top > vh / 2);
-        top = rect.top - GAP - ch;
-        left = Math.min(Math.max(midX - cw / 2, 12), vw - cw - 12);
-        if (!placeAbove) top = rect.bottom + GAP;
-        arrowEl.style.cssText = placeAbove
-          ? [
-              "position:fixed",
-              "left:" + (midX - 7) + "px",
-              "top:" + (rect.top - GAP) + "px",
-              "border-left:7px solid transparent",
-              "border-right:7px solid transparent",
-              "border-top:12px solid #b829ea",
-              "z-index:" + (CARD_Z + 2),
-              "pointer-events:none",
-              "display:block",
-            ].join(";")
-          : [
-              "position:fixed",
-              "left:" + (midX - 7) + "px",
-              "top:" + rect.bottom + "px",
-              "border-left:7px solid transparent",
-              "border-right:7px solid transparent",
-              "border-bottom:12px solid #b829ea",
-              "z-index:" + (CARD_Z + 2),
-              "pointer-events:none",
-              "display:block",
-            ].join(";");
-      }
-
-      top = Math.max(8, Math.min(top, vh - ch - 12));
-      left = Math.max(8, Math.min(left, vw - cw - 8));
-
-      card.style.top = top + "px";
-      card.style.left = left + "px";
-
-      // Final safety pass — re-measure after layout (fonts/images can change
-      // the card's real size) and re-clamp so it can never spill off-screen.
-      requestAnimationFrame(function () {
-        var vw2 = window.innerWidth / Z;
-        var vh2 = window.innerHeight / Z;
-        var b = card.getBoundingClientRect();
-        var r = {
-          left: b.left / Z,
-          top: b.top / Z,
-          width: b.width / Z,
-          height: b.height / Z,
-        };
-        var newLeft = Math.min(Math.max(r.left, 8), vw2 - r.width - 8);
-        var newTop = Math.min(Math.max(r.top, 8), vh2 - r.height - 8);
-        if (Math.abs(newLeft - r.left) > 0.5) card.style.left = newLeft + "px";
-        if (Math.abs(newTop - r.top) > 0.5) card.style.top = newTop + "px";
-      });
-    }
-
-    function repositionActiveCard() {
-      if (!activeTargetEl || !document.body.contains(activeTargetEl)) return;
-      var rect = activeTargetEl.getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) return;
-      positionCard(rect, activePosition);
-    }
-
-    function onViewportChange() {
-      repositionActiveCard();
-    }
-
-    function render() {
-      var s = steps[current];
-      var targetEl = s.target ? s.target() : null;
-      var isLastStep = current >= steps.length - 1;
-      var progressLabel =
-        steps.length > 1 ? current + 1 + " / " + steps.length : "1 / 1";
-      var primaryLabel = isLastStep ? "Done ✓" : "Next →";
-
-      // If this step targets a link inside the mobile nav drawer, open the drawer on
-      // small screens so the link is actually visible — otherwise close it again.
-      var inMobileNav =
-        targetEl && targetEl.closest && targetEl.closest(".shoug-header-nav");
-      if (inMobileNav && window.innerWidth <= 760) {
-        document.body.classList.add("mobile-nav-open");
-        navMenuOpenedByOnboarding = true;
-      } else if (navMenuOpenedByOnboarding) {
-        document.body.classList.remove("mobile-nav-open");
-        navMenuOpenedByOnboarding = false;
-      }
-
-      if (targetEl) {
-        var preRect = targetEl.getBoundingClientRect();
-        var targetInView =
-          preRect.right > 0 &&
-          preRect.bottom > 0 &&
-          preRect.left < window.innerWidth &&
-          preRect.top < window.innerHeight;
-        if (!targetInView && targetEl.scrollIntoView) {
-          targetEl.scrollIntoView({ block: "center", inline: "nearest" });
-        }
-      }
-
-      var rect = targetEl ? targetEl.getBoundingClientRect() : null;
-      // Treat as no target if: zero-sized, fully outside viewport (e.g. mobile nav drawer), or display:none
-      if (
-        rect &&
-        ((rect.width === 0 && rect.height === 0) ||
-          rect.right <= 0 ||
-          rect.bottom <= 0 ||
-          rect.left >= window.innerWidth ||
-          rect.top >= window.innerHeight)
-      ) {
-        rect = null;
-        targetEl = null;
-      }
-
-      if (!rect || !targetEl) {
-        if (current < steps.length - 1) {
-          current++;
-          render();
-        } else {
-          finish();
-        }
-        return;
-      }
-
-      // Below header (9999) → header stays visible so target element is lit up naturally.
-      dimEl.style.zIndex = HDR_Z - 1 + "";
-
-      highlight(targetEl);
-      activeTargetEl = targetEl;
-      activePosition = s.position || "bottom";
-
-      card.innerHTML = [
-        '<div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#b829ea,rgba(184,41,234,.08));"></div>',
-        '<div style="padding:28px 28px 18px;">',
-        '  <div style="font-size:.5rem;color:var(--ob-tag);letter-spacing:.22em;text-transform:uppercase;margin-bottom:8px;">' +
-          s.tag +
-          "</div>",
-        '  <div style="font-size:.94rem;font-weight:800;color:var(--ob-title);margin-bottom:10px;line-height:1.3;">' +
-          s.title +
-          "</div>",
-        "  <div style=\"font-size:.76rem;color:var(--ob-text);line-height:1.75;font-family:'Inter',sans-serif;\">" +
-          s.body +
-          "</div>",
-        "</div>",
-        '<div style="padding:12px 28px 20px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ob-rule);">',
-        '  <div style="font-size:.52rem;color:var(--ob-foot);letter-spacing:.12em;text-transform:uppercase;">Walkthrough ' +
-          progressLabel +
-          "</div>",
-        '  <div style="display:flex;gap:8px;align-items:center;">',
-        '  <button id="ob-skip" style="height:32px;padding:0 14px;background:transparent;border:none;color:var(--ob-foot);font-family:\'JetBrains Mono\',monospace;font-size:.6rem;cursor:pointer;">Skip</button>',
-        '  <button id="ob-next" style="height:32px;padding:0 18px;background:#b829ea;border:none;color:#0a0514;font-family:\'JetBrains Mono\',monospace;font-size:.62rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;">' +
-          primaryLabel +
-          "</button>",
-        "  </div>",
-        "</div>",
-      ].join("");
-
-      requestAnimationFrame(function () {
-        positionCard(rect, activePosition);
-      });
-
-      document.getElementById("ob-next").addEventListener("click", function () {
-        if (current < steps.length - 1) {
-          current++;
-          render();
-        } else {
-          finish();
-        }
-      });
-      var skip = document.getElementById("ob-skip");
-      if (skip) skip.addEventListener("click", dismissForNow);
-    }
-
-    function closeTip() {
-      markTourSeen();
-      document.body.classList.remove("shoug-tour-open");
-      clearHighlight();
-      window.removeEventListener("resize", onViewportChange);
-      window.removeEventListener("scroll", onViewportChange);
-      if (navMenuOpenedByOnboarding) {
-        document.body.classList.remove("mobile-nav-open");
-        navMenuOpenedByOnboarding = false;
-      }
-      [dimEl, arrowEl, card].forEach(function (el) {
-        el.style.opacity = "0";
-        el.style.transition = "opacity 300ms";
-        setTimeout(function () {
-          el.remove();
-        }, 320);
-      });
-    }
-
-    function finish() {
-      closeTip();
-    }
-
-    function dismissForNow() {
-      closeTip();
-    }
-
-    dimEl.style.opacity = "0";
-    card.style.opacity = "0";
-    dimEl.style.transition = card.style.transition = "opacity 300ms";
-    render();
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        dimEl.style.opacity = "1";
-        card.style.opacity = "1";
-      });
-    });
-
-    // Escape hatches — the walkthrough must never be able to fully block the
-    // site. Clicking the dim backdrop or pressing Escape always closes it.
-    dimEl.addEventListener("click", dismissForNow);
-    var escHandler = function (e) {
-      if (e.key === "Escape") {
-        dismissForNow();
-        document.removeEventListener("keydown", escHandler);
-      }
-    };
-    document.addEventListener("keydown", escHandler);
-
-    // Watchdog — if the card never ends up visible on-screen (positioning
-    // bug, slow layout, etc.), auto-dismiss instead of leaving a stuck overlay.
-    setTimeout(function () {
-      if (!document.body.contains(card)) return;
-      var r = card.getBoundingClientRect();
-      var onScreen =
-        r.width > 0 &&
-        r.height > 0 &&
-        r.right > 0 &&
-        r.bottom > 0 &&
-        r.left < window.innerWidth &&
-        r.top < window.innerHeight;
-      console.log(
-        "[onboarding debug]",
-        JSON.stringify(r),
-        "vw=" + window.innerWidth,
-        "vh=" + window.innerHeight,
-        "onScreen=" + onScreen,
-        "opacity=" + card.style.opacity,
-      );
-      if (!onScreen) finish();
-    }, 1500);
-
-    // Re-position on viewport changes (orientation flip, mobile browser
-    // address-bar collapse/expand, on-screen keyboard) so the card never
-    // ends up stuck off-screen from a stale top/left.
-    window.addEventListener("resize", onViewportChange);
-    window.addEventListener("scroll", onViewportChange, { passive: true });
-
-    return true;
-  }
-
   // ── Page Icons (Bookmark + Notes) ────────────────────────────────────────
 
   var _notesDebounce = null;
@@ -4502,153 +3231,6 @@
     injectThemeToggle();
     injectBlueprintCredit();
 
-    // Show contextual guidance when the visitor pauses over something clickable.
-    // Only first-time visitors get it; see tourAlreadySeen().
-    //
-    // There used to also be a blind idle-timeout trigger (pop the tour after
-    // 2.5s of no interaction, regardless of what the visitor was about to do).
-    // That overlay sits at a very high z-index and swallows the next tap no
-    // matter what it lands on, so a visitor who paused a couple seconds before
-    // tapping MENU/their avatar/anything would have that tap eaten by a tour
-    // popup instead — looking exactly like "the menu is hidden/unclickable."
-    // Removed in favor of only the deliberate hover-and-wait / click-into-
-    // content triggers below, which can't ambush an in-flight tap.
-    (function scheduleContextualGuidance() {
-      // This touch-first planner has its own guidance. The generic overlay
-      // can cover its controls after the first tap.
-      if (
-        location.pathname.replace(/\/$/, "") === "/academics/schedule-planner"
-      )
-        return;
-      var started = false;
-      var hoverTimer = null;
-      var hoverTarget = null;
-      var interactiveSelector = [
-        "a[href]",
-        "button",
-        ".academic-sidebar",
-        ".sub-nav",
-        ".meta-panel",
-        ".meta-panel-container",
-        ".tag-complete",
-        ".track-card",
-        ".course-card",
-        ".course-row",
-        ".work-card",
-        ".dossier-card",
-        ".resource-card",
-        ".card",
-        ".jump-nav",
-        ".section-title-wrap",
-        ".profile-stats",
-        "#exam-section",
-        "#follow-btn",
-        "#edit-btn",
-        ".comm-tabs",
-        ".comm-tab",
-        ".stats-row",
-        "#stats-row",
-        ".overview-row",
-        "#overview-row",
-        ".track-grid",
-        "#track-grid",
-        ".folder-col",
-        ".folder-list",
-        ".table-col",
-        ".table-body",
-        ".term-input-row",
-        ".term-input",
-        "#semester-scope",
-        "#today-dashboard",
-        "#month-grid",
-        "#view-filters",
-        "#exam-list",
-        ".today-card",
-        ".day[data-date]",
-      ].join(",");
-
-      function cleanup() {
-        clearTimeout(hoverTimer);
-        document.removeEventListener("pointerover", onPointerOver);
-        document.removeEventListener("pointerout", onPointerOut);
-        document.removeEventListener("click", onContextClick, true);
-      }
-
-      function start(trigger) {
-        if (started) return false;
-        var opened = showOnboarding(trigger || null);
-        started = true;
-        cleanup();
-        return opened;
-      }
-
-      // Elements with their own dedicated, always-available interaction
-      // (account menu, mobile nav/directory toggles) must never be hijacked
-      // by the tour — a click here should just do its normal job.
-      var tourExcludedSelector =
-        "#shoug-fb-user, .sn, .shoug-user-dropdown, .shoug-auth-btn, .shoug-header-menu-btn, .shoug-directory-btn";
-
-      function onPointerOver(event) {
-        if (
-          event.target &&
-          event.target.closest &&
-          event.target.closest(tourExcludedSelector)
-        )
-          return;
-        var target =
-          event.target && event.target.closest
-            ? event.target.closest(interactiveSelector)
-            : null;
-        if (!target || target === hoverTarget) return;
-        hoverTarget = target;
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(function () {
-          start(target);
-        }, 450);
-      }
-
-      function onPointerOut(event) {
-        if (!hoverTarget) return;
-        var next = event.relatedTarget;
-        if (next && hoverTarget.contains(next)) return;
-        hoverTarget = null;
-        clearTimeout(hoverTimer);
-      }
-
-      function onContextClick(event) {
-        if (
-          event.target &&
-          event.target.closest &&
-          event.target.closest(tourExcludedSelector)
-        )
-          return;
-        var target =
-          event.target && event.target.closest
-            ? event.target.closest(interactiveSelector)
-            : null;
-        if (!target || started) return;
-        var link = target.closest && target.closest("a[href]");
-        var opened = start(target);
-        if (
-          opened &&
-          link &&
-          !event.metaKey &&
-          !event.ctrlKey &&
-          !event.shiftKey &&
-          !event.altKey
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      }
-
-      document.addEventListener("pointerover", onPointerOver, {
-        passive: true,
-      });
-      document.addEventListener("pointerout", onPointerOut, { passive: true });
-      document.addEventListener("click", onContextClick, true);
-    })();
-
     // Pick up popup-fallback redirects, including account-link recovery.
     firebase
       .auth()
@@ -4701,6 +3283,7 @@
       }
       if (!user) stopExamReminder();
       setHeaderButton(user);
+      quietTipsForOldAccount(user);
       removeCompleteBtn();
       removePageIcons();
       removeAppNav();

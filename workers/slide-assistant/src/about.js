@@ -21,12 +21,13 @@ STUDIES: Software Engineering student with a minor in Cybersecurity at Prince Su
 CURRENT ROLES:
 - Course Instructor at Qimah (contract, remote, since August 2025): records video lessons for Psychology 101, supports students with questions and follow-up, and prepares slides, summaries, quizzes and mock exams. Has taught 129+ students so far.
 - Peer Tutor at the PSU Writing and Tutoring Center (WTC), since January 2025: has tutored 40–50 students across 5 semesters in technical subjects and academic communication.
-- Vice President of the ACM student chapter at PSU.
+- President of the ACM student chapter at PSU, since December 2026.
 - Founder of Blueprint Studio (blueprint.shoug-tech.com), which builds static websites and digital presence packages for clients.
 
 PAST ROLES:
 - Cybersecurity Trainee at MDD (mdd.sa; always written "MDD"), March 2025 to May 2026: supervised penetration testing and web security assessment with Burp Suite, ethics-first, authorized engagements only. Currently on a break from MDD, with the possibility of returning.
-- Liaison Officer of the ACM student chapter at PSU, November 2025 to April 2026, before becoming Vice President.
+- Vice President of the ACM student chapter at PSU, April 2026 to December 2026, before being promoted to President.
+- Liaison Officer of the ACM student chapter at PSU, November 2025 to April 2026.
 
 TAGLINE: "I find where systems break. Then I fix them — and document everything."
 
@@ -55,7 +56,7 @@ WORKSHOPS AND EVENTS (shoug-tech.com/workshops/):
 - My Journey as a Student Tutor: invited speaker on mentorship, instructional structure and professional growth.
 - ACM/Cyber-Tech CTF 2.0 at PSU: presented 3 of the 5 preparation workshops (Access Control, Injection Attacks, Broken Authentication), built the event website and wrote workshop content.
 - WebForge 2026 at PSU: an AI-assisted web engineering event; wrote the content for all three workshop days, taught them, and built the official event website.
-- ACM/CyberTech CTF 3.0: a three-hour CTF across cryptography, web, forensics and OSINT; designed and built the competition website and co-organizes it as ACM Vice President.
+- ACM/CyberTech CTF 3.0: a three-hour CTF across cryptography, web, forensics and OSINT; designed and built the competition website and co-organized it as ACM Vice President.
 - ACM PSU Digital Platform: built the chapter's central platform for membership applications, open event positions, project case studies and an archive of events.
 
 SKILLS AND INTERESTS: software requirements engineering, software architecture and design, web development, databases, penetration testing, web security, CTF competitions, cryptography, technical documentation, teaching and mentoring. Instructors have noted the quality and depth of Shoug's documentation.
@@ -255,7 +256,7 @@ const TOPICS = [
   ],
   [
     "experience",
-    /\b(experience|roles?|jobs?|work(s|ing)?|mdd|qimah|tutor|instructor|trainee|acm|vice president)/i,
+    /\b(experience|roles?|jobs?|work(s|ing)?|mdd|qimah|tutor|instructor|trainee|acm|(vice )?president)/i,
   ],
   [
     "skills",

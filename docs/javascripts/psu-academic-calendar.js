@@ -2,20 +2,50 @@
   "use strict";
   window.SHOUG_PSU_ACADEMIC_CALENDAR = {
     sourceUrl: "https://psu.edu.sa/en/academiccalendar",
-    version: "term-283-310cb77247",
+    version: "term-283-9ec5e53704",
+    registration: {
+      20253: {
+        addEnds: "2026-06-09T13:00:00+03:00",
+        dropEnds: "2026-06-11T13:00:00+03:00",
+      },
+      20261: {
+        addEnds: "2026-08-13T13:00:00+03:00",
+        dropEnds: "2026-08-20T13:00:00+03:00",
+      },
+      20262: {
+        addEnds: "2026-12-17T13:00:00+03:00",
+        dropEnds: "2026-12-24T13:00:00+03:00",
+      },
+      20263: {
+        addEnds: "2027-06-01T13:00:00+03:00",
+        dropEnds: "2027-06-03T13:00:00+03:00",
+      },
+      20271: {
+        addEnds: "2027-08-26T13:00:00+03:00",
+        dropEnds: "2027-09-02T13:00:00+03:00",
+      },
+      20272: {
+        addEnds: "2027-12-30T13:00:00+03:00",
+        dropEnds: "2028-01-06T13:00:00+03:00",
+      },
+      20273: {
+        addEnds: "2028-06-20T13:00:00+03:00",
+        dropEnds: "2028-06-22T13:00:00+03:00",
+      },
+      20281: {
+        addEnds: "2028-08-24T13:00:00+03:00",
+        dropEnds: "2028-08-31T13:00:00+03:00",
+      },
+      20282: {
+        addEnds: "2028-12-28T13:00:00+03:00",
+        dropEnds: "2029-01-04T13:00:00+03:00",
+      },
+      20283: {
+        addEnds: "2029-06-19T13:00:00+03:00",
+        dropEnds: "2029-06-21T13:00:00+03:00",
+      },
+    },
     events: [
-      {
-        id: "psu-253-classes-resume-fitr",
-        title: "PSU Classes Resume after Eidul-Fitr",
-        date: "2025-04-06",
-        kind: "academic",
-      },
-      {
-        id: "psu-253-national-day",
-        title: "PSU Saudi National Day Holiday",
-        date: "2025-09-23",
-        kind: "academic",
-      },
       {
         id: "psu-253-classes-begin",
         title: "PSU Classes Begin - Summer 2026",
@@ -31,7 +61,7 @@
       {
         id: "psu-253-finals",
         title: "PSU Final Exams - Summer 2026",
-        date: "2026-07-30",
+        date: "2026-07-29",
         kind: "academic",
         endDate: "2026-08-03",
       },
@@ -211,6 +241,12 @@
         id: "psu-281-classes-begin",
         title: "PSU Classes Begin - First Semester 2028",
         date: "2028-08-20",
+        kind: "academic",
+      },
+      {
+        id: "psu-281-national-day",
+        title: "PSU Saudi National Day Holiday",
+        date: "2028-09-24",
         kind: "academic",
       },
       {

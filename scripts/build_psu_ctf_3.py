@@ -27,7 +27,7 @@ TITLE = "ACM/CyberTech CTF 3.0 // SHOUG.TECH"
 DESCRIPTION = (
     "ACM/CyberTech CTF 3.0 at Prince Sultan University — a three-hour capture-the-flag "
     "competition across cryptography, web, forensics and OSINT on 24 October 2026. I built "
-    "the official competition website and co-organize the event as ACM Vice President."
+    "the official competition website and co-organized the event as ACM Vice President."
 )
 
 ABOUT = {
@@ -680,7 +680,7 @@ __SUBNAV__
                         A three-hour capture-the-flag competition run jointly by the ACM Club and the CyberTech Club at
                         Prince Sultan University. Teams of two to three work four attack vectors &mdash; cryptography,
                         web, forensics and OSINT &mdash; and submit flags for points on a live scoreboard. I designed and
-                        built the official competition website, and I co-organize the event as ACM Vice President.
+                        built the official competition website, and I co-organized the event as ACM Vice President.
                     </p>
                     <div class="cmds">
                         <a class="cmd solid" href="https://acmchapter-psu.github.io/ACM-CTF-3.0./" target="_blank" rel="noopener">Visit the competition site</a>
@@ -714,7 +714,7 @@ __SUBNAV__
                     <ul class="ops">
                         <li><span><strong>I designed and built the official CTF 3.0 website</strong> at acmchapter-psu.github.io/ACM-CTF-3.0. &mdash; the mission brief, attack-vector pages, competition parameters, training schedule, rules, FAQ, team registry and results archive.</span></li>
                         <li><span><strong>I built the scoreboard and archive views</strong> that publish the previous edition's verified record: 11 teams, 852 submissions, 89 captures and the final standings, with rosters for the top three teams.</span></li>
-                        <li><span><strong>As Vice President of the ACM Club</strong>, I co-organize CTF 3.0 &mdash; leading event planning and coordination alongside the website work and supporting technical preparation.</span></li>
+                        <li><span><strong>As Vice President of the ACM Club</strong>, I co-organized CTF 3.0 &mdash; leading event planning and coordination alongside the website work and supporting technical preparation.</span></li>
                         <li><span>Challenge development, infrastructure and the participant workshop are led by the other organizers. My own workshop teaching for this series was the previous edition, <a href="/workshops/psu-ctf-2/">ACM/Cyber-Tech CTF 2.0</a>.</span></li>
                     </ul>
                     <div class="term" aria-hidden="true">

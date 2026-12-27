@@ -249,7 +249,7 @@
       );
     }
     var s = document.createElement("script");
-    s.src = "/javascripts/firebase-auth.js?v=66";
+    s.src = "/javascripts/firebase-auth.js?v=69";
     s.async = true;
     document.head.appendChild(s);
   }
@@ -391,4 +391,14 @@
     mo.observe(nav, { childList: true, subtree: true, characterData: true });
     if (actions) mo.observe(actions, { childList: true });
   }
+})();
+
+// Hover tips for newcomers. The live site also adds this script to every page
+// from functions/_middleware.js; it runs only once.
+(function () {
+  if (window.__shougTips) return;
+  var script = document.createElement("script");
+  script.src = "/javascripts/site-tips.js?v=1";
+  script.async = true;
+  document.head.appendChild(script);
 })();
