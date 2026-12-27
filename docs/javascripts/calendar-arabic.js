@@ -726,6 +726,7 @@
     New: "جديد",
     Shaky: "غير متقن",
     Solid: "متقن",
+    "Previously studied": "درسته سابقا",
     Readiness: "الجاهزية",
     Concept: "مفهوم",
     Formula: "معادلة",
@@ -1884,7 +1885,10 @@
     var nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
         var p = n.parentNode;
-        return p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)
+        // data-ar-keep: a topic's name, which stays as the slides write it.
+        return p &&
+          (/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) ||
+            p.closest("[data-ar-keep]"))
           ? NodeFilter.FILTER_REJECT
           : NodeFilter.FILTER_ACCEPT;
       },

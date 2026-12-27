@@ -3563,7 +3563,7 @@
           return (
             '<div class="sp-item l' +
             lv +
-            '"><div class="sp-item-text"><div class="sp-item-name">' +
+            '"><div class="sp-item-text"><div class="sp-item-name" data-ar-keep>' +
             esc(c.name) +
             "</div></div>" +
             levelButtons(c.id, lv, course) +
@@ -3709,7 +3709,7 @@
                   (i.slides === 1 ? "" : "s") +
                   (i.decks > 1 ? " · " + i.decks + " decks" : "") +
                   (i.practice ? " · " + i.practice + " practice" : "") +
-                  '</span></div><div class="sp-item-name">' +
+                  '</span></div><div class="sp-item-name" data-ar-keep>' +
                   esc(i.name) +
                   "</div>" +
                   (i.memorize
