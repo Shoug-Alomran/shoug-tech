@@ -175,6 +175,26 @@ service cloud.firestore {
       }
       match /pages/{pageId} { allow read, write: if owns(uid); }
     }
+    // A photo a student uploaded for their profile: a small JPEG. While public
+    // is false only its owner can read it. A public one follows the profile, so
+    // a private account's photo is for approved friends only.
+    match /profilePhotos/{uid} {
+      function profileOpenTo(uid) {
+        return get(/databases/$(database)/documents/users/$(uid)).data.get('privateAccount', false) != true
+          || exists(/databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid));
+      }
+      allow get: if owns(uid)
+        || (signedIn() && resource != null && resource.data.public == true && profileOpenTo(uid));
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasAll(['image', 'public', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['image', 'public', 'updatedAt'])
+        && request.resource.data.public is bool
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.image is string && request.resource.data.image.size() <= 80000
+        && request.resource.data.image.matches('data:image/jpeg;base64,/9j/[A-Za-z0-9+/=]+');
+      allow delete: if owns(uid);
+    }
+
     // Reply notifications. Anyone signed in can notify another student, but only
     // as themselves, with their own profile name and a link back into this site.
     // The recipient alone can read them, mark them read, or delete them.
@@ -742,7 +762,6 @@ service cloud.firestore {
     }
     function teachStaff(course) { return transferAdmin() || isInstructor(course); }
     function teachMember(course) { return teachStaff(course) || teachEnrolled(course); }
-    function shortText(v, max) { return v is string && v.size() <= max; }
     function nonEmpty(v, max) { return v is string && v.size() >= 1 && v.size() <= max; }
     function validCourseId(c) { return c is string && c.matches('[a-z0-9-]{2,40}'); }
 

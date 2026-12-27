@@ -1217,6 +1217,7 @@
     </script>
     <script src="/javascripts/mobile-navigation.js?v=63" defer></script>
     <script src="/javascripts/arabic-localization.js" defer></script>
+    <script src="/javascripts/profile-photos.js?v=1" defer></script>
     <button
       class="shoug-lang-btn"
       type="button"
@@ -1929,10 +1930,18 @@
           var c = /^#[0-9a-fA-F]{3,8}$/.test(profile.avatarColor)
             ? profile.avatarColor
             : "#b829ea";
+          // profile-photos.js puts an uploaded photo here. A comment doesn't say
+          // whether its author has one, so that is looked up.
+          var photo =
+            profile.uid && (profile.hasPhoto === true || "text" in profile)
+              ? ' data-photo-uid="' + escHtml(profile.uid) + '"'
+              : "";
           var url = avatarUrl(profile.avatarPreset);
           if (url) {
             return (
-              '<div class="u-avatar" style="width:' +
+              '<div class="u-avatar"' +
+              photo +
+              ' style="width:' +
               size +
               "px;height:" +
               size +
@@ -1947,7 +1956,9 @@
             profile.username ||
             "?")[0].toUpperCase();
           return (
-            '<div class="u-avatar" style="width:' +
+            '<div class="u-avatar"' +
+            photo +
+            ' style="width:' +
             size +
             "px;height:" +
             size +
@@ -2700,7 +2711,10 @@
               '" rows="2" maxlength="1000"></textarea>',
             '  <div class="comment-form-footer">',
             '    <span class="comment-hint">' +
-              avatar(currentProfile, 26) +
+              avatar(
+                Object.assign({}, currentProfile, { uid: currentUser.uid }),
+                26,
+              ) +
               "<span>" +
               L().postingAs(
                 "<strong>" +

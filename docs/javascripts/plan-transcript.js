@@ -194,9 +194,11 @@
     codes
       .filter((c) => !isSummer(c))
       .forEach((c) => {
+        // Until the major starts, any preparatory course makes it a
+        // preparatory semester: the PYP mixes in university courses (ARAB 101,
+        // ENG 101, PSY 101...), so prep courses can be half or fewer of a term.
         const inTerm = rows.filter((r) => r.term === c);
-        if (!majorStarted && inTerm.filter(prepRow).length * 2 > inTerm.length)
-          prepTerms.add(c);
+        if (!majorStarted && inTerm.some(prepRow)) prepTerms.add(c);
         else majorStarted = true;
       });
     const layout = layOutTerms(codes, (c) => prepTerms.has(c));
@@ -281,7 +283,7 @@
     // course needing it was passed, was waived by a placement test.
     const exams = {};
     Object.keys(map).forEach((code) => (exams[code] = !!examMap[code]));
-    for (let changed = true; changed;) {
+    for (let changed = true; changed; ) {
       changed = false;
       Object.keys(map).forEach((code) => {
         if (status[code] !== "completed" && !exams[code]) return;
@@ -310,16 +312,14 @@
     if (layout.regular.length) {
       const first = layout.regular[0];
       const startId = layout.at[first];
-      const start = BASE_TERMS.find((x) => x.id === startId);
       gradState.startTerm = startId;
       if (layout.hasPrep) delete gradState.pypPrevStartTerm;
       else gradState.pypPrevStartTerm = "prep1";
-      // The page reads odd rows as fall; only set a year it will read right.
-      if (
-        semesterTypeForOrder(start.order) ===
-        (first[2] === "1" ? "fall" : "spring")
-      )
-        gradState.startYear = year(first) + (first[2] === "2" ? 1 : 0);
+      // The real season of the first semester, even when it doesn't match
+      // its row (one prep semester, or a spring start). Spring is labelled by
+      // its Gregorian year: 20232 is Spring 2024.
+      gradState.startSemester = first[2] === "2" ? "spring" : "fall";
+      gradState.startYear = year(first) + (first[2] === "2" ? 1 : 0);
     }
 
     // Courses not taken: later than the transcript, after their prerequisites.
@@ -348,6 +348,9 @@
         assignments[code] = c.term;
         if (before.statusMap[code] === "completed")
           statusMap[code] = "completed";
+        // Placement-test courses (English, computer) never taken by someone
+        // already in the major were waived by the test.
+        else if (c.examEligible) exams[code] = true;
         else if (layout.hasPrep) unlisted.push(code);
       } else {
         assignments[code] = "pool";

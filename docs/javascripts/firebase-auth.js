@@ -320,13 +320,17 @@
   if (document.body) watchAvatarTheme();
   else document.addEventListener("DOMContentLoaded", watchAvatarTheme);
 
-  function avatarBlock(className, preset, color, initial) {
+  // photoUid: whose uploaded photo profile-photos.js should put here, if any.
+  function avatarBlock(className, preset, color, initial, photoUid) {
+    var photo = photoUid ? ' data-photo-uid="' + escHtml(photoUid) + '"' : "";
     var url = avatarUrl(preset);
     if (url)
       return (
         '<div class="' +
         className +
-        '" style="padding:0;background:#0d0720;border:1px solid ' +
+        '"' +
+        photo +
+        ' style="padding:0;background:#0d0720;border:1px solid ' +
         color +
         '55;"><img src="' +
         url +
@@ -335,7 +339,9 @@
     return (
       '<div class="' +
       className +
-      '" style="background:' +
+      '"' +
+      photo +
+      ' style="background:' +
       color +
       "1a;border:1px solid " +
       color +
@@ -377,8 +383,9 @@
       "html[dir='rtl'] .shoug-drop-link,body.shoug-arabic-mode .shoug-drop-link{text-align:right}",
       // One type style for the whole menu. The class pair also outranks the
       // site header's button rules, which otherwise restyle Sign Out.
-      ".shoug-user-dropdown :is(.shoug-notif-hdr,.shoug-notif-empty,.shoug-notif-text,.shoug-notif-text strong,.shoug-notif-preview,.shoug-notif-time,.shoug-drop-email,.shoug-drop-link){font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:800;line-height:1.4;letter-spacing:.06em;text-transform:none}",
+      ".shoug-user-dropdown :is(.shoug-notif-hdr,.shoug-notif-text,.shoug-notif-text strong,.shoug-notif-preview,.shoug-notif-time,.shoug-drop-email,.shoug-drop-link){font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:800;line-height:1.4;letter-spacing:.06em;text-transform:none}",
       ".shoug-user-dropdown .shoug-drop-link{padding:10px 14px}",
+      ".shoug-user-dropdown [hidden]{display:none!important}",
       ".shoug-user-dropdown .shoug-drop-me{padding:12px 14px;border-bottom:1px solid rgba(128,128,128,.28)}",
       ".shoug-user-dropdown .shoug-drop-me .shoug-drop-email{display:block;padding:3px 0 0;border:0;font-size:.62rem;font-weight:500;letter-spacing:0;color:#a7a2b3;text-align:inherit}",
       "html[dir='rtl'] .shoug-user-dropdown .shoug-drop-me .shoug-drop-email{text-align:right}",
@@ -413,7 +420,6 @@
       ".shoug-notif-text strong{color:#f8f7fb;font-family:'JetBrains Mono',monospace;font-size:.64rem;}",
       ".shoug-notif-preview{font-size:.6rem;color:#4a4258;font-family:'Inter',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}",
       ".shoug-notif-time{font-size:.52rem;color:#4a4258;font-family:'JetBrains Mono',monospace;letter-spacing:.04em;margin-top:1px;}",
-      ".shoug-notif-empty{padding:10px 14px;font-size:.6rem;color:#4a4258;font-family:'JetBrains Mono',monospace;letter-spacing:.04em;}",
       /* modal backdrop */
       "#shoug-auth-modal{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;opacity:0;transition:opacity 150ms}",
       "#shoug-auth-modal.open{opacity:1;display:flex}",
@@ -1332,13 +1338,11 @@
       clear.hidden = !docs || !docs.length;
       clear.textContent = curNavLang() === "ar" ? "مسح الكل" : "Clear all";
     }
+    // Nothing new: no section at all.
+    var section = document.getElementById("shoug-notif-section");
+    if (section) section.hidden = !docs || !docs.length;
     if (!docs || !docs.length) {
-      list.innerHTML =
-        '<div class="shoug-notif-empty">' +
-        (curNavLang() === "ar"
-          ? "لا توجد إشعارات جديدة"
-          : "No new notifications") +
-        "</div>";
+      list.innerHTML = "";
       return;
     }
     var removeLabel =
@@ -1917,6 +1921,41 @@
       dropdown.style.transform = "translateX(" + shift / pageZoom() + "px)";
   }
 
+  // Leaves out the menu links that this page's top bar already shows. Most
+  // pages have no student bar, and on phones part of it is scrolled out of
+  // sight, so this looks at what is really on screen.
+  function hideLinksInTopBar(btn) {
+    var shown = {};
+    function onScreen(node) {
+      var r = node.getBoundingClientRect();
+      // The bar scrolls sideways inside its parent when it doesn't fit.
+      var bar = node.closest(".sn").parentElement.getBoundingClientRect();
+      return (
+        r.width > 0 &&
+        r.left >= Math.max(0, bar.left) - 1 &&
+        r.right <= Math.min(window.innerWidth, bar.right) + 1
+      );
+    }
+    document.querySelectorAll(".sn a[href]").forEach(function (link) {
+      // A link in a closed group counts when the group's button is visible.
+      var group = link.closest(".sn-group");
+      if (onScreen(group ? group.querySelector(".sn-top") : link))
+        shown[link.pathname] = true;
+    });
+    var before = null;
+    btn.querySelectorAll(".shoug-user-dropdown > *").forEach(function (item) {
+      if (item.matches("a.shoug-drop-link:not(.shoug-drop-me)"))
+        item.hidden = !!shown[item.pathname];
+      // The group line would double the one already under the row above.
+      if (item.matches(".shoug-drop-group"))
+        item.style.borderTopWidth =
+          before && before.matches(".shoug-drop-me,.shoug-notif-section")
+            ? "0"
+            : "";
+      if (!item.hidden) before = item;
+    });
+  }
+
   function setHeaderButton(user) {
     var old = document.getElementById("shoug-fb-user");
     var actions = document.querySelector(".shoug-header-actions");
@@ -1957,10 +1996,10 @@
           '"><span data-menu-ar="ملفي الشخصي">My Profile</span><span class="shoug-drop-email" id="shoug-drop-email" dir="ltr">' +
           escHtml(user.email || "") +
           "</span></a>",
-        '  <div class="shoug-notif-section" id="shoug-notif-section">',
+        '  <div class="shoug-notif-section" id="shoug-notif-section" hidden>',
         '    <div class="shoug-notif-head"><div class="shoug-notif-hdr" data-menu-ar="الإشعارات">Notifications</div>',
         '    <button type="button" id="shoug-notif-clear" hidden></button></div>',
-        '    <div id="shoug-notif-list"><div class="shoug-notif-empty">No new notifications</div></div>',
+        '    <div id="shoug-notif-list"></div>',
         "  </div>",
         // One link per area. The other pages (Schedule Planner, Transcript,
         // Analytics, Friends) are tabs on these ones: see account-nav.js.
@@ -2007,10 +2046,12 @@
         if (!e.detail.open || !el.isConnected) return;
         keepUserDropdownInViewport(el);
         labelMenu();
+        hideLinksInTopBar(el);
         markNotifsSeen(user);
         renderNotifBadge(user);
       });
       window.addEventListener("resize", function () {
+        hideLinksInTopBar(el);
         keepUserDropdownInViewport(el);
       });
       el.querySelector("#shoug-signout").addEventListener(
@@ -2079,7 +2120,28 @@
               url +
               '" alt="">';
         })
-        .catch(function () {});
+        .catch(function () {})
+        // The student's own uploaded photo, which they see even while hidden.
+        .then(function () {
+          if (window.__shougPhotos) return showOwnPhoto();
+          loadScript("/javascripts/profile-photos.js?v=1", showOwnPhoto);
+        });
+      function showOwnPhoto() {
+        window.__shougPhotos
+          .own(user.uid)
+          .then(function (photo) {
+            var av = el.querySelector("#shoug-user-avatar");
+            if (!photo || !av) return;
+            var img = document.createElement("img");
+            img.id = "shoug-user-avatar";
+            img.className = "shoug-user-avatar-img";
+            img.alt = "";
+            img.src = photo.image;
+            img.setAttribute("data-clarity-mask", "true");
+            av.replaceWith(img);
+          })
+          .catch(function () {});
+      }
 
       return;
     }
@@ -2344,7 +2406,13 @@
       ? '<div class="scmt-form">' +
         '<span class="scmt-form-label">Leave a comment</span>' +
         '<div class="scmt-form-row">' +
-        avatarBlock("scmt-av", p.avatarPreset, c, init) +
+        avatarBlock(
+          "scmt-av",
+          p.avatarPreset,
+          c,
+          init,
+          p.hasPhoto === true && user.uid,
+        ) +
         '<textarea class="scmt-input" id="scmt-input" placeholder="Share your thoughts, ask a question, or help a classmate…" rows="3" maxlength="1000"></textarea>' +
         "</div>" +
         '<div class="scmt-form-foot">' +
@@ -2490,7 +2558,7 @@
         '" data-id="' +
         escHtml(cm.id) +
         '">' +
-        avatarBlock("scmt-av", cm.avatarPreset, cc, ci) +
+        avatarBlock("scmt-av", cm.avatarPreset, cc, ci, cm.uid) +
         '<div class="scmt-body">' +
         '<div class="scmt-meta">' +
         (isReply && cm.replyToUsername
@@ -3303,7 +3371,7 @@
           injectCommentSection(user);
           // Ask a friend, shared folders, "studying now" and the focus timer.
           if (!window.__shougFriendsWidget)
-            loadScript("/javascripts/friends-widget.js?v=2");
+            loadScript("/javascripts/friends-widget.js?v=3");
         }
         startExamReminder(user);
       }

@@ -9820,7 +9820,13 @@
         }
         function courseFinalWeight(course) {
           var w = Number((courseFinals[course] || {}).weight);
-          return isFinite(w) && w > 0 && w <= 100 ? w : 40;
+          if (isFinite(w) && w > 0 && w <= 100) return w;
+          // Not every syllabus gives its last exam 40% (PDS 002: 30%).
+          var base = (syllabusWeights && syllabusWeights[course]) || {},
+            last = (base.items || []).find(function (it) {
+              return it.key === "final";
+            });
+          return last ? last.weight : 40;
         }
         // .5 and above rounds up. Anything below stays exactly as it is:
         // rounding it is the instructor's call.
@@ -9994,6 +10000,11 @@
           })
           .then(function (j) {
             syllabusWeights = j || {};
+            var same = syllabusWeights._aliases || {};
+            Object.keys(same).forEach(function (code) {
+              if (!syllabusWeights[code])
+                syllabusWeights[code] = syllabusWeights[same[code]];
+            });
             renderGradebook();
           });
         function gradeCategory(title) {

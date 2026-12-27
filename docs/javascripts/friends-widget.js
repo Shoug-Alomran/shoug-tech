@@ -60,7 +60,9 @@
     var c = safeColor(p.avatarColor);
     var init = (p.displayName || p.username || "?").trim().charAt(0).toUpperCase();
     return (
-      '<span class="sfw-av" style="width:' + size + "px;height:" + size + "px;background:" +
+      '<span class="sfw-av"' +
+      (p.uid && p.hasPhoto === true ? ' data-photo-uid="' + esc(p.uid) + '"' : "") +
+      ' style="width:' + size + "px;height:" + size + "px;background:" +
       c + "22;border-color:" + c + "66;color:" + c + '">' + esc(init) + "</span>"
     );
   }
@@ -157,7 +159,7 @@
                 .get()
                 .then(
                   function (p) {
-                    return { uid: d.id, profile: (p.exists && p.data()) || {} };
+                    return { uid: d.id, profile: Object.assign({ uid: d.id }, p.exists && p.data()) };
                   },
                   function () {
                     return { uid: d.id, profile: {} };

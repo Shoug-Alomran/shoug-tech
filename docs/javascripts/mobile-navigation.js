@@ -249,7 +249,7 @@
       );
     }
     var s = document.createElement("script");
-    s.src = "/javascripts/firebase-auth.js?v=69";
+    s.src = "/javascripts/firebase-auth.js?v=70";
     s.async = true;
     document.head.appendChild(s);
   }

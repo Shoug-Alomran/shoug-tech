@@ -54,7 +54,17 @@ const catalog = {};
 for (const plan of fs.readdirSync(PLANS_DIR)) {
   const grid = path.join(PLANS_DIR, plan, "grid.html");
   if (!fs.existsSync(grid)) continue;
-  const courses = arrayLiteral(fs.readFileSync(grid, "utf8"), "COURSES");
+  let courses;
+  try {
+    courses = arrayLiteral(fs.readFileSync(grid, "utf8"), "COURSES");
+  } catch (err) {
+    // The law and architecture grids build their list in the browser from a
+    // shared data file. Leave them out rather than stop the whole build (the
+    // hourly timetable sync runs this too).
+    if (err.name !== "ReferenceError") throw err;
+    console.warn(`Skipped ${plan}: ${err.message}`);
+    continue;
+  }
   if (!courses) continue;
   for (const c of courses) {
     if (!c || !c.code) continue;

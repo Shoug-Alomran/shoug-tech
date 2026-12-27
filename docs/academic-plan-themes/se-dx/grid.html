@@ -2240,6 +2240,10 @@
           <select id="gradStartTerm"></select>
         </div>
         <div class="grad-field">
+          <label id="gradSeasonLabel" for="gradStartSemester"></label>
+          <select id="gradStartSemester"></select>
+        </div>
+        <div class="grad-field">
           <label id="gradYearLabel" for="gradStartYear"></label>
           <input
             id="gradStartYear"
@@ -2622,6 +2626,7 @@
           gradStatusBasis: (now, reached) =>
             `حسب التقويم هذا ${now}. ساعاتك المكتملة والحالية تصل إلى ${reached}.`,
           gradYearLabelText: "السنة (ميلادي)",
+          gradSeasonLabelText: "بدأ في",
           gradCalc: "احسب",
           gradExpectedLabel: "موعد التخرج المتوقع",
           gradExpectedDelayed: (n) =>
@@ -2645,6 +2650,13 @@
           gradBehindCourses: (n) => `متأخر بـ ${n} مقرر`,
           gradAheadHours: (n) => `متقدم بـ ${n} ساعة`,
           gradBehindHours: (n) => `متأخر بـ ${n} ساعة`,
+          gradMakeUpCourses: (n) => `${n} مقرر للتعويض (خطتك تغطيها)`,
+          gradMakeUpHours: (n) => `${n} ساعة للتعويض (خطتك تغطيها)`,
+          gradCatchUp: (n) =>
+            `أي أقل من الخطة القياسية بمقدار ${n} فصل، لكن فصول خطتك ما زالت تنتهي في موعدها، فأنت لست متأخرًا.`,
+          gradHeavyTerms: (list, max) =>
+            `التعويض يعتمد على فصل مزدحم: ${list}، وهذا أكثر من أي فصل في الخطة الرسمية (${max} ساعة). تأكد من الحد المسموح مع مرشدك.`,
+          gradTermHours: (term, h) => `${term} (${h} ساعة)`,
           gradRemainingLabel: "المتبقي للتخرج",
           gradRemainingValue: (hours, courses, total) =>
             `${hours} ساعة (${courses} مقرر) من أصل ${total} ساعة`,
@@ -3069,6 +3081,7 @@
           gradStatusBasis: (now, reached) =>
             `By the calendar this is your ${now}. Your completed and current hours reach your ${reached}.`,
           gradYearLabelText: "Year (Gregorian)",
+          gradSeasonLabelText: "That term was in",
           gradCalc: "Calculate",
           gradExpectedLabel: "Expected graduation",
           gradExpectedDelayed: (n) =>
@@ -3093,6 +3106,15 @@
             `Behind by ${n} course${n === 1 ? "" : "s"}`,
           gradAheadHours: (n) => `Ahead by ${n} hour${n === 1 ? "" : "s"}`,
           gradBehindHours: (n) => `Behind by ${n} hour${n === 1 ? "" : "s"}`,
+          gradMakeUpCourses: (n) =>
+            `${n} course${n === 1 ? "" : "s"} to make up (your plan covers it)`,
+          gradMakeUpHours: (n) =>
+            `${n} hour${n === 1 ? "" : "s"} to make up (your plan covers it)`,
+          gradCatchUp: (n) =>
+            `That is ${n} semester${n === 1 ? "" : "s"} behind the standard pace, but the semesters in your plan still finish on time, so you are not late.`,
+          gradHeavyTerms: (list, max) =>
+            `Catching up relies on a heavy semester: ${list}, more than any semester in the official plan (${max} hours). Check the limit with your advisor.`,
+          gradTermHours: (term, h) => `${term} (${h} hours)`,
           gradRemainingLabel: "Remaining to graduate",
           gradRemainingValue: (hours, courses, total) =>
             `${hours} hrs (${courses} course${courses === 1 ? "" : "s"}) of ${total} total`,
@@ -6439,6 +6461,16 @@
           s.gradTermLabelText;
         document.getElementById("gradYearLabel").textContent =
           s.gradYearLabelText;
+        document.getElementById("gradSeasonLabel").textContent =
+          s.gradSeasonLabelText;
+        const seasonSelect = document.getElementById("gradStartSemester");
+        const season = seasonSelect.value;
+        seasonSelect.innerHTML = "";
+        [
+          ["fall", s.gradFall],
+          ["spring", s.gradSpring],
+        ].forEach(([value, text]) => seasonSelect.add(new Option(text, value)));
+        seasonSelect.value = season || startSeason();
         document.getElementById("gradCalcBtn").textContent = s.gradCalc;
         document.getElementById("gradExpectedLabel").textContent =
           s.gradExpectedLabel;
@@ -7067,6 +7099,15 @@
         return order % 2 === 0 ? "spring" : "fall";
       }
 
+      // Whether the first term was a fall or a spring. Rows alternate fall/spring only for students who
+      // started on cycle; one prep semester, or a spring start, shifts it, so the student's answer (or the
+      // transcript's) wins over the row's position.
+      function startSeason(termId = gradState.startTerm) {
+        if (gradState.startSemester) return gradState.startSemester;
+        const term = BASE_TERMS.find((bt) => bt.id === termId);
+        return semesterTypeForOrder(term ? term.order : -1);
+      }
+
       // Keep the visible plan order and the calendar order identical. If a student selects Prep 1st, that means
       // they started in the preparatory year, so Prep 1st/Prep 2nd must not be collapsed onto 1st/2nd semester.
       function calendarOrder(order) {
@@ -7164,9 +7205,20 @@
         const isTouched = (code) =>
           isDone(code) || statusMap[code] === "current";
 
+        // Once major terms have courses taken or being taken, the prep year is behind you: a prep course
+        // left unmarked (say, one waived without the tick) doesn't put you back in the prep year.
+        const inMajor = terms.some(
+          (term) =>
+            !term.isPrep &&
+            term.order >= 1 &&
+            Object.keys(assignments).some(
+              (code) => assignments[code] === term.id && isTouched(code),
+            ),
+        );
         let lastFullyDoneOrder = null;
         for (const term of terms) {
           if (term.order < startOrder) continue;
+          if (inMajor && term.isPrep) continue;
           const termCourses = Object.keys(assignments).filter(
             (code) => assignments[code] === term.id && map[code],
           );
@@ -7283,7 +7335,8 @@
 
       // Where a student's hours put them, whichever semester each course was actually taken in. A swap
       // counts in full: this reads total hours against the official plan's running total, not the rows.
-      function paceOrder(hours) {
+      // Hours in each term of the official plan, with elective slots spread over the terms that hold them.
+      function officialLoad() {
         const load = {};
         COURSES.forEach((c) => {
           if (c.term) load[c.term] = (load[c.term] || 0) + (c.hours || 0);
@@ -7298,6 +7351,22 @@
               (load[slot.term] || 0) +
               (group.required * slot.count) / slotTotal;
         });
+        return load;
+      }
+
+      // The heaviest term in the official plan: more than this in one term is flagged.
+      function officialMaxLoad() {
+        const load = officialLoad();
+        return Math.round(
+          Math.max(
+            0,
+            ...BASE_TERMS.filter((b) => !b.isPrep).map((b) => load[b.id] || 0),
+          ),
+        );
+      }
+
+      function paceOrder(hours) {
+        const load = officialLoad();
         const terms = BASE_TERMS.filter((x) => !x.isPrep).sort(
           (a, b) => a.order - b.order,
         );
@@ -7378,7 +7447,13 @@
         }
 
         const yearChanged = Number(gradState.startYear) !== year;
-        gradState = { ...gradState, startTerm: termId, startYear: year };
+        const season = document.getElementById("gradStartSemester").value;
+        gradState = {
+          ...gradState,
+          startTerm: termId,
+          startYear: year,
+          startSemester: season === "spring" ? "spring" : "fall",
+        };
         saveState();
         // The start year decides whether coop is charged, and term costs show on the grid.
         if (yearChanged) render();
@@ -7387,7 +7462,7 @@
 
         const startTerm = BASE_TERMS.find((bt) => bt.id === termId);
         const t8 = BASE_TERMS.find((bt) => bt.id === "t8");
-        const startSemester = semesterTypeForOrder(startTerm.order);
+        const startSemester = gradState.startSemester;
 
         const now = currentAcademicSemester();
         const stepsElapsed = stepsBetween(
@@ -7435,6 +7510,32 @@
           (term) => term.isSummer,
         ).length;
         const totalsForPace = totalPlanRequirements(termId);
+        // Where the plan ends, in rows: now plus the terms still holding courses. With nothing left, the
+        // student finished in the last term they reached; going by "now" would call a graduate late.
+        const remainingSlots = regularRemaining + coopRemaining;
+        const projectedOrder = remainingSlots
+          ? expectedOrder + remainingSlots
+          : Math.min(expectedOrder, Math.ceil(currentPositionOrder));
+
+        // Late or not is decided by the whole plan, not by hours so far: a student behind the standard
+        // pace who planned heavier terms later (or a summer) still graduates on time. planDelta is how
+        // many semesters the plan's last term lands after the standard plan's (negative: earlier).
+        const planDelta =
+          actualPosition === null
+            ? 0
+            : Math.round(projectedOrder - t8.order);
+        const planOnTime = actualPosition !== null && planDelta <= 0;
+        // Terms ahead that carry more than any term in the official plan: catching up may lean on them.
+        const maxLoad = officialMaxLoad();
+        const heavyTerms = remainingTermsList
+          .filter((term) => !term.isPrep)
+          .map((term) => ({
+            term,
+            hours: Object.values(map)
+              .filter((c) => assignments[c.code] === term.id && !isCourseDone(c))
+              .reduce((sum, c) => sum + (c.hours || 0), 0),
+          }))
+          .filter((x) => maxLoad && x.hours > maxLoad);
 
         // Expected graduation is anchored at "now" (expectedOrder) and walked forward by however many regular/
         // co-op term-slots your current layout still has pending (summers don't count — they're squeezed into
@@ -7447,8 +7548,6 @@
           for (let i = 0; i < stepsNatural; i++)
             grad = advanceSemester(grad.year, grad.semester);
         } else {
-          const remainingCount = regularRemaining + coopRemaining;
-          const projectedOrder = expectedOrder + remainingCount;
           const orderSteps = Math.max(0, projectedOrder - startTerm.order);
           for (let i = 0; i < orderSteps; i++)
             grad = advanceSemester(grad.year, grad.semester);
@@ -7460,9 +7559,7 @@
         if (actualPosition === null) {
           document.getElementById("gradExpectedNote").textContent = "";
         } else {
-          const projectedOrder =
-            expectedOrder + regularRemaining + coopRemaining;
-          const deltaFromStandard = Math.round(projectedOrder - t8.order);
+          const deltaFromStandard = planDelta;
           document.getElementById("gradExpectedNote").textContent =
             deltaFromStandard > 0
               ? s.gradExpectedDelayed(deltaFromStandard)
@@ -7496,6 +7593,9 @@
         } else if (courseDiff > 0) {
           coursesCard.classList.add("grad-status-ahead");
           coursesValue.textContent = s.gradAheadCourses(courseDiff);
+        } else if (planOnTime) {
+          coursesCard.classList.add("grad-status-ontrack");
+          coursesValue.textContent = s.gradMakeUpCourses(Math.abs(courseDiff));
         } else {
           coursesCard.classList.add("grad-status-behind");
           coursesValue.textContent = s.gradBehindCourses(Math.abs(courseDiff));
@@ -7514,6 +7614,9 @@
         } else if (hourDiff > 0) {
           hoursCard.classList.add("grad-status-ahead");
           hoursValue.textContent = s.gradAheadHours(hourDiff);
+        } else if (planOnTime) {
+          hoursCard.classList.add("grad-status-ontrack");
+          hoursValue.textContent = s.gradMakeUpHours(Math.abs(hourDiff));
         } else {
           hoursCard.classList.add("grad-status-behind");
           hoursValue.textContent = s.gradBehindHours(Math.abs(hourDiff));
@@ -7565,7 +7668,26 @@
               document.getElementById("gradStatusNote").textContent =
                 s.gradStatusBasis(nameOfTerm(nowTerm), nameOfTerm(reachedTerm));
           }
-          const diff = reachedOrder - expectedOrder;
+          // The pace above only explains; the verdict is the whole plan's (planDelta).
+          const paceDiff = reachedOrder - expectedOrder;
+          const diff = -planDelta;
+          const statusNote = document.getElementById("gradStatusNote");
+          const extra = [];
+          if (paceDiff < 0 && planOnTime)
+            extra.push(s.gradCatchUp(Math.abs(paceDiff)));
+          if (heavyTerms.length)
+            extra.push(
+              s.gradHeavyTerms(
+                heavyTerms
+                  .map((x) => s.gradTermHours(nameOfTerm(x.term), x.hours))
+                  .join(lang === "ar" ? "، " : ", "),
+                maxLoad,
+              ),
+            );
+          if (extra.length)
+            statusNote.textContent = [statusNote.textContent, ...extra]
+              .filter(Boolean)
+              .join(" ");
           if (diff === 0) {
             statusCard.classList.add("grad-status-ontrack");
             statusValue.textContent = s.gradOnTrack;
@@ -7638,6 +7760,7 @@
         document.getElementById("gradStartTerm").value =
           gradState.startTerm || "prep1";
         document.getElementById("gradStartYear").value = gradState.startYear;
+        document.getElementById("gradStartSemester").value = startSeason();
         calculateGraduation();
         const s = t();
         const v = (id) => document.getElementById(id).textContent.trim();
@@ -7757,30 +7880,7 @@
               r.term.isGap,
           );
 
-        // Heaviest term in the official plan, with elective slots spread over the terms that hold them.
-        const officialLoad = {};
-        COURSES.forEach((c) => {
-          if (c.term)
-            officialLoad[c.term] = (officialLoad[c.term] || 0) + (c.hours || 0);
-        });
-        ELECTIVE_SLOTS.forEach((slot) => {
-          const group = groupOf(slot.group);
-          const slotTotal = ELECTIVE_SLOTS.filter(
-            (x) => x.group === slot.group,
-          ).reduce((sum, x) => sum + x.count, 0);
-          if (group && slotTotal)
-            officialLoad[slot.term] =
-              (officialLoad[slot.term] || 0) +
-              (group.required * slot.count) / slotTotal;
-        });
-        const maxLoad = Math.round(
-          Math.max(
-            0,
-            ...BASE_TERMS.filter((b) => !b.isPrep).map(
-              (b) => officialLoad[b.id] || 0,
-            ),
-          ),
-        );
+        const maxLoad = officialMaxLoad();
 
         const electives = ELECTIVE_GROUPS.map((g) => {
           const chosen = courses
@@ -7845,7 +7945,7 @@
           ),
           startTerm:
             gradState.startYear && startTerm
-              ? `${termName(startTerm)} · ${gradState.startYear}`
+              ? `${termName(startTerm)} · ${startSeason() === "spring" ? t().gradSpring : t().gradFall} ${gradState.startYear}`
               : R.notSet,
           dropPrep,
           totals,
@@ -8373,6 +8473,7 @@ ${fonts}
             gradState.startTerm || "prep1";
           document.getElementById("gradStartYear").value =
             gradState.startYear || "";
+          document.getElementById("gradStartSemester").value = startSeason();
           if (gradState.startYear) calculateGraduation();
         }
       }
@@ -8533,6 +8634,13 @@ ${fonts}
       document
         .getElementById("gradOverlay")
         .addEventListener("click", () => toggleGrad(false));
+      // A new starting row brings its usual season (Prep 2nd: spring); the student can still change it.
+      document.getElementById("gradStartTerm").addEventListener("change", (e) => {
+        const term = BASE_TERMS.find((bt) => bt.id === e.target.value);
+        if (term)
+          document.getElementById("gradStartSemester").value =
+            semesterTypeForOrder(term.order);
+      });
       document
         .getElementById("gradCalcBtn")
         .addEventListener("click", calculateGraduation);
@@ -8558,7 +8666,7 @@ ${fonts}
     <script src="/javascripts/academic-record.js?v=9" defer></script>
     <script src="/javascripts/pdf-reader.js?v=1" defer></script>
     <script src="/javascripts/transcript-reader.js?v=2" defer></script>
-    <script src="/javascripts/plan-transcript.js?v=4" defer></script>
+    <script src="/javascripts/plan-transcript.js?v=5" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>
     <script src="/javascripts/account-nav.js?v=4" defer></script>
   </body>

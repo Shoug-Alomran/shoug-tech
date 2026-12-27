@@ -463,6 +463,84 @@
         color: #b829ea;
       }
 
+      /* ── Uploaded photo ── */
+      .photo-field {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .photo-preview {
+        width: 72px;
+        height: 72px;
+        flex: none;
+        overflow: hidden;
+        border: 1px solid var(--pem-line);
+        background: var(--pem-field);
+      }
+
+      .photo-preview img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+      }
+
+      #profile-edit-modal .photo-btn {
+        min-height: 40px;
+        padding: 0 14px;
+        border: 1px solid var(--pem-line);
+        background: var(--pem-field);
+        color: var(--pem-text);
+        font:
+          700 0.68rem/1.2 "JetBrains Mono",
+          monospace;
+        cursor: pointer;
+      }
+
+      #profile-edit-modal .photo-btn:hover {
+        border-color: var(--pem-accent);
+      }
+
+      #profile-edit-modal :is(.photo-btn, #photo-show-pill):focus-visible {
+        outline: 2px solid var(--pem-accent);
+        outline-offset: 2px;
+      }
+
+      #profile-edit-modal .photo-field [hidden],
+      #photo-show-row[hidden] {
+        display: none;
+      }
+
+      #photo-show-row {
+        gap: 12px;
+      }
+
+      #photo-show-row .privacy-toggle-label,
+      #photo-show-row .privacy-toggle-label span {
+        color: var(--pem-text);
+        font-size: 0.68rem;
+        letter-spacing: 0;
+      }
+
+      #photo-show-row .privacy-toggle-label span {
+        margin-top: 4px;
+        color: var(--pem-muted);
+        font-size: 0.64rem;
+        line-height: 1.5;
+      }
+
+      .photo-msg {
+        margin: 6px 0;
+        color: var(--pem-error);
+        font-size: 0.66rem;
+      }
+
+      .photo-msg:empty {
+        margin: 5px 0;
+      }
+
       /* ── Privacy toggle ── */
       .privacy-toggle-row {
         display: flex;
@@ -1596,6 +1674,7 @@
     <script src="/javascripts/url-moves.js"></script>
     <script src="/javascripts/mobile-navigation.js?v=63" defer></script>
     <script src="/javascripts/arabic-localization.js" defer></script>
+    <script src="/javascripts/profile-photos.js?v=1" defer></script>
     <script src="/javascripts/password-toggle.js?v=2" defer></script>
     <button
       class="shoug-lang-btn"
@@ -1821,6 +1900,23 @@
             privacyNotice: "This student keeps their progress private.",
 
             editProfileHeader: "// Edit Profile",
+            photoLabel: "Profile photo",
+            photoUpload: "Upload a photo",
+            photoChange: "Change photo",
+            photoRemove: "Remove",
+            photoLoading: "Loading…",
+            photoShowLabel: "Show my photo to other students",
+            photoShowOn:
+              "On: students can see it on your profile, comments and lists",
+            photoShowOff:
+              "Off: only you see it. Others see the avatar you choose below",
+            photoBadType:
+              "That file couldn't be opened. Try a JPG or PNG picture.",
+            photoTooBig: "That picture is too large. Try one under 20 MB.",
+            photoLoadFailed:
+              "Your photo couldn't be loaded. Close this and try again.",
+            photoSaveFailed:
+              "Your photo couldn't be saved, so nothing was changed. Try again later.",
             avatarLabel: "Avatar",
             womenLabel: "Women",
             menLabel: "Men",
@@ -1952,6 +2048,19 @@
             privacyNotice: "هذا الطالب يحتفظ بتقدمه كخاص.",
 
             editProfileHeader: "// تعديل الملف الشخصي",
+            photoLabel: "الصورة الشخصية",
+            photoUpload: "رفع صورة",
+            photoChange: "تغيير الصورة",
+            photoRemove: "إزالة",
+            photoLoading: "جارٍ التحميل…",
+            photoShowLabel: "إظهار صورتي للطلاب الآخرين",
+            photoShowOn: "مفعّل: يراها الطلاب في ملفك وتعليقاتك والقوائم",
+            photoShowOff:
+              "متوقف: لا يراها غيرك، ويرى الآخرون الصورة الرمزية التي تختارها أدناه",
+            photoBadType: "تعذّر فتح الملف. جرّب صورة بصيغة JPG أو PNG.",
+            photoTooBig: "الصورة كبيرة جدًا. جرّب صورة أقل من 20 ميجابايت.",
+            photoLoadFailed: "تعذّر تحميل صورتك. أغلق النافذة وحاول مرة أخرى.",
+            photoSaveFailed: "تعذّر حفظ الصورة، ولم يتغيّر شيء. حاول لاحقًا.",
             avatarLabel: "الصورة الرمزية",
             womenLabel: "نساء",
             menLabel: "رجال",
@@ -2739,13 +2848,23 @@
           }
 
           var avatarUrl = getAvatarUrl(profile.avatarPreset);
+          // profile-photos.js puts an uploaded photo here.
+          var photoAttr = isSelf
+            ? " data-photo-own"
+            : profile.hasPhoto === true
+              ? ' data-photo-uid="' + escHtml(targetUid) + '"'
+              : "";
           var avatarHtml = avatarUrl
-            ? '<div class="profile-avatar" style="padding:0;overflow:hidden;border:1px solid ' +
+            ? '<div class="profile-avatar"' +
+              photoAttr +
+              ' style="padding:0;overflow:hidden;border:1px solid ' +
               c +
               '55;background:#0d0720;"><img src="' +
               avatarUrl +
               '" style="width:80px;height:80px;display:block;object-fit:cover;" loading="lazy" alt="avatar" decoding="async"></div>'
-            : '<div class="profile-avatar" style="background:' +
+            : '<div class="profile-avatar"' +
+              photoAttr +
+              ' style="background:' +
               c +
               "1a;border:1px solid " +
               c +
@@ -3151,6 +3270,34 @@
             "  </div>",
             '  <div style="display:flex;flex-direction:column;gap:20px;">',
 
+            // Uploaded photo (wired up in setUpPhotoField)
+            '    <div style="' + sectionStyle + '">',
+            '      <span style="' +
+              labelStyle +
+              '">' +
+              L().photoLabel +
+              "</span>",
+            '      <div class="photo-field">',
+            '        <span class="photo-preview" id="photo-preview"></span>',
+            '        <button type="button" class="photo-btn" id="photo-pick" disabled>' +
+              L().photoLoading +
+              "</button>",
+            '        <button type="button" class="photo-btn" id="photo-remove" hidden>' +
+              L().photoRemove +
+              "</button>",
+            '        <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" hidden>',
+            "      </div>",
+            '      <p class="photo-msg" id="photo-msg" role="alert"></p>',
+            '      <div class="privacy-toggle-row" id="photo-show-row" hidden>',
+            '        <div class="privacy-toggle-label">' + L().photoShowLabel,
+            '          <span id="photo-show-hint"></span>',
+            "        </div>",
+            '        <div class="toggle-pill" id="photo-show-pill" role="switch" tabindex="0" aria-checked="false" aria-describedby="photo-show-hint" aria-label="' +
+              escHtml(L().photoShowLabel) +
+              '"></div>',
+            "      </div>",
+            "    </div>",
+
             // Avatar picker
             '    <div style="' + sectionStyle + '">',
             '      <label style="' +
@@ -3407,6 +3554,8 @@
             if (e.target === modal) modal.remove();
           });
 
+          var photoField = setUpPhotoField();
+
           // Avatar item clicks
           modal
             .querySelectorAll(".av-item[data-avid]")
@@ -3637,21 +3786,133 @@
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
               };
               if (avatarPreset !== null) updateData.avatarPreset = avatarPreset;
-              firebase
-                .firestore()
-                .collection("users")
-                .doc(currentUser.uid)
-                .update(updateData)
+              // The photo and the profile's note that it's public go together.
+              var db = firebase.firestore();
+              var batch = db.batch();
+              if (photoField.changed) {
+                updateData.hasPhoto = !!(
+                  photoField.photo && photoField.photo.public
+                );
+                window.__shougPhotos.addToBatch(
+                  batch,
+                  currentUser.uid,
+                  photoField.photo,
+                );
+              }
+              batch.update(
+                db.collection("users").doc(currentUser.uid),
+                updateData,
+              );
+              batch
+                .commit()
                 .then(function () {
+                  if (photoField.changed)
+                    window.__shougPhotos.remember(
+                      currentUser.uid,
+                      photoField.photo,
+                    );
                   modal.remove();
                   window.location.reload();
                 })
                 .catch(function (err) {
-                  errEl.textContent = err.message;
+                  errEl.textContent = photoField.changed
+                    ? L().photoSaveFailed
+                    : err.message;
                   btn.disabled = false;
                   btn.textContent = L().saveChangesBtn;
                 });
             });
+        }
+
+        // The photo part of the edit form. Nothing is uploaded until Save; a new
+        // photo starts hidden, so showing it is always the student's choice.
+        function setUpPhotoField() {
+          var field = { photo: null, changed: false };
+          var preview = document.getElementById("photo-preview");
+          var pick = document.getElementById("photo-pick");
+          var remove = document.getElementById("photo-remove");
+          var input = document.getElementById("photo-file");
+          var msg = document.getElementById("photo-msg");
+          var row = document.getElementById("photo-show-row");
+          var pill = document.getElementById("photo-show-pill");
+          var hint = document.getElementById("photo-show-hint");
+
+          function draw() {
+            var photo = field.photo;
+            preview.replaceChildren();
+            if (photo) {
+              var img = document.createElement("img");
+              img.alt = "";
+              img.src = photo.image;
+              img.setAttribute("data-clarity-mask", "true");
+              preview.appendChild(img);
+            }
+            pick.disabled = false;
+            pick.textContent = photo ? L().photoChange : L().photoUpload;
+            remove.hidden = row.hidden = !photo;
+            var shown = !!(photo && photo.public);
+            pill.classList.toggle("on", shown);
+            pill.setAttribute("aria-checked", String(shown));
+            hint.textContent = shown ? L().photoShowOn : L().photoShowOff;
+          }
+
+          function setPhoto(photo) {
+            field.photo = photo;
+            field.changed = true;
+            msg.textContent = "";
+            draw();
+          }
+
+          function toggleShown() {
+            setPhoto({
+              image: field.photo.image,
+              public: !field.photo.public,
+            });
+          }
+
+          pick.addEventListener("click", function () {
+            input.click();
+          });
+          remove.addEventListener("click", function () {
+            setPhoto(null);
+            pick.focus();
+          });
+          pill.addEventListener("click", toggleShown);
+          pill.addEventListener("keydown", function (e) {
+            if (e.key === " " || e.key === "Enter") {
+              e.preventDefault();
+              toggleShown();
+            }
+          });
+          input.addEventListener("change", function () {
+            var file = input.files[0];
+            input.value = ""; // so the same file can be chosen again
+            if (!file) return;
+            window.__shougPhotos
+              .prepare(file)
+              .then(function (image) {
+                setPhoto({
+                  image: image,
+                  public: !!(field.photo && field.photo.public),
+                });
+              })
+              .catch(function (err) {
+                msg.textContent =
+                  err.message === "size" ? L().photoTooBig : L().photoBadType;
+              });
+          });
+
+          window.__shougPhotos
+            .own(currentUser.uid, true)
+            .then(function (photo) {
+              field.photo = photo;
+              draw();
+            })
+            .catch(function () {
+              pick.hidden = true;
+              msg.textContent = L().photoLoadFailed;
+            });
+          return field;
         }
 
         // ── Follow / Unfollow ───────────────────────────────────────────────────────

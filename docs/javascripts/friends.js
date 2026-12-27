@@ -143,7 +143,12 @@
       .charAt(0)
       .toUpperCase();
     return (
-      '<span class="fr-av" style="width:' +
+      '<span class="fr-av"' +
+      // profile-photos.js puts an uploaded photo here.
+      (p.uid && p.hasPhoto === true
+        ? ' data-photo-uid="' + esc(p.uid) + '"'
+        : "") +
+      ' style="width:' +
       size +
       "px;height:" +
       size +
@@ -225,7 +230,7 @@
       .doc(uid)
       .get()
       .then(function (s) {
-        return s.exists ? s.data() : {};
+        return s.exists ? Object.assign({ uid: uid }, s.data()) : {};
       })
       .catch(function () {
         return {};
@@ -583,7 +588,10 @@
         })
         .slice(0, 8)
         .map(function (d) {
-          return { uid: d.id, profile: d.data() };
+          return {
+            uid: d.id,
+            profile: Object.assign({ uid: d.id }, d.data()),
+          };
         });
       renderSearch();
     });
@@ -1345,6 +1353,8 @@
       ? state.incoming
           .map(function (r) {
             var p = {
+              uid: r.fromUid,
+              hasPhoto: true, // a request doesn't say, so look it up
               username: r.fromUsername,
               displayName: r.fromDisplayName,
               avatarColor: r.fromAvatarColor,
