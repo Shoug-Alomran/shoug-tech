@@ -141,6 +141,22 @@ service cloud.firestore {
         && d.receipt.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
     }
 
+    function smallJpeg(image, maxSize) {
+      return image is string && image.size() <= maxSize
+        && image.matches('data:image/jpeg;base64,/9j/[A-Za-z0-9+/=]+');
+    }
+    // The uncropped picture behind a profile photo, and the crop chosen from it.
+    function validPhotoOriginal() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['image', 'x', 'y', 'zoom', 'updatedAt'])
+        && d.keys().hasOnly(['image', 'x', 'y', 'zoom', 'updatedAt'])
+        && d.x is number && d.x >= 0 && d.x <= 1
+        && d.y is number && d.y >= 0 && d.y <= 1
+        && d.zoom is number && d.zoom >= 1 && d.zoom <= 4
+        && d.updatedAt == request.time
+        && smallJpeg(d.image, 500000);
+    }
+
     // A private account (privateAccount == true) can be opened only by its
     // owner and by friends they have already approved, so the Friends page can
     // still show their name. Listing queries (Browse, Leaderboard, search) can't
@@ -156,10 +172,12 @@ service cloud.firestore {
       // data: the academic record. mock and mistakes: Mock exam results and
       // Review mistakes, synced from this browser's copy (study-sync.js), each
       // in its own document so they can't crowd the record's 1 MB limit.
+      // photo: the uncropped profile photo.
       match /private/{docId} {
         allow read, delete: if owns(uid);
         allow create, update: if owns(uid) && (
           (docId == 'data' && validAcademicRecordUpdate())
+          || (docId == 'photo' && validPhotoOriginal())
           || (docId == 'mock'
             && request.resource.data.keys().hasOnly(['history', 'ready', 'seen', 'cleared', 'updatedAt']))
           || (docId == 'mistakes'
@@ -175,23 +193,34 @@ service cloud.firestore {
       }
       match /pages/{pageId} { allow read, write: if owns(uid); }
     }
-    // A photo a student uploaded for their profile: a small JPEG. While public
-    // is false only its owner can read it. A public one follows the profile, so
-    // a private account's photo is for approved friends only.
+    // A photo a student uploaded for their profile: a small JPEG. Its owner
+    // picks who can see it: everyone (public), the people they follow, their
+    // approved friends, or, with neither public nor an audience, only them. It
+    // also follows the profile, so a private account's photo never goes past
+    // approved friends. The uncropped picture is users/{uid}/private/photo.
     match /profilePhotos/{uid} {
       function profileOpenTo(uid) {
         return get(/databases/$(database)/documents/users/$(uid)).data.get('privateAccount', false) != true
-          || exists(/databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid));
+          || friendOf(uid);
+      }
+      function inAudience(uid) {
+        let audience = resource.data.get('audience', '');
+        return resource.data.public == true
+          || (audience == 'friends' && friendOf(uid))
+          || (audience == 'following'
+            && exists(/databases/$(database)/documents/users/$(uid)/following/$(request.auth.uid)));
       }
       allow get: if owns(uid)
-        || (signedIn() && resource != null && resource.data.public == true && profileOpenTo(uid));
+        || (signedIn() && resource != null && inAudience(uid) && profileOpenTo(uid));
       allow create, update: if owns(uid)
         && request.resource.data.keys().hasAll(['image', 'public', 'updatedAt'])
-        && request.resource.data.keys().hasOnly(['image', 'public', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['image', 'public', 'audience', 'updatedAt'])
         && request.resource.data.public is bool
+        && (!('audience' in request.resource.data)
+          || (request.resource.data.public == false
+            && request.resource.data.audience in ['following', 'friends']))
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.image is string && request.resource.data.image.size() <= 80000
-        && request.resource.data.image.matches('data:image/jpeg;base64,/9j/[A-Za-z0-9+/=]+');
+        && smallJpeg(request.resource.data.image, 80000);
       allow delete: if owns(uid);
     }
 

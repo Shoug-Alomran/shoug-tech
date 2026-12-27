@@ -46,14 +46,60 @@
     return Object.keys(seen).sort().reverse();
   }
 
-  /** The semester to share: the one chosen on the Friends page, else newest. */
+  /** PSU term dates from psu-academic-calendar.js: { "262": { start, end } }. */
+  function termDates() {
+    var cal = window.SHOUG_PSU_ACADEMIC_CALENDAR;
+    var out = {};
+    ((cal && cal.events) || []).forEach(function (e) {
+      var m = /^psu-(\d+)-(classes-begin|classes-end|finals)$/.exec(e.id || "");
+      if (!m) return;
+      var t = (out[m[1]] = out[m[1]] || {});
+      if (m[2] === "classes-begin") t.start = e.date;
+      else {
+        var end = e.endDate || e.date;
+        if (!t.end || end > t.end) t.end = end;
+      }
+    });
+    return out;
+  }
+
+  /** Of the semesters that have classes: the one running today, else the next
+   *  one to start, else the newest. Planning a future semester (or adding one
+   *  by mistake) doesn't replace what friends see of the current one. */
+  function defaultTerm(list) {
+    var dates = termDates();
+    var d = new Date();
+    var today =
+      d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    var known = list.filter(function (t) {
+      return dates[t] && dates[t].start && dates[t].end;
+    });
+    var now = known.filter(function (t) {
+      return dates[t].start <= today && today <= dates[t].end;
+    })[0];
+    if (now) return now;
+    var next = known
+      .filter(function (t) {
+        return dates[t].start > today;
+      })
+      .sort(function (a, b) {
+        return dates[a].start < dates[b].start ? -1 : 1;
+      })[0];
+    return next || list[0] || "";
+  }
+
+  /** The semester to share: the one chosen on the Friends page, else the
+   *  current one (see defaultTerm). */
   function pickTerm(classes) {
     var list = terms(classes);
     var saved = "";
     try {
       saved = localStorage.getItem(TERM_KEY) || "";
     } catch (e) {}
-    return list.indexOf(saved) > -1 ? saved : list[0] || "";
+    // A choice for a semester that has since ended no longer applies.
+    var dates = termDates()[saved];
+    if (dates && dates.end && dates.end < new Date().toISOString().slice(0, 10)) saved = "";
+    return list.indexOf(saved) > -1 ? saved : defaultTerm(list);
   }
 
   function classesFor(classes, termId, withRooms) {
@@ -131,6 +177,7 @@
     sync: sync,
     terms: terms,
     pickTerm: pickTerm,
+    defaultTerm: defaultTerm,
     classesFor: classesFor,
     termLabel: termLabel,
   };

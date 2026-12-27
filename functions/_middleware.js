@@ -49,6 +49,10 @@ const ADMIN_NAV_TAG =
 // Hover tips for newcomers (docs/javascripts/site-tips.js). Added here because
 // the course-access Worker serves its own copy of mobile-navigation.js.
 const TIPS_TAG = '<script defer src="/javascripts/site-tips.js?v=1"></script>';
+// × and "Clear all" on the avatar menu's notifications (docs/javascripts/
+// notifications.js): the Worker's copy of firebase-auth.js lacks them.
+const NOTIFICATIONS_TAG =
+  '<script defer src="/javascripts/notifications.js?v=1"></script>';
 
 // Microsoft Clarity (heatmaps and session replay). About 2,900 pages carry the
 // snippet in their own <head>; the generated study pages (annotated slides,
@@ -64,6 +68,7 @@ function withSiteScripts(response, path) {
   if (!response.ok || !type.includes("text/html")) return response;
   const tags =
     THEME_TAG +
+    NOTIFICATIONS_TAG +
     (path.startsWith("/academics/") ? STANDALONE_PROGRESS_TAG : "") +
     (path.startsWith("/admin")
       ? ADMIN_NAV_TAG

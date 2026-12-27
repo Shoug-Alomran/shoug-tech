@@ -2,22 +2,25 @@
  * Profile photos students upload themselves.
  *
  * Each one is a small JPEG in Firestore, profilePhotos/{uid}:
- *   { image: "data:image/jpeg;base64,...", public: bool, updatedAt }
- * A hidden photo (public: false) can be read only by its owner; the rules in
- * firebase/firestore.rules enforce that, not this script. The profile's
- * `hasPhoto` says a public one exists, so pages don't look for the rest.
+ *   { image: "data:image/jpeg;base64,...", public: bool, audience?, updatedAt }
+ * Who can read it: any student while `public` is true; otherwise the people its
+ * owner follows ("following") or their approved friends ("friends"); without
+ * an audience, only the owner. The rules in firebase/firestore.rules enforce
+ * that, not this script. The profile's `hasPhoto` says somebody else may see
+ * one, so pages don't look for the rest.
+ *
+ * The uncropped picture is kept in users/{uid}/private/photo, which only its
+ * owner can ever read, so the crop can be adjusted later.
  *
  * Pages keep drawing the usual avatar and add an attribute, and the photo is
  * put over it when the avatar scrolls into view:
  *   data-photo-uid="UID"  the photo other students see
- *   data-photo-own        the signed-in student's own photo, hidden or not
+ *   data-photo-own        the signed-in student's own photo, whoever can see it
  */
 (function () {
   "use strict";
   if (window.__shougPhotos) return;
 
-  var SIZE = 256;
-  var MAX_CHARS = 60000; // the rules allow 80,000
   var OWN_KEY = "shoug-own-photo-";
   var OWN_TTL_MS = 10 * 60 * 1000;
   var IMAGE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -46,28 +49,46 @@
     return window.firebase.firestore().collection("profilePhotos").doc(uid);
   }
 
-  function valid(data) {
-    return data && typeof data.image === "string" && IMAGE.test(data.image)
-      ? { image: data.image, public: data.public === true }
-      : null;
+  function isImage(value) {
+    return typeof value === "string" && IMAGE.test(value);
   }
 
-  function publicPhoto(uid) {
+  function originalRef(uid) {
+    return window.firebase
+      .firestore()
+      .collection("users")
+      .doc(uid)
+      .collection("private")
+      .doc("photo");
+  }
+
+  /** {image, audience}; audience: everyone, following, friends or me. */
+  function valid(data) {
+    if (!data || !isImage(data.image)) return null;
+    var limited = data.audience === "following" || data.audience === "friends";
+    return {
+      image: data.image,
+      audience:
+        data.public === true ? "everyone" : limited ? data.audience : "me",
+    };
+  }
+
+  function photoOf(uid) {
     if (!seen[uid])
       seen[uid] = ref(uid)
         .get()
         .then(function (doc) {
           var photo = valid(doc.exists && doc.data());
-          return photo && photo.public ? photo.image : null;
+          return photo && photo.audience !== "me" ? photo.image : null;
         })
-        // No photo, or a hidden one: the rules refuse both the same way.
+        // No photo, or not for this student: the rules refuse both the same way.
         .catch(function () {
           return null;
         });
     return seen[uid];
   }
 
-  /** The student's own photo, {image, public} or null. */
+  /** The student's own photo, {image, audience} or null. */
   function own(uid, fresh) {
     if (!fresh)
       try {
@@ -88,9 +109,31 @@
     try {
       localStorage.setItem(
         OWN_KEY + uid,
-        JSON.stringify({ at: Date.now(), photo: photo }),
+        JSON.stringify({
+          at: Date.now(),
+          photo: photo && {
+            image: photo.image,
+            public: photo.audience === "everyone",
+            audience: photo.audience,
+          },
+        }),
       );
     } catch (e) {}
+  }
+
+  /** The student's uncropped picture and crop, {image, view} or null. */
+  function original(uid) {
+    return originalRef(uid)
+      .get()
+      .then(function (doc) {
+        var data = doc.exists && doc.data();
+        return data && isImage(data.image)
+          ? {
+              image: data.image,
+              view: { x: data.x, y: data.y, zoom: data.zoom },
+            }
+          : null;
+      });
   }
 
   // ── Showing ──────────────────────────────────────────────────────────────
@@ -121,7 +164,7 @@
           })
           .catch(function () {});
       else
-        publicPhoto(el.getAttribute("data-photo-uid")).then(function (image) {
+        photoOf(el.getAttribute("data-photo-uid")).then(function (image) {
           show(el, image);
         });
     });
@@ -156,68 +199,40 @@
     }).observe(document.body, { childList: true, subtree: true });
   }
 
-  // ── Uploading ────────────────────────────────────────────────────────────
+  // ── Saving ───────────────────────────────────────────────────────────────
 
   /**
-   * A chosen file as a small square JPEG. Redrawing it also drops everything
-   * else the file carried, such as where a phone photo was taken.
+   * Adds saving (or, with null, removing) the photo to a Firestore batch. The
+   * uncropped picture is written only when photo.original says it changed.
    */
-  function prepare(file) {
-    return new Promise(function (resolve, reject) {
-      if (!file || !/^image\//.test(file.type))
-        return reject(new Error("type"));
-      if (file.size > 20 * 1024 * 1024) return reject(new Error("size"));
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        var side = Math.min(img.naturalWidth, img.naturalHeight);
-        if (!side) return reject(new Error("type"));
-        var canvas = document.createElement("canvas");
-        canvas.width = canvas.height = SIZE;
-        var ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#fff"; // behind transparent pictures
-        ctx.fillRect(0, 0, SIZE, SIZE);
-        ctx.imageSmoothingQuality = "high";
-        // The middle square; in tall photos a little higher, where faces are.
-        ctx.drawImage(
-          img,
-          (img.naturalWidth - side) / 2,
-          (img.naturalHeight - side) * 0.35,
-          side,
-          side,
-          0,
-          0,
-          SIZE,
-          SIZE,
-        );
-        for (var quality = 0.88; quality > 0.3; quality -= 0.12) {
-          var image = canvas.toDataURL("image/jpeg", quality);
-          if (image.length <= MAX_CHARS) return resolve(image);
-        }
-        reject(new Error("size"));
-      };
-      img.onerror = function () {
-        URL.revokeObjectURL(url);
-        reject(new Error("type"));
-      };
-      img.src = url;
-    });
-  }
-
-  /** Adds saving (or, with null, removing) the photo to a Firestore batch. */
   function addToBatch(batch, uid, photo) {
-    if (!photo) return batch.delete(ref(uid));
-    batch.set(ref(uid), {
+    if (!photo) {
+      batch.delete(ref(uid));
+      batch.delete(originalRef(uid));
+      return;
+    }
+    var now = window.firebase.firestore.FieldValue.serverTimestamp();
+    var data = {
       image: photo.image,
-      public: photo.public === true,
-      updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-    });
+      public: photo.audience === "everyone",
+      updatedAt: now,
+    };
+    if (photo.audience === "following" || photo.audience === "friends")
+      data.audience = photo.audience;
+    batch.set(ref(uid), data);
+    if (photo.original)
+      batch.set(originalRef(uid), {
+        image: photo.original.image,
+        x: photo.original.view.x,
+        y: photo.original.view.y,
+        zoom: photo.original.view.zoom,
+        updatedAt: now,
+      });
   }
 
   window.__shougPhotos = {
     own: own,
-    prepare: prepare,
+    original: original,
     addToBatch: addToBatch,
     remember: remember,
   };

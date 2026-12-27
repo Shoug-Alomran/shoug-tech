@@ -103,6 +103,18 @@
       String(d.getDate()).padStart(2, "0")
     );
   }
+  /** "3 days ago" for a Firestore time (when a friend's share last changed). */
+  function sharedAgo(t) {
+    var ms = t && typeof t.toMillis === "function" ? t.toMillis() : typeof t === "number" ? t : 0;
+    if (!ms) return "";
+    var m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    if (m < 60) return m < 2 ? L("just now", "الآن") : L(m + " min ago", "قبل " + m + " دقيقة");
+    var h = Math.round(m / 60);
+    if (h < 24) return L(h + (h === 1 ? " hour ago" : " hours ago"), "قبل " + h + " ساعة");
+    var d = Math.round(h / 24);
+    return L(d + (d === 1 ? " day ago" : " days ago"), "قبل " + d + " يوم");
+  }
+
   function dateLabel(s) {
     var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
     if (!p) return s || "";
@@ -1206,6 +1218,7 @@
       '<section class="fr-sec"><h3>' +
       L("Registered classes", "المحاضرات المسجلة") +
       (sh.termLabel ? " <small>" + esc(sh.termLabel) + "</small>" : "") +
+      (sharedAgo(sh.updatedAt) ? ' <small class="fr-dimtxt">· ' + L("updated ", "حُدّث ") + sharedAgo(sh.updatedAt) + "</small>" : "") +
       "</h3>";
     if (!f.share)
       out +=

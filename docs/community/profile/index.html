@@ -503,32 +503,159 @@
         border-color: var(--pem-accent);
       }
 
-      #profile-edit-modal :is(.photo-btn, #photo-show-pill):focus-visible {
+      #profile-edit-modal .photo-btn.primary {
+        border-color: var(--pem-accent);
+        background: var(--pem-accent);
+        color: var(--pem-on-accent);
+      }
+
+      #profile-edit-modal
+        :is(.photo-btn, .photo-stage, .photo-zoom input):focus-visible,
+      #photo-who label:has(:focus-visible) {
         outline: 2px solid var(--pem-accent);
         outline-offset: 2px;
       }
 
+      #profile-edit-modal .photo-field[hidden],
       #profile-edit-modal .photo-field [hidden],
-      #photo-show-row[hidden] {
+      #photo-adjust[hidden],
+      #photo-who[hidden] {
         display: none;
       }
 
-      #photo-show-row {
+      #photo-adjust {
+        display: flex;
+        flex-direction: column;
         gap: 12px;
       }
 
-      #photo-show-row .privacy-toggle-label,
-      #photo-show-row .privacy-toggle-label span {
-        color: var(--pem-text);
-        font-size: 0.68rem;
-        letter-spacing: 0;
+      #photo-adjust-body {
+        display: contents;
       }
 
-      #photo-show-row .privacy-toggle-label span {
-        margin-top: 4px;
+      .photo-stage {
+        position: relative;
+        width: min(280px, 100%);
+        aspect-ratio: 1;
+        overflow: hidden;
+        border: 1px solid var(--pem-line);
+        background: var(--pem-field);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .photo-stage:active {
+        cursor: grabbing;
+      }
+
+      .photo-stage img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        max-width: none;
+        pointer-events: none;
+      }
+
+      /* Friend lists show photos round; the corners there are cut off. */
+      .photo-stage::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        box-shadow: 0 0 0 100px rgba(0, 0, 0, 0.35);
+        outline: 1px solid rgba(255, 255, 255, 0.7);
+        outline-offset: -1px;
+        pointer-events: none;
+      }
+
+      .photo-zoom {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: min(280px, 100%);
+        color: var(--pem-text);
+        font-size: 0.68rem;
+      }
+
+      .photo-zoom input {
+        flex: 1;
+        min-width: 0;
+        height: 28px;
+        accent-color: var(--pem-accent);
+        cursor: pointer;
+      }
+
+      .photo-hint {
+        margin: 0;
         color: var(--pem-muted);
         font-size: 0.64rem;
-        line-height: 1.5;
+        line-height: 1.6;
+      }
+
+      .photo-hint:empty {
+        display: none;
+      }
+
+      #photo-who {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        color: var(--pem-text);
+        font-size: 0.68rem;
+      }
+
+      body:not(.shoug-light-mode) :is(#photo-who, .photo-zoom) {
+        color-scheme: dark;
+      }
+
+      #photo-who legend {
+        margin-bottom: 8px;
+        padding: 0;
+      }
+
+      .photo-who-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      #photo-who label {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--pem-line);
+        background: var(--pem-field);
+        line-height: 1.4;
+        cursor: pointer;
+      }
+
+      #photo-who label:has(:checked) {
+        border-color: var(--pem-accent);
+      }
+
+      #photo-who input {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--pem-accent);
+      }
+
+      #photo-who label span span {
+        display: block;
+        margin-top: 2px;
+        color: var(--pem-muted);
+        font-size: 0.62rem;
+      }
+
+      @media (max-width: 420px) {
+        .photo-who-options {
+          grid-template-columns: 1fr;
+        }
       }
 
       .photo-msg {
@@ -1674,7 +1801,8 @@
     <script src="/javascripts/url-moves.js"></script>
     <script src="/javascripts/mobile-navigation.js?v=63" defer></script>
     <script src="/javascripts/arabic-localization.js" defer></script>
-    <script src="/javascripts/profile-photos.js?v=1" defer></script>
+    <script src="/javascripts/profile-photos.js?v=2" defer></script>
+    <script src="/javascripts/photo-adjuster.js?v=1" defer></script>
     <script src="/javascripts/password-toggle.js?v=2" defer></script>
     <button
       class="shoug-lang-btn"
@@ -1905,11 +2033,25 @@
             photoChange: "Change photo",
             photoRemove: "Remove",
             photoLoading: "Loading…",
-            photoShowLabel: "Show my photo to other students",
-            photoShowOn:
-              "On: students can see it on your profile, comments and lists",
-            photoShowOff:
-              "Off: only you see it. Others see the avatar you choose below",
+            photoAdjust: "Adjust",
+            photoStage: "Position of your photo",
+            photoStageHint:
+              "Drag to move, scroll or pinch to zoom. With a keyboard, use the arrow keys and + or −. Places with round pictures show what's inside the circle.",
+            photoZoom: "Zoom",
+            photoDone: "Done",
+            photoCancel: "Cancel",
+            photoOnlyCrop:
+              "Only the cropped picture was kept from last time. To show more of it, choose the file again.",
+            photoWho: "Who can see my photo",
+            photoWhoOptions: {
+              everyone: ["Everyone", "Any signed-in student"],
+              following: ["People I follow", "Only students you follow"],
+              friends: ["My friends", "Only friends you've approved"],
+              me: ["No one", "Only you see it"],
+            },
+            photoWhoRest: "Everyone else sees the avatar you choose below.",
+            photoWhoPrivate:
+              "Your account is private, so only approved friends can ever see it.",
             photoBadType:
               "That file couldn't be opened. Try a JPG or PNG picture.",
             photoTooBig: "That picture is too large. Try one under 20 MB.",
@@ -2053,10 +2195,25 @@
             photoChange: "تغيير الصورة",
             photoRemove: "إزالة",
             photoLoading: "جارٍ التحميل…",
-            photoShowLabel: "إظهار صورتي للطلاب الآخرين",
-            photoShowOn: "مفعّل: يراها الطلاب في ملفك وتعليقاتك والقوائم",
-            photoShowOff:
-              "متوقف: لا يراها غيرك، ويرى الآخرون الصورة الرمزية التي تختارها أدناه",
+            photoAdjust: "تعديل",
+            photoStage: "موضع صورتك",
+            photoStageHint:
+              "اسحب لتحريك الصورة، ومرّر أو باعد بإصبعيك للتكبير. من لوحة المفاتيح استخدم الأسهم و+ أو −. في الأماكن ذات الصور الدائرية يظهر ما بداخل الدائرة فقط.",
+            photoZoom: "التكبير",
+            photoDone: "تم",
+            photoCancel: "إلغاء",
+            photoOnlyCrop:
+              "حُفظت الصورة المقصوصة فقط في المرة السابقة. لإظهار جزء أكبر منها، اختر الملف مرة أخرى.",
+            photoWho: "من يرى صورتي",
+            photoWhoOptions: {
+              everyone: ["الجميع", "أي طالب مسجل الدخول"],
+              following: ["من أتابعهم", "الطلاب الذين تتابعهم فقط"],
+              friends: ["أصدقائي", "الأصدقاء الذين قبلتهم فقط"],
+              me: ["لا أحد", "لا يراها غيرك"],
+            },
+            photoWhoRest: "يرى الآخرون الصورة الرمزية التي تختارها أدناه.",
+            photoWhoPrivate:
+              "حسابك خاص، لذلك لا يمكن أن يراها إلا أصدقاؤك المقبولون.",
             photoBadType: "تعذّر فتح الملف. جرّب صورة بصيغة JPG أو PNG.",
             photoTooBig: "الصورة كبيرة جدًا. جرّب صورة أقل من 20 ميجابايت.",
             photoLoadFailed: "تعذّر تحميل صورتك. أغلق النافذة وحاول مرة أخرى.",
@@ -3277,25 +3434,52 @@
               '">' +
               L().photoLabel +
               "</span>",
-            '      <div class="photo-field">',
+            '      <div class="photo-field" id="photo-now">',
             '        <span class="photo-preview" id="photo-preview"></span>',
             '        <button type="button" class="photo-btn" id="photo-pick" disabled>' +
               L().photoLoading +
+              "</button>",
+            '        <button type="button" class="photo-btn" id="photo-adjust-open" hidden>' +
+              L().photoAdjust +
               "</button>",
             '        <button type="button" class="photo-btn" id="photo-remove" hidden>' +
               L().photoRemove +
               "</button>",
             '        <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" hidden>',
             "      </div>",
-            '      <p class="photo-msg" id="photo-msg" role="alert"></p>',
-            '      <div class="privacy-toggle-row" id="photo-show-row" hidden>',
-            '        <div class="privacy-toggle-label">' + L().photoShowLabel,
-            '          <span id="photo-show-hint"></span>',
+            '      <div id="photo-adjust" hidden>',
+            '        <div id="photo-adjust-body"></div>',
+            '        <p class="photo-hint" id="photo-only-crop"></p>',
+            '        <div class="photo-field">',
+            '          <button type="button" class="photo-btn primary" id="photo-done">' +
+              L().photoDone +
+              "</button>",
+            '          <button type="button" class="photo-btn" id="photo-cancel">' +
+              L().photoCancel +
+              "</button>",
             "        </div>",
-            '        <div class="toggle-pill" id="photo-show-pill" role="switch" tabindex="0" aria-checked="false" aria-describedby="photo-show-hint" aria-label="' +
-              escHtml(L().photoShowLabel) +
-              '"></div>',
             "      </div>",
+            '      <p class="photo-msg" id="photo-msg" role="alert"></p>',
+            '      <fieldset id="photo-who" aria-describedby="photo-who-note" hidden>',
+            "        <legend>" + L().photoWho + "</legend>",
+            '        <div class="photo-who-options">',
+            ["everyone", "following", "friends", "me"]
+              .map(function (who) {
+                var text = L().photoWhoOptions[who];
+                return (
+                  '<label><input type="radio" name="photo-who" value="' +
+                  who +
+                  '"><span>' +
+                  text[0] +
+                  "<span>" +
+                  text[1] +
+                  "</span></span></label>"
+                );
+              })
+              .join(""),
+            "        </div>",
+            '        <p class="photo-hint" id="photo-who-note" aria-live="polite"></p>',
+            "      </fieldset>",
             "    </div>",
 
             // Avatar picker
@@ -3550,8 +3734,14 @@
             .addEventListener("click", function () {
               modal.remove();
             });
+          // Only a press that began on the backdrop closes the form, not a drag
+          // (moving the photo, selecting text) that happened to end there.
+          var pressedBackdrop = false;
+          modal.addEventListener("pointerdown", function (e) {
+            pressedBackdrop = e.target === modal;
+          });
           modal.addEventListener("click", function (e) {
-            if (e.target === modal) modal.remove();
+            if (e.target === modal && pressedBackdrop) modal.remove();
           });
 
           var photoField = setUpPhotoField();
@@ -3771,6 +3961,8 @@
                 errEl.textContent = L().selectMajorRequired;
                 return;
               }
+              // Saving with the photo still being adjusted keeps the adjustment.
+              if (!photoField.finish()) return;
               var btn = document.getElementById("edit-save");
               btn.disabled = true;
               btn.textContent = L().savingDots;
@@ -3786,12 +3978,12 @@
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
               };
               if (avatarPreset !== null) updateData.avatarPreset = avatarPreset;
-              // The photo and the profile's note that it's public go together.
+              // The photo and the profile's note that others may see it go together.
               var db = firebase.firestore();
               var batch = db.batch();
               if (photoField.changed) {
                 updateData.hasPhoto = !!(
-                  photoField.photo && photoField.photo.public
+                  photoField.photo && photoField.photo.audience !== "me"
                 );
                 window.__shougPhotos.addToBatch(
                   batch,
@@ -3825,17 +4017,21 @@
         }
 
         // The photo part of the edit form. Nothing is uploaded until Save; a new
-        // photo starts hidden, so showing it is always the student's choice.
+        // photo starts seen by no one else, so showing it is always the
+        // student's choice.
         function setUpPhotoField() {
-          var field = { photo: null, changed: false };
+          var field = { photo: null, changed: false, finish: finish };
+          var now = document.getElementById("photo-now");
           var preview = document.getElementById("photo-preview");
           var pick = document.getElementById("photo-pick");
+          var adjust = document.getElementById("photo-adjust-open");
           var remove = document.getElementById("photo-remove");
           var input = document.getElementById("photo-file");
           var msg = document.getElementById("photo-msg");
-          var row = document.getElementById("photo-show-row");
-          var pill = document.getElementById("photo-show-pill");
-          var hint = document.getElementById("photo-show-hint");
+          var panel = document.getElementById("photo-adjust");
+          var who = document.getElementById("photo-who");
+          var isPrivate = document.getElementById("edit-private-account");
+          var editing = null; // { source, tool } while the adjuster is open
 
           function draw() {
             var photo = field.photo;
@@ -3847,59 +4043,140 @@
               img.setAttribute("data-clarity-mask", "true");
               preview.appendChild(img);
             }
-            pick.disabled = false;
+            now.hidden = !!editing;
+            panel.hidden = !editing;
+            pick.disabled = adjust.disabled = false;
             pick.textContent = photo ? L().photoChange : L().photoUpload;
-            remove.hidden = row.hidden = !photo;
-            var shown = !!(photo && photo.public);
-            pill.classList.toggle("on", shown);
-            pill.setAttribute("aria-checked", String(shown));
-            hint.textContent = shown ? L().photoShowOn : L().photoShowOff;
+            adjust.hidden = remove.hidden = who.hidden = !photo;
+            if (photo)
+              who.querySelector(
+                'input[value="' + photo.audience + '"]',
+              ).checked = true;
+            drawNote();
           }
 
-          function setPhoto(photo) {
+          function drawNote() {
+            var audience = field.photo && field.photo.audience;
+            document.getElementById("photo-who-note").textContent =
+              audience !== "me" && isPrivate.value === "true"
+                ? L().photoWhoPrivate
+                : audience === "everyone"
+                  ? ""
+                  : L().photoWhoRest;
+          }
+
+          function change(photo) {
             field.photo = photo;
             field.changed = true;
             msg.textContent = "";
             draw();
           }
 
-          function toggleShown() {
-            setPhoto({
-              image: field.photo.image,
-              public: !field.photo.public,
-            });
+          function showError(err) {
+            msg.textContent =
+              err.message === "size" ? L().photoTooBig : L().photoBadType;
           }
 
+          function openAdjuster(source, view, onlyCrop) {
+            return window.__shougPhotoAdjuster
+              .open(
+                document.getElementById("photo-adjust-body"),
+                source,
+                view,
+                {
+                  stage: L().photoStage,
+                  hint: L().photoStageHint,
+                  zoom: L().photoZoom,
+                },
+              )
+              .then(function (tool) {
+                editing = { source: source, tool: tool };
+                msg.textContent = "";
+                document.getElementById("photo-only-crop").textContent =
+                  onlyCrop ? L().photoOnlyCrop : "";
+                draw();
+                tool.focus();
+              });
+          }
+
+          // Takes the adjustment in progress, if any. False if it couldn't.
+          function finish() {
+            if (!editing) return true;
+            try {
+              var made = editing.tool.result();
+              var source = editing.source;
+              editing = null;
+              change({
+                image: made.image,
+                audience: field.photo ? field.photo.audience : "me",
+                original: { image: source, view: made.view },
+              });
+              return true;
+            } catch (err) {
+              showError(err);
+              return false;
+            }
+          }
+
+          document
+            .getElementById("photo-done")
+            .addEventListener("click", function () {
+              if (finish()) adjust.focus();
+            });
+          document
+            .getElementById("photo-cancel")
+            .addEventListener("click", function () {
+              editing = null;
+              msg.textContent = "";
+              draw();
+              (field.photo ? adjust : pick).focus();
+            });
           pick.addEventListener("click", function () {
             input.click();
-          });
-          remove.addEventListener("click", function () {
-            setPhoto(null);
-            pick.focus();
-          });
-          pill.addEventListener("click", toggleShown);
-          pill.addEventListener("keydown", function (e) {
-            if (e.key === " " || e.key === "Enter") {
-              e.preventDefault();
-              toggleShown();
-            }
           });
           input.addEventListener("change", function () {
             var file = input.files[0];
             input.value = ""; // so the same file can be chosen again
             if (!file) return;
-            window.__shougPhotos
-              .prepare(file)
-              .then(function (image) {
-                setPhoto({
-                  image: image,
-                  public: !!(field.photo && field.photo.public),
-                });
+            window.__shougPhotoAdjuster
+              .fromFile(file)
+              .then(function (source) {
+                return openAdjuster(source);
               })
-              .catch(function (err) {
-                msg.textContent =
-                  err.message === "size" ? L().photoTooBig : L().photoBadType;
+              .catch(showError);
+          });
+          adjust.addEventListener("click", function () {
+            var photo = field.photo;
+            pick.disabled = adjust.disabled = true;
+            (photo.original
+              ? Promise.resolve(photo.original)
+              : window.__shougPhotos.original(currentUser.uid)
+            )
+              .then(function (original) {
+                // Photos saved before the uncropped picture was kept.
+                return original
+                  ? openAdjuster(original.image, original.view)
+                  : openAdjuster(photo.image, null, true);
+              })
+              .catch(function () {
+                draw();
+                msg.textContent = L().photoLoadFailed;
               });
+          });
+          remove.addEventListener("click", function () {
+            change(null);
+            pick.focus();
+          });
+          who.addEventListener("change", function (e) {
+            change(
+              Object.assign({}, field.photo, { audience: e.target.value }),
+            );
+          });
+          // The note depends on the form's private account switch.
+          ["click", "keydown"].forEach(function (type) {
+            document
+              .getElementById("profile-edit-modal")
+              .addEventListener(type, drawNote);
           });
 
           window.__shougPhotos
