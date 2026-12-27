@@ -38,6 +38,9 @@
     // Pages that fill the window (mind maps): shrink the page, and let it hold
     // its own fixed parts, so they stay above the bar too.
     ":root.has-study-bar.study-bar-full{overflow:hidden!important}:root.has-study-bar.study-bar-full body{padding-bottom:0!important;height:calc(100vh - var(--study-bar-h))!important;height:calc(100dvh - var(--study-bar-h))!important;min-height:0!important;transform:translateZ(0)}",
+    // The live site's older firebase-auth.js adds comments to these too, on top
+    // of the map; they belong on the page around it ("Open in new tab" left it).
+    ":root.study-bar-full #shoug-page-comments{display:none!important}",
     BAR +
       BUTTONS +
       "{all:unset;box-sizing:border-box;position:static!important;inset:auto!important;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 13px;border:1px solid var(--l);border-radius:8px;background:transparent;color:var(--t);box-shadow:none;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;cursor:pointer}",

@@ -47,7 +47,7 @@ const STANDALONE_PROGRESS_TAG =
 // bookmark and "Mark as complete" off the material, and loads the friends
 // feature, which the Worker's copy of firebase-auth.js doesn't.
 const STUDY_BAR_TAG =
-  '<script defer src="/javascripts/study-bar.js?v=1"></script>';
+  '<script defer src="/javascripts/study-bar.js?v=2"></script>';
 // iPad: no "Home" in the header, which has no room for it (the logo links home).
 // Here because the live docs/styles/site-shell.css, which has the same rule, is
 // an old copy served by the course-access Worker. iPads call themselves Macs, but

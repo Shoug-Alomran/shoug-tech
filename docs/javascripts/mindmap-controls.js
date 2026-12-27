@@ -1,6 +1,12 @@
 (function () {
   "use strict";
 
+  // The zoom percentage sat half behind the footer.
+  var badgeStyle = document.createElement("style");
+  badgeStyle.textContent =
+    "body:has(#footer) #zoom-badge{bottom:48px!important}";
+  document.head.appendChild(badgeStyle);
+
   function mouseEvent(type, point, target) {
     var event = new MouseEvent(type, {
       bubbles: true,
