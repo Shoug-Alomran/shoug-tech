@@ -710,6 +710,9 @@
       "كل فصل في هذا الاختبار مع عدد شرائحه وصفحاته. افتحي فصلا لرؤية مواضيعه.",
     "Every chapter on this exam, with its slide count and pages.":
       "كل فصل في هذا الاختبار مع عدد شرائحه وصفحاته.",
+    "Whole chapter": "الفصل كاملا",
+    "Slide counts, study time and the topics in each chapter.":
+      "عدد الشرائح ووقت المذاكرة ومواضيع كل فصل.",
     "course overview": "نظرة عامة على المقرر",
     Memorize: "الحفظ",
     Drill: "تدريب",

@@ -24,7 +24,7 @@ COURSE = annotated_slides.Course(
     track='cybersecurity',
     package='cys405_annotated',
     # Decks with annotation content: the new-slides decks first, then the old decks in course order.
-    built=['new_ch02', 'new_ch03', 'decks:intro', 'decks:recon', 'decks:scanning', 'decks:enumeration', 'decks:vulnerability', 'decks:system_hacking', 'decks:malware', 'decks:web_db', 'decks:social', 'decks:sniffing_dos', 'decks:wireless'],
+    built=['new_ch01', 'new_ch02', 'new_ch03', 'decks:intro', 'decks:recon', 'decks:scanning', 'decks:enumeration', 'decks:vulnerability', 'decks:system_hacking', 'decks:malware', 'decks:web_db', 'decks:social', 'decks:sniffing_dos', 'decks:wireless'],
     read_deck=pdftext.read_deck,
     template=('computer-science/cs331', '01-data-communications-and-networking', 'data-communications-and-networking'),
     after=('slides/', 'Slides'),

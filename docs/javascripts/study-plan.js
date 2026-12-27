@@ -7,8 +7,9 @@
  *    scripts/build_exam_analysis.py into /account/calendar/exam-analysis/:
  *    chapters, slide counts, study time, and (for curated courses) every
  *    concept, formula, key number, list and problem type with how many
- *    slides repeat it.
- *  - Mark each item (or chapter, for baseline courses) New / Shaky / Solid.
+ *    slides repeat it. Other courses list each chapter's concept names
+ *    (scripts/build_exam_concepts.py).
+ *  - Mark each item or concept New / Shaky / Solid, or a whole chapter.
  *    What's left to learn drives the schedule.
  *  - The scheduler fits learn, review and final-review sessions into free
  *    time before each exam, splitting hours by how much each course still
@@ -325,12 +326,22 @@
     var r = (plan().ready || {})[readyKey(course, a)] || {};
     if (Object.prototype.hasOwnProperty.call(r, unit))
       return Number(r[unit]) || 0;
+    // A concept with no rating of its own takes its chapter's.
+    if (unit.indexOf("co:") === 0) {
+      var whole = "ch:" + unitChapter(unit);
+      if (Object.prototype.hasOwnProperty.call(r, whole))
+        return Number(r[whole]) || 0;
+    }
     return previouslyStudied(course, a, unit) ? 3 : 0;
+  }
+  // "ch:ch-1" is a whole chapter, "co:ch-1/paging" a concept in it.
+  function unitChapter(unit) {
+    return /^c[ho]:/.test(unit) ? unit.slice(3).split("/")[0] : null;
   }
   function previouslyStudied(course, a, unit) {
     var current = examFor(course, activeSeason());
     if (!current || !current.date) return false;
-    var chapterId = unit.indexOf("ch:") === 0 ? unit.slice(3) : null;
+    var chapterId = unitChapter(unit);
     if (!chapterId) {
       var item = itemById(a, unit);
       chapterId = item && item.chapter;
@@ -411,8 +422,9 @@
               marked++;
             });
         else {
-          total++;
-          marked++;
+          var units = ratingUnits(ch).length;
+          total += units;
+          marked += units;
         }
       });
     });
@@ -635,6 +647,49 @@
     if (item.readiness !== undefined) return item.readiness === true;
     return ["concept", "compare", "process", "list"].indexOf(item.kind) > -1;
   }
+  // What a chapter is rated by when the course has no full analysis: its
+  // concepts, or the chapter itself if they haven't been listed.
+  function ratingUnits(ch) {
+    return ch.concepts && ch.concepts.length && !ch.upcoming
+      ? ch.concepts.map(function (c) {
+          return c.id;
+        })
+      : ["ch:" + ch.id];
+  }
+  function averageLevel(course, a, ch, value) {
+    var units = ratingUnits(ch);
+    return (
+      units.reduce(function (sum, unit) {
+        return sum + value(level(course, a, unit));
+      }, 0) / units.length
+    );
+  }
+  // Concepts still to work on, weakest first. Nothing to point at while the
+  // whole chapter is at one level.
+  function weakConcepts(course, a, ch) {
+    if (a.curated || !ch.concepts || sharedLevel(course, a, ch) > -1) return [];
+    return ch.concepts
+      .filter(function (c) {
+        return level(course, a, c.id) !== 2;
+      })
+      .sort(function (x, y) {
+        return FACTOR[level(course, a, y.id)] - FACTOR[level(course, a, x.id)];
+      })
+      .slice(0, 5)
+      .map(function (c) {
+        return c.name;
+      });
+  }
+  // The level every concept in the chapter is at, or -1 if they differ.
+  function sharedLevel(course, a, ch) {
+    var units = ratingUnits(ch),
+      first = level(course, a, units[0]);
+    return units.every(function (unit) {
+      return level(course, a, unit) === first;
+    })
+      ? first
+      : -1;
+  }
   // Mastery is a rating, while scheduled minutes are a separate estimate.
   // Solid means fully ready even though the plan can still reserve review time.
   function levelReadiness(levelIndex) {
@@ -642,7 +697,8 @@
   }
   function chapterReadiness(course, a, ch) {
     if (ch.upcoming) return null;
-    if (!a.curated) return levelReadiness(level(course, a, "ch:" + ch.id));
+    if (!a.curated)
+      return Math.round(averageLevel(course, a, ch, levelReadiness));
     var its = chapterItems(a, ch.id).filter(isMainPointReadinessItem),
       total = 0,
       ready = 0;
@@ -654,9 +710,15 @@
     return total ? Math.round(ready / total) : null;
   }
   // Minutes still needed for a chapter: its study time scaled by how much
-  // of its items' time is left (curated), or by the chapter's own level.
+  // of its items' time is left (curated), or by its concepts' levels.
   function chapterLeft(course, a, ch) {
-    if (!a.curated) return ch.minutes * FACTOR[level(course, a, "ch:" + ch.id)];
+    if (!a.curated)
+      return (
+        ch.minutes *
+        averageLevel(course, a, ch, function (lv) {
+          return FACTOR[lv];
+        })
+      );
     var its = chapterItems(a, ch.id),
       total = 0,
       left = 0;
@@ -894,7 +956,8 @@
           .slice(0, 5)
           .map(function (i) {
             return i.name;
-          });
+          })
+          .concat(weakConcepts(course, a, ch));
       function topics(kinds) {
         var names = chapterItems(a, ch.id)
           .filter(function (i) {
@@ -1945,9 +2008,7 @@
     return C.esc(v);
   }
   function examTypeLabel(exam) {
-    var label = C.canonicalExamType(exam.type)
-      .replace("-", " ")
-      .toUpperCase();
+    var label = C.canonicalExamType(exam.type).replace("-", " ").toUpperCase();
     return label + (exam.number ? " " + String(exam.number) : "");
   }
   function examTypeTagHtml(exam) {
@@ -3490,11 +3551,39 @@
           "</div>"
       : "";
   }
+  // Rate the whole chapter at once, then each concept that differs.
+  function conceptListHtml(course, a, ch) {
+    return (
+      '<div class="sp-items"><div class="sp-item sp-item-all"><div class="sp-item-text"><div class="sp-item-name">Whole chapter</div></div>' +
+      levelButtons("ch:" + ch.id, sharedLevel(course, a, ch), course) +
+      "</div>" +
+      ch.concepts
+        .map(function (c) {
+          var lv = level(course, a, c.id);
+          return (
+            '<div class="sp-item l' +
+            lv +
+            '"><div class="sp-item-text"><div class="sp-item-name">' +
+            esc(c.name) +
+            "</div></div>" +
+            levelButtons(c.id, lv, course) +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
   function chaptersHtml(course, a, exam, conceptsOnly) {
-    var ids = scopeIds(a, exam);
+    var ids = scopeIds(a, exam),
+      hasTopics =
+        a.curated ||
+        a.chapters.some(function (ch) {
+          return ch.concepts && ch.concepts.length;
+        });
     return (
       '<section class="sp-box"><div class="sp-box-head"><div><h3>What to study</h3><p class="sp-muted">' +
-      (a.curated
+      (hasTopics
         ? "Every chapter on this exam, with its slide count and pages. Open one to see its topics."
         : "Every chapter on this exam, with its slide count and pages.") +
       "</p></div></div>" +
@@ -3538,7 +3627,10 @@
             ratingItems = conceptsOnly
               ? its.filter(isMainPointReadinessItem)
               : its,
-            open = ui.open[ch.id],
+            concepts = (!a.curated && !ch.upcoming && ch.concepts) || [],
+            count = its.length || concepts.length,
+            openKey = course + "|" + ch.id,
+            open = ui.open[openKey],
             parts = String(ch.title).split(" · "),
             num = parts.length > 1 ? parts[0] : "",
             name = parts.length > 1 ? parts.slice(1).join(" · ") : parts[0];
@@ -3556,7 +3648,7 @@
             (ch.upcoming
               ? "Syllabus topic · slides not provided yet"
               : ch.slides + " slides") +
-            (its.length ? " · " + its.length + " topics" : "") +
+            (count ? " · " + count + " topics" : "") +
             " · " +
             hours(left) +
             " left" +
@@ -3566,9 +3658,12 @@
             "</div>" +
             (ch.upcoming
               ? '<span class="sp-upcoming-badge">UPCOMING · SYLLABUS</span>'
-              : a.curated
-                ? '<button type="button" class="sp-chev" data-sp-open="' +
-                  esc(ch.id) +
+              : a.curated || concepts.length
+                ? (concepts.length
+                    ? mockSuggest(course, ch.id, sharedLevel(course, a, ch))
+                    : "") +
+                  '<button type="button" class="sp-chev" data-sp-open="' +
+                  esc(openKey) +
                   '" aria-expanded="' +
                   Boolean(open) +
                   '" aria-label="' +
@@ -3583,8 +3678,9 @@
                   ) +
                   mockSuggest(course, ch.id, level(course, a, "ch:" + ch.id))) +
             "</div>";
-          if (!a.curated || ch.upcoming) return head;
-          if (!open) return head;
+          if (!open || ch.upcoming) return head;
+          if (concepts.length) return head + conceptListHtml(course, a, ch);
+          if (!a.curated) return head;
           return (
             head +
             '<div class="sp-items">' +
@@ -3731,7 +3827,11 @@
       '</h3><p class="sp-muted">' +
       (a.curated
         ? "Every slide deck read topic by topic: each concept, formula and problem type, counted slide by slide."
-        : "Slide counts and study time only so far.") +
+        : (a.chapters || []).some(function (ch) {
+              return ch.concepts;
+            })
+          ? "Slide counts, study time and the topics in each chapter."
+          : "Slide counts and study time only so far.") +
       (syl.scope_note && a.curated ? " " + esc(syl.scope_note) : "") +
       "</p></div>" +
       (a.course_page
@@ -5758,6 +5858,12 @@
         p.ready[key] = p.ready[key] || {};
         // Store New (0) as an explicit override when prior exams would
         // otherwise infer Previously studied for this chapter/topic.
+        // Rating a whole chapter replaces the ratings inside it.
+        if (d.spUnit.indexOf("ch:") === 0)
+          Object.keys(p.ready[key]).forEach(function (unit) {
+            if (unit.indexOf("co:" + d.spUnit.slice(3) + "/") === 0)
+              delete p.ready[key][unit];
+          });
         p.ready[key][d.spUnit] = lv;
       });
     } else if (d.spOpen) {

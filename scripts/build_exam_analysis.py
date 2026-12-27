@@ -26,6 +26,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from build_exam_concepts import add_concepts
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "scripts" / "exam_analysis"
 OUT = ROOT / "docs" / "account" / "calendar" / "exam-analysis"
@@ -288,6 +290,8 @@ def build(src_path):
             }
         )
 
+    if not items_out:
+        add_concepts(slug(cfg["course"]), chapters_out)
     kinds = {k: sum(1 for i in items_out if i["kind"] == k) for k in KIND_LABELS}
     out = {
         "course": cfg["course"],

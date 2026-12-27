@@ -6,6 +6,7 @@ from cs331_annotated.common import fig  # noqa: F401
 # come first, built from the instructor's PowerPoints with speaker notes; then the old decks, in course order.
 _NEW = 'slides/new/'
 DECKS = {
+    'n01': ('chapter-1-introduction-to-ethical-hacking', 'introduction-to-ethical-hacking', _NEW + 'chapter-1-introduction-to-ethical-hacking', 'Chapter 1: Introduction to Ethical Hacking (New Slides)'),
     'n02': ('chapter-2-footprinting-and-reconnaissance', 'footprinting-and-reconnaissance', _NEW + 'chapter-2-footprinting-and-reconnaissance', 'Chapter 2: Footprinting and Reconnaissance (New Slides)'),
     'n03': ('chapter-3-scanning-networks', 'scanning-networks', _NEW + 'chapter-3-scanning-networks', 'Chapter 3: Scanning Networks (New Slides)'),
     'd01': ('01-introduction-to-ethical-hacking-and-penetration-testing', 'introduction-to-ethical-hacking-and-penetration-testing', 'chapter-1-introduction-to-ethical-hacking-and-penetration-testing', 'Chapter 1: Introduction to Ethical Hacking and Penetration Testing'),

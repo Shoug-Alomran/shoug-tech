@@ -264,6 +264,9 @@
     ".crt-compare-box{margin-top:18px;padding:14px;border:1px solid var(--crt-line,#2a1f3d);background:var(--crt-surface,#0a0514);font-family:var(--font-mono,monospace)}",
     ".crt-compare-box table{width:100%;border-collapse:collapse;font-size:11px}",
     ".crt-compare-box th,.crt-compare-box td{padding:8px;text-align:start;border-bottom:1px solid var(--crt-line,#2a1f3d)}",
+    ".english-card .crt-compare-pick{display:block;margin-top:10px}",
+    ".crt-compare-jump{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:900;border:1px solid var(--brand-purple,#b829ea)!important;background:var(--brand-purple,#b829ea)!important;color:#fff!important;font:700 11px/1 var(--font-mono,monospace);letter-spacing:.06em;padding:12px 16px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}",
+    ".crt-compare-jump[hidden]{display:none}",
     "@media (max-width:480px){.crt-col{padding:16px 14px}.crt-chip-count{display:none}.crt-pick button svg{width:24px;height:24px}}",
   ].join("\n");
 
@@ -1814,9 +1817,36 @@
         ),
       ) +
       "</p>";
-    var list = cards[0].closest(".course-list");
+    // The English page's cards sit in an .english-grid, not a .course-list.
+    var list =
+      cards[0].closest(".course-list") ||
+      cards[0].closest(".english-grid") ||
+      cards[0].parentElement;
     if (list) list.insertAdjacentElement("afterend", compare);
+    // The table sits below the whole list, out of sight while picking near the
+    // top: once two courses are picked, offer a button that scrolls to it.
+    var compareInView = false;
+    var jump = document.createElement("button");
+    jump.type = "button";
+    jump.className = "crt-compare-jump";
+    jump.hidden = true;
+    jump.addEventListener("click", function () {
+      compare.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    document.body.appendChild(jump);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        compareInView = entries[0].isIntersecting;
+        updateJump();
+      }).observe(compare);
+    }
+    function updateJump() {
+      jump.textContent =
+        L("View comparison", "عرض المقارنة") + " (" + selected.length + ")";
+      jump.hidden = selected.length < 2 || compareInView;
+    }
     function renderCompare() {
+      updateJump();
       if (selected.length < 2) {
         compare.innerHTML =
           "<strong>" +
@@ -1898,7 +1928,7 @@
     withFirebase(function (fb) {
       cards.forEach(function (a) {
         var course = a.getAttribute("href").match(/\/([a-z]+\d{3})\/$/)[1];
-        var area = a.querySelector(".course-status-area");
+        var area = a.querySelector(".course-status-area") || a;
         if (area) {
           var pick = document.createElement("button");
           pick.className = "crt-compare-pick";

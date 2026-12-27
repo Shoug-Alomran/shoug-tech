@@ -4,7 +4,8 @@
 The study planner needs each course's chapters and how long they take. Courses
 with a hand-written analysis get that from scripts/build_exam_analysis.py; this
 gives every other course with slides a plan from what's on the site: chapters,
-slide counts and study pages. It has no topic-level detail.
+slide counts and study pages, plus the concept names in exam_analysis/concepts/
+(see build_exam_concepts.py).
 
 ETHCS 303 is left out on purpose: it's a paid course, and these files are public.
 
@@ -22,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_exam_analysis import KIND_LABELS, MINUTES_PER_SLIDE, OUT, SRC, exam_scopes, write_index
+from build_exam_concepts import add_concepts
 
 DOCS = os.path.join(os.path.dirname(__file__), "..", "docs")
 SKIP = {"ethcs303"}
@@ -163,6 +165,7 @@ def build(page):
     # One or two decks would look like a whole course and plan far too little.
     if len(chapters) < 3:
         return None
+    add_concepts(code, chapters)
     total = sum(c["slides"] for c in chapters) or 1
     for c in chapters:
         c["minutes"] = max(20, round(c["slides"] * MINUTES_PER_SLIDE / 5) * 5)

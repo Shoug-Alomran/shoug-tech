@@ -254,7 +254,7 @@
   )
     return;
   var s = document.createElement("script");
-  s.src = "/javascripts/course-ratings.js?v=11";
+  s.src = "/javascripts/course-ratings.js?v=12";
   s.async = true;
   document.head.appendChild(s);
   // Private "MY GRADE" row for the student's own GPA (academic-record.js).
