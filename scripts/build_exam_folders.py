@@ -61,6 +61,9 @@ OVERRIDES: dict[str, str] = {
     # SE371's Quiz 1 and Quiz 2 are graded quizzes over several chapters, not chapter quizzes.
     "07-quiz-1-practice": "quizzes",
     "08-quiz-2-practice": "quizzes",
+    # SE322's graded quizzes from term 261.
+    "11-quiz-1-261": "quizzes",
+    "14-quiz-2-261": "quizzes",
 }
 
 # Attributes in any order: tiles may carry a style="--strip-..." before href.
