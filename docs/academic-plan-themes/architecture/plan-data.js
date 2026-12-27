@@ -1,6 +1,14 @@
 window.ARCH_PLAN = {
   title: "Bachelor of Architecture",
   source: "Official architecture study plan PDF (dated 27 December 2026)",
+  preparatory: [
+    { term: "prep1", courses: [
+      ["PE001", "Preparatory Physical Education I", 1], ["PDS001", "Preparatory Development Skills I", 1], ["MATH001", "Preparatory Math I", 3, [], true], ["ENG020", "Preparatory English I (L&S)", 4, [], true], ["ENG010", "Preparatory English I (R&W)", 4, [], true], ["CMP011", "Computer Fundamentals I", 1, [], true]
+    ]},
+    { term: "prep2", courses: [
+      ["PE002", "Preparatory Physical Education II", 1, ["PE001"]], ["PDS002", "Preparatory Development Skills II", 1, ["PDS001"]], ["MATH002", "Preparatory Math II", 3, ["MATH001"], true], ["ENG040", "Preparatory English II (L&S)", 4, ["ENG020"], true], ["ENG030", "Preparatory English II (R&W)", 4, ["ENG010"], true], ["CMP012", "Computer Fundamentals II", 1, ["CMP011"], true]
+    ]},
+  ],
   semesters: [
     { number: 1, courses: [
       ["ARCH 140", "Human and Built Environmental Factors", 2],

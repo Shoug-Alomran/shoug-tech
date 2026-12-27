@@ -1223,10 +1223,13 @@
 
     <script src="plan-data.js"></script>
     <script>
-      const COURSES_RAW = window.ARCH_PLAN.semesters.flatMap((semester) => semester.courses.map((row) => {
+      const COURSES_RAW = [
+        ...window.ARCH_PLAN.preparatory.flatMap((semester) => semester.courses.map((row) => ({ id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: semester.term === "prep1" ? 0 : 0.5, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")) }))),
+        ...window.ARCH_PLAN.semesters.flatMap((semester) => semester.courses.map((row) => {
         const elective = ["ARCH 367", "ARCH 401", "ARCH 431"].includes(row[0]);
         return { id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: semester.number, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")), ...(elective ? { group: "A" } : {}) };
-      }));
+      })),
+      ];
 
       let completed = new Set();
       let choices = { A: [] };
@@ -1406,7 +1409,7 @@
     <div class="c-name">${course.name}</div>
     <div class="c-prereqs">${prereqHtml}</div>
     <div class="c-bottom">
-      <span class="c-level-label">Level ${course.level}</span>
+      <span class="c-level-label">${course.level < 1 ? (course.level === 0 ? "Preparatory Year - Semester 1" : "Preparatory Year - Semester 2") : `Level ${course.level}`}</span>
       <span class="c-level-dot lvl${course.level}"></span>
     </div>
   `;

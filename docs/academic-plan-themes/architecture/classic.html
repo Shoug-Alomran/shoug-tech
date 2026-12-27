@@ -992,10 +992,13 @@
 
     <script src="plan-data.js"></script>
     <script>
-      const COURSES_RAW = window.ARCH_PLAN.semesters.flatMap((semester) => semester.courses.map((row) => {
+      const COURSES_RAW = [
+        ...window.ARCH_PLAN.preparatory.flatMap((semester) => semester.courses.map((row) => ({ id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: semester.term === "prep1" ? 0 : 0.5, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")) }))),
+        ...window.ARCH_PLAN.semesters.flatMap((semester) => semester.courses.map((row) => {
         const elective = ["ARCH 367", "ARCH 401", "ARCH 431"].includes(row[0]);
         return { id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: semester.number, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")), ...(elective ? { group: "A" } : {}) };
-      }));
+      })),
+      ];
 
       // State
       let completed = new Set();
@@ -1399,6 +1402,8 @@
           if (filtered.length === 0) return;
 
           const levelNames = {
+            0: "Preparatory Year - Semester 1",
+            0.5: "Preparatory Year - Semester 2",
             1: "Level 1",
             2: "Level 2",
             3: "Level 3",
@@ -1414,7 +1419,7 @@
           section.className = "level-section";
           section.innerHTML = `
           <div class="level-header">
-            <span class="level-badge">LVL ${level}</span>
+            <span class="level-badge">${level < 1 ? (level === 0 ? "PREP 1" : "PREP 2") : `LVL ${level}`}</span>
             <span class="level-title">${levelNames[level]}</span>
             <span class="level-meta">${doneCount}/${filtered.length} · ${filtered.reduce((s, c) => s + c.hours, 0)} hrs</span>
             <span class="level-toggle">

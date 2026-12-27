@@ -1236,12 +1236,13 @@
     <script>
       const SELECTED_TRACK = Math.max(0, Math.min(3, Number(new URLSearchParams(location.search).get("track") || 0)));
       const COURSES_RAW = [
+        ...window.LAW_PLAN.preparatory.flatMap((semester) => semester.courses.map((row) => ({ id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: semester.term === "prep1" ? 0 : 0.5, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")) }))),
         ...window.LAW_PLAN.semesters.flatMap((semester) => semester.courses.map((row) => {
-          const elective = row[0] === "HIST 151" || row[0] === "HIST 153";
-          return { id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: (semester.year - 1) * 2 + semester.term, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")), ...(elective ? { group: "A" } : {}) };
+          const group = ["HIST 151", "HIST 153"].includes(row[0]) ? "A" : ["ECON 102", "BUS 101", "LAW 380", "LAW 381", "LAW 382"].includes(row[0]) ? "C" : null;
+          return { id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: (semester.year - 1) * 2 + semester.term, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")), ...(group ? { group } : {}) };
         })),
         ...window.LAW_PLAN.tracks[SELECTED_TRACK].courses.map((row) => ({ id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: 7, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")), ...(SELECTED_TRACK === 3 ? { group: "B" } : {}) })),
-        { id: window.LAW_PLAN.coop[0].replaceAll(" ", ""), name: window.LAW_PLAN.coop[1], hours: window.LAW_PLAN.coop[2], level: 8, prereqs: [] },
+        { id: window.LAW_PLAN.coop[0].replaceAll(" ", ""), name: `${window.LAW_PLAN.coop[1]} (${window.LAW_PLAN.coopRequirement})`, hours: window.LAW_PLAN.coop[2], level: 8, prereqs: [] },
       ];
 
       let completed = new Set();
@@ -1271,8 +1272,8 @@
         return hours > 0 ? Math.round((points / hours) * 100) / 100 : null;
       }
       let choices = { A: null };
-      const GROUP_META = { A: "History and Political Systems (choose one)", B: "General Track (choose five)" };
-      const GROUP_LIMITS = { A: 1, B: 5 };
+      const GROUP_META = { A: "History and Political Systems (choose one)", B: "General Track (choose five)", C: "Year 3 elective (choose one)" };
+      const GROUP_LIMITS = { A: 1, B: 5, C: 1 };
       choices = Object.keys(GROUP_LIMITS).reduce((empty, group) => {
         empty[group] = GROUP_LIMITS[group] > 1 ? [] : null;
         return empty;
@@ -1441,6 +1442,8 @@
         let anyVisible = false;
 
         const levelNames = {
+          0: "Preparatory Year - Semester 1",
+          0.5: "Preparatory Year - Semester 2",
           1: "Freshman I",
           2: "Freshman II",
           3: "Sophomore I",

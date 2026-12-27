@@ -3251,20 +3251,24 @@
       // Law study plan data, adapted to the registrar grid's course model.
       const SELECTED_TRACK = Math.max(0, Math.min(3, Number(new URLSearchParams(location.search).get("track") || 0)));
       const LAW_PLAN_DATA = window.LAW_PLAN;
+      const PREP_NAME_AR = { PE001: "التربية البدنية التحضيرية 1", PDS001: "تطوير المهارات الدراسية 1", MATH001: "الرياضيات التحضيري 1", ENG020: "الإنجليزية التحضيرية 1 (استماع ومحادثة)", ENG010: "الإنجليزية التحضيرية 1 (قراءة وكتابة)", CMP011: "أساسيات الكمبيوتر 1", PE002: "التربية البدنية التحضيرية 2", PDS002: "تطوير المهارات الدراسية 2", MATH002: "الرياضيات التحضيري 2", ENG040: "الإنجليزية التحضيرية 2 (استماع ومحادثة)", ENG030: "الإنجليزية التحضيرية 2 (قراءة وكتابة)", CMP012: "أساسيات الكمبيوتر 2" };
       const COURSES = [
+        ...LAW_PLAN_DATA.preparatory.flatMap((semester) => semester.courses.map((row) => ({ code: row[0], name: PREP_NAME_AR[row[0]] || row[1], nameEn: row[1], prepHours: row[2], prereqs: row[3] || [], examEligible: row[4] || false, term: semester.term }))),
         ...LAW_PLAN_DATA.semesters.flatMap((semester) => semester.courses.map((row) => {
-          const elective = row[0] === "HIST 151" || row[0] === "HIST 153";
-          return { code: row[0], name: row[1], nameEn: row[1], hours: row[2], prereqs: row[3] || [], ...(elective ? { group: "law-history" } : { term: `t${(semester.year - 1) * 2 + semester.term}` }) };
+          const group = ["HIST 151", "HIST 153"].includes(row[0]) ? "law-history" : ["ECON 102", "BUS 101", "LAW 380", "LAW 381", "LAW 382"].includes(row[0]) ? "law-year3" : null;
+          return { code: row[0], name: row[1], nameEn: row[1], hours: row[2], prereqs: row[3] || [], ...(group ? { group } : { term: `t${(semester.year - 1) * 2 + semester.term}` }) };
         })),
         ...LAW_PLAN_DATA.tracks[SELECTED_TRACK].courses.map((row) => ({ code: row[0], name: row[1], nameEn: row[1], hours: row[2], prereqs: row[3] || [], ...(SELECTED_TRACK === 3 ? { group: "law-general" } : { term: "t7" }) })),
-        { code: LAW_PLAN_DATA.coop[0], name: LAW_PLAN_DATA.coop[1], nameEn: LAW_PLAN_DATA.coop[1], hours: LAW_PLAN_DATA.coop[2], prereqs: [], term: "t8" },
+        { code: LAW_PLAN_DATA.coop[0], name: `${LAW_PLAN_DATA.coop[1]} (${LAW_PLAN_DATA.coopRequirement})`, nameEn: `${LAW_PLAN_DATA.coop[1]} (${LAW_PLAN_DATA.coopRequirement})`, hours: LAW_PLAN_DATA.coop[2], prereqs: [], term: "t8" },
       ];
       const ELECTIVE_GROUPS = [
         { id: "law-history", label: "History and Political Systems - choose one", required: 3 },
+        { id: "law-year3", label: "Year 3 elective - choose one", required: 3 },
         ...(SELECTED_TRACK === 3 ? [{ id: "law-general", label: "General Track - choose five advanced courses", required: 15 }] : []),
       ];
       const ELECTIVE_SLOTS = [
         { group: "law-history", term: "t2", count: 1 },
+        { group: "law-year3", term: "t5", count: 1 },
         ...(SELECTED_TRACK === 3 ? [{ group: "law-general", term: "t7", count: 5 }] : []),
       ];
 

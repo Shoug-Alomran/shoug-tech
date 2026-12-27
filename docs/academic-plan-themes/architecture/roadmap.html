@@ -1328,10 +1328,13 @@
       /* ══════════════════════════════════════
            DATA (degree plan)
         ══════════════════════════════════════ */
-      const COURSES = window.ARCH_PLAN.semesters.flatMap((semester) => semester.courses.map((row) => {
+      const COURSES = [
+        ...window.ARCH_PLAN.preparatory.flatMap((semester) => semester.courses.map((row) => ({ id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: semester.term === "prep1" ? 0 : 0.5, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")) }))),
+        ...window.ARCH_PLAN.semesters.flatMap((semester) => semester.courses.map((row) => {
         const elective = ["ARCH 367", "ARCH 401", "ARCH 431"].includes(row[0]);
         return { id: row[0].replaceAll(" ", ""), name: row[1], hours: row[2], level: semester.number, prereqs: (row[3] || []).map((code) => code.replaceAll(" ", "")), ...(elective ? { group: "A" } : {}) };
-      }));
+      })),
+      ];
       const COURSES_RAW = COURSES;
 
       const LEVEL_META = {
@@ -1586,7 +1589,7 @@
       <div class="level-node">
         <div class="level-bubble" style="--lc:${lc.c};--lcb:${lc.bg};">${lm.emoji}</div>
         <div class="level-meta">
-          <div class="level-num-label">Level ${lv}</div>
+          <div class="level-num-label">${lv < 1 ? (lv === 0 ? "Prep 1" : "Prep 2") : `Level ${lv}`}</div>
           <div class="level-done-frac">${doneCount}/${totalCount}</div>
         </div>
         <div class="level-connector" style="background:${lc.c}"></div>
