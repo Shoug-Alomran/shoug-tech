@@ -2188,6 +2188,7 @@
       esc(noun.toLowerCase()) +
       '</div><div class="sp-next-main"><div><div class="sp-next-course">' +
       esc(nc) +
+      examTypeTagHtml(next) +
       '</div><div class="sp-next-when">' +
       esc(examLabel(next)) +
       (next.location ? " · " + esc(next.location) : "") +
@@ -2301,6 +2302,7 @@
             lead +
             '<div class="sp-card-body"><div class="sp-card-code">' +
             esc(course) +
+            (past || exam ? examTypeTagHtml(past || exam) : "") +
             "</div>" +
             body +
             "</div></div>"
@@ -2777,7 +2779,9 @@
               hue(C.courseLabel(e.course)) +
               "><b>" +
               esc(C.courseLabel(e.course)) +
-              "</b><span>" +
+              "</b>" +
+              examTypeTagHtml(e) +
+              "<span>" +
               esc(examLabel(e)) +
               "</span></li>"
             );
@@ -2800,7 +2804,9 @@
             return (
               '<div class="sp-job"><b>' +
               esc(j.course) +
-              "</b><span>" +
+              "</b>" +
+              examTypeTagHtml(j.exam) +
+              "<span>" +
               hours(j.need) +
               " planned before " +
               esc(examLabel(j.exam)) +
@@ -3820,7 +3826,7 @@
       '<div class="sp-course-title"><div class="sp-eyebrow">' +
       esc(course) +
       (exam
-        ? " · " + esc(seasonInfo(sid).noun) + " " + esc(examLabel(exam))
+        ? " · " + esc(examTypeLabel(exam)) + " · " + esc(examLabel(exam))
         : "") +
       "</div><h3>" +
       esc(a.title || course) +
