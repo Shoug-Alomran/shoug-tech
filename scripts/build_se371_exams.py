@@ -21,14 +21,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from se371_exams import hints, html_css, js_dom, kit, server  # noqa: E402
+from se371_exams import hints, html_css, js_dom, kit, past_finals, past_quizzes, server  # noqa: E402
 
 DOCS = ROOT / "docs"
 URL = "/academics/software-engineering/se371/exams/"
 EXAMS = DOCS / URL.strip("/")
 WRAPPER = DOCS / "academics/software-engineering/se423/exams/03-estimation-quiz/index.html"
 SITE = "https://shoug-tech.com"
-VERSION = 2
+VERSION = 3
 
 # slug, title, minutes, questions
 ALL = [
@@ -42,6 +42,12 @@ ALL = [
     ("08-quiz-2-practice", "Quiz 2 Practice - Chapters 4 and 5", 45, js_dom.quiz2),
     ("09-major-exam-practice", "Major Exam Practice - Chapters 5 and 6", 90, server.major),
     ("10-final-exam-practice", "Final Exam Practice - Chapters 2 to 7", 120, server.final),
+    ("11-quiz-1-252-past-paper", "Quiz 1 Past Paper - Term 252", 80, past_quizzes.quiz1_252),
+    ("12-quiz-2-past-paper", "Quiz 2 Past Paper", 30, past_quizzes.quiz2_past),
+    ("13-final-222-past-paper", "Final Exam Past Paper - Term 222", 180, past_finals.final_222),
+    ("14-final-241-past-paper", "Final Exam Past Paper - Term 241", 180, past_finals.final_241),
+    ("15-final-242-past-paper", "Final Exam Past Paper - Term 242", 180, past_finals.final_242),
+    ("16-final-252-reconstructed", "Final Exam Term 252 - Student Reconstruction", 180, past_finals.final_252),
 ]
 E_ = html.escape
 
@@ -54,6 +60,8 @@ def validate(slug, questions):
         names = [f["name"] for f in q["files"]]
         editable = [f["name"] for f in q["files"] if not f["locked"]]
         assert sorted(q["solution"]) == sorted(editable), f"{slug} q{n}: solution files {sorted(q['solution'])} != {editable}"
+        main_file = (q.get("run") or {}).get("main")
+        assert main_file is None or main_file in editable, f"{slug} q{n}: main file {main_file} is not one the student edits"
         for s in q["steps"]:
             assert s["checks"], f"{slug} q{n}: a step has no check"
             for c in s["checks"]:

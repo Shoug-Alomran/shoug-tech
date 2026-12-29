@@ -1042,10 +1042,7 @@
   </head>
   <body
     data-key="se371-07-working-with-databases"
-    data-course="se371"
-    data-deck="07-working-with-databases"
-    data-chapter="Ch 7"
-  >
+   data-course="se371" data-deck="07-working-with-databases" data-chapter="Ch 7">
     <header class="top">
       <div class="wrap">
         <div class="brand">
@@ -2495,10 +2492,18 @@
           </figure>
         </div>
       </section>
-      <section class="card bare" id="slide-20" data-slide="20">
+      <section class="card" id="slide-20" data-slide="20">
         <header class="card-head">
           <span class="sn">Slide 20 <span>/ 47</span></span>
           <h3>Create the data model</h3>
+          <button
+            type="button"
+            class="note-toggle"
+            aria-expanded="true"
+            aria-controls="notes-20"
+          >
+            Hide notes
+          </button>
         </header>
         <div class="row">
           <figure class="slide">
@@ -2749,6 +2754,82 @@
               </rect>
             </svg>
           </figure>
+          <div class="notes" id="notes-20">
+            <section class="exam" aria-label="Exam practice for slide 20">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/14-final-241-past-paper/" target="_top">Final 241</a> Q4</span><span class="qn">Q1</span></header><p><strong>Add and update trips in MySQL.</strong> Final 241, question 4 (12 points): model 4, adding 4, updating 4. The page <code>manage_trips.ejs</code> has two forms and shows <code>message</code> and <code>error</code> at the top. The paper also gives marks for the setup: <code>npm init -y</code>, <code>npm install express ejs dotenv body-parser sequelize mysql2</code> and the <code>.env</code> file. That part is done for you here. HTML forms can only send GET or POST, so the update is also a POST.<br>1. <code>trip.js</code>: define the columns <code>name</code>, <code>description</code> and <code>image</code> as text. Do not create an id; Sequelize manages it.<br>2. <code>app.js</code>: import the model <code>Trip</code>.<br>3. <code>GET /manage_trips/</code> renders <code>manage_trips</code>. The template needs a <code>message</code> and an <code>error</code>, both empty here.<br>4. <code>POST /api/trips/v1</code> saves the trip sent by the form.<br>5. It then renders <code>manage_trips</code> again with a success <code>message</code> and an empty <code>error</code>.<br>6. <code>POST /api/trips/v1/update</code> finds the trip by its <code>name</code> and saves its new <code>description</code> and <code>image</code>.<br>7. It then renders <code>manage_trips</code> with a success <code>message</code>. If no trip has that name, it renders it with an <code>error</code> instead.<br>8. Leave no errors in your code: it runs from the first line to the last.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>model/trip.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const db = require(&quot;../config/database&quot;);
+const { DataTypes } = require(&quot;sequelize&quot;);
+
+const Trip = db.sequelize.define(&quot;Trip&quot;, {
+  name: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  description: {
+    type: DataTypes.STRING
+  },
+  image: {
+    type: DataTypes.STRING
+  }
+});
+
+db.sequelize.sync({ alter: true });
+
+module.exports = { Trip };</code></pre><p><strong>app.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const express = require(&quot;express&quot;);
+const bodyParser = require(&quot;body-parser&quot;);
+require(&quot;dotenv&quot;).config();
+const db = require(&quot;./config/database&quot;);
+const { Trip } = require(&quot;./model/trip&quot;);
+
+const app = express();
+app.use(express.static(&quot;public&quot;));
+app.use(bodyParser.urlencoded({ extended: false }));
+app.use(bodyParser.json());
+app.set(&quot;view engine&quot;, &quot;ejs&quot;);
+
+app.get(&quot;/manage_trips/&quot;, (request, response) =&gt; {
+  response.render(&quot;manage_trips&quot;, { message: &quot;&quot;, error: &quot;&quot; });
+});
+
+// Add a trip then re-render the page
+app.post(&quot;/api/trips/v1&quot;, async (request, response) =&gt; {
+  const { name, description, image } = request.body;
+  try {
+    const trip = Trip.build({ name, description, image });
+    await trip.save();
+    response.render(&quot;manage_trips&quot;, { message: &quot;Trip Added&quot;, error: &quot;&quot; });
+  } catch (error) {
+    response.render(&quot;manage_trips&quot;, { message: &quot;&quot;, error: &quot;Could not add the trip&quot; });
+  }
+});
+
+// Search for a trip by name then update it
+app.post(&quot;/api/trips/v1/update&quot;, async (request, response) =&gt; {
+  const { name, description, image } = request.body;
+  try {
+    const trip = await Trip.findOne({ where: { name: name } });
+    if (!trip) {
+      return response.render(&quot;manage_trips&quot;, { message: &quot;&quot;, error: &quot;Trip not found&quot; });
+    }
+    trip.description = description;
+    trip.image = image;
+    await trip.save();
+    response.render(&quot;manage_trips&quot;, { message: &quot;Trip Updated&quot;, error: &quot;&quot; });
+  } catch (error) {
+    response.render(&quot;manage_trips&quot;, { message: &quot;&quot;, error: &quot;Could not update the trip&quot; });
+  }
+});
+
+app.use((request, response) =&gt; {
+  response.status(404).render(&quot;404&quot;);
+});
+
+app.listen(process.env.PORT, async () =&gt; {
+  await db.connectToDB();
+  console.log(`Server is listening at http://localhost:${process.env.PORT}`);
+});</code></pre></details></article>
+            </section>
+          </div>
         </div>
       </section>
       <section class="card" id="slide-21" data-slide="21">
@@ -3196,6 +3277,50 @@
                 <div class="body"><p>Model.create({…}) inserts a row.</p></div>
               </li>
             </ol>
+            <section class="exam" aria-label="Exam practice for slide 23">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/13-final-222-past-paper/" target="_top">Final 222</a> Q5</span><span class="qn">Q1</span></header><p><strong>RentATool: server and database.</strong> Final 222, requirements 1, 10, 11 and 12. The 2023 paper builds one website, RentATool, where people rent out their construction tools. Write the three routes of <code>app.js</code>. In 2023 the course used MongoDB with mongoose. This version uses MySQL with Sequelize, as the course does now; the routes are the same. The paper also gives marks for the setup: <code>npm init -y</code>, <code>npm install express ejs dotenv sequelize mysql2</code> and the <code>.env</code> file. That part is done for you here.<br>1. <code>GET /</code> renders <code>homepage</code> with all the tools of the database, under the name <code>tools</code>. (3 marks for the two pages)<br>2. <code>GET /toolsmanagement</code> renders <code>toolsmanagement</code> with <code>tools</code>, <code>categories</code> and an empty <code>error</code>.<br>3. <code>POST /tools</code> adds the tool sent by the form to the database. (6 marks)<br>4. After adding, the user sees the management page again, with the new tool in the table: render it with the new list, or redirect to it. (4 marks)<br>5. If saving fails, catch the error and render <code>toolsmanagement</code> again with the <code>error</code> text <code>Couldn&#x27;t save data.</code> (2 marks)<br>6. Leave no errors in your code: it runs from the first line to the last.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>app.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const express = require(&quot;express&quot;);
+require(&quot;dotenv&quot;).config();
+const db = require(&quot;./config/database&quot;);
+const { Tool } = require(&quot;./model/tool&quot;);
+const categories = [&quot;power tools&quot;, &quot;saw tools&quot;, &quot;hand tools&quot;];
+
+const app = express();
+app.use(express.static(&quot;public&quot;));
+app.use(express.urlencoded({ extended: false }));
+app.set(&quot;view engine&quot;, &quot;ejs&quot;);
+
+// homepage get route
+app.get(&quot;/&quot;, async (request, response) =&gt; {
+  const tools = await Tool.findAll();
+  response.render(&quot;homepage&quot;, { tools: tools });
+});
+
+// toolsmanagement get route
+app.get(&quot;/toolsmanagement&quot;, async (request, response) =&gt; {
+  const tools = await Tool.findAll();
+  response.render(&quot;toolsmanagement&quot;, { tools: tools, categories: categories, error: &quot;&quot; });
+});
+
+// add Tool route
+app.post(&quot;/tools&quot;, async (request, response) =&gt; {
+  const { code, name, category, price, description, image } = request.body;
+  let error = &quot;&quot;;
+  try {
+    const tool = Tool.build({ code, name, category, price, description, image });
+    await tool.save();
+  } catch (e) {
+    error = &quot;Couldn&#x27;t save data.&quot;;
+  }
+  const tools = await Tool.findAll();
+  response.render(&quot;toolsmanagement&quot;, { tools: tools, categories: categories, error: error });
+});
+
+app.listen(process.env.PORT, async () =&gt; {
+  await db.connectToDB();
+  console.log(`Server is listening at http://localhost:${process.env.PORT}`);
+});</code></pre></details></article>
+            </section>
           </div>
         </div>
       </section>
@@ -3346,10 +3471,18 @@
           </figure>
         </div>
       </section>
-      <section class="card bare" id="slide-27" data-slide="27">
+      <section class="card" id="slide-27" data-slide="27">
         <header class="card-head">
           <span class="sn">Slide 27 <span>/ 47</span></span>
           <h3>Search for employees by criteria</h3>
+          <button
+            type="button"
+            class="note-toggle"
+            aria-expanded="true"
+            aria-controls="notes-27"
+          >
+            Hide notes
+          </button>
         </header>
         <div class="row">
           <figure class="slide">
@@ -3368,6 +3501,77 @@
               aria-hidden="true"
             ></svg>
           </figure>
+          <div class="notes" id="notes-27">
+            <section class="exam" aria-label="Exam practice for slide 27">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/16-final-252-reconstructed/" target="_top">Final 252, rebuilt by a student</a> Q4</span><span class="qn">Q1</span></header><p><strong>Best deal finder with MySQL.</strong> Question 4 (12 points, estimated): setup 1, model 3, insertion 4, best deal 4. The given page has a form that adds a restaurant (POST) and a form that finds the cheapest one within a budget (GET). This paper was rebuilt by a student from their own answers to the 252 final, so the wording and the marks are not official. The paper also gives marks for the setup: <code>npm init -y</code>, <code>npm install express dotenv sequelize mysql2</code> and the <code>.env</code> file. That part is done for you here.<br>1. <code>restaurant.js</code>: define <code>name</code> (a string that can&#x27;t be null), <code>cuisine</code> and <code>location</code> (strings), <code>rating</code> and <code>price_per_person</code> (integers). Do not create an id.<br>2. <code>app.js</code>: import the model <code>Restaurant</code>.<br>3. <code>POST /api/restaurant/insert/</code> saves the restaurant sent by the form.<br>4. Whether saving works or fails, that route sends the user back to <code>/</code>.<br>5. <code>GET /api/restaurant/best-deal/</code> reads <code>cuisine</code> and <code>budget</code> from the query string and finds the restaurants of that cuisine whose <code>price_per_person</code> is at most the budget. It answers with JSON: <code>count</code> is how many there are.<br>6. In the same answer, <code>best</code> is the cheapest of those restaurants.<br>7. Leave no errors in your code: it runs from the first line to the last.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>model/restaurant.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const db = require(&quot;../config/database&quot;);
+const { DataTypes } = require(&quot;sequelize&quot;);
+
+const Restaurant = db.sequelize.define(&quot;Restaurant&quot;, {
+  name: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  cuisine: {
+    type: DataTypes.STRING
+  },
+  location: {
+    type: DataTypes.STRING
+  },
+  rating: {
+    type: DataTypes.INTEGER,
+    validate: { min: 1, max: 5 }
+  },
+  price_per_person: {
+    type: DataTypes.INTEGER
+  }
+});
+
+db.sequelize.sync({ alter: true });
+
+module.exports = { Restaurant };</code></pre><p><strong>app.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">require(&quot;dotenv&quot;).config();
+const { Op } = require(&quot;sequelize&quot;);
+const express = require(&quot;express&quot;);
+const db = require(&quot;./config/database&quot;);
+const { Restaurant } = require(&quot;./model/restaurant&quot;);
+
+const app = express();
+app.use(express.urlencoded({ extended: false }));
+app.use(express.json());
+app.use(express.static(&quot;public&quot;));
+
+app.get(&quot;/&quot;, (request, response) =&gt; {
+  response.sendFile(&quot;./public/pages/index.html&quot;, { root: __dirname });
+});
+
+app.post(&quot;/api/restaurant/insert/&quot;, async (request, response) =&gt; {
+  const { name, cuisine, location, rating, price_per_person } = request.body;
+  try {
+    const restaurant = Restaurant.build({ name, cuisine, location, rating, price_per_person });
+    await restaurant.save();
+  } catch (error) {
+    console.log(error.message);
+  }
+  response.redirect(&quot;/&quot;);
+});
+
+app.get(&quot;/api/restaurant/best-deal/&quot;, async (request, response) =&gt; {
+  const { cuisine, budget } = request.query;
+  const matches = await Restaurant.findAll({
+    where: {
+      [Op.and]: [{ cuisine: cuisine }, { price_per_person: { [Op.lte]: budget } }]
+    },
+    order: [[&quot;price_per_person&quot;, &quot;ASC&quot;]]
+  });
+  response.json({ best: matches[0], count: matches.length });
+});
+
+app.listen(process.env.PORT, async () =&gt; {
+  await db.connectToDB();
+  console.log(`Server is listening at http://localhost:${process.env.PORT}`);
+});</code></pre></details></article>
+            </section>
+          </div>
         </div>
       </section>
       <section class="card bare" id="slide-28" data-slide="28">
@@ -3666,10 +3870,18 @@
           </figure>
         </div>
       </section>
-      <section class="card bare" id="slide-38" data-slide="38">
+      <section class="card" id="slide-38" data-slide="38">
         <header class="card-head">
           <span class="sn">Slide 38 <span>/ 47</span></span>
           <h3>More on WHERE clause: gt, lt</h3>
+          <button
+            type="button"
+            class="note-toggle"
+            aria-expanded="true"
+            aria-controls="notes-38"
+          >
+            Hide notes
+          </button>
         </header>
         <div class="row">
           <figure class="slide">
@@ -3688,6 +3900,72 @@
               aria-hidden="true"
             ></svg>
           </figure>
+          <div class="notes" id="notes-38">
+            <section class="exam" aria-label="Exam practice for slide 38">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/15-final-242-past-paper/" target="_top">Final 242</a> Q4</span><span class="qn">Q1</span></header><p><strong>Insert and search books in MySQL.</strong> Final 242, question 4 (10 points): database 2, model 2, insertion 2, search 4. The page <code>page/index.html</code> has a form that inserts a book and a form that searches by category and count. The paper also gives marks for the setup: <code>npm init -y</code>, <code>npm install express dotenv sequelize mysql2</code> and the <code>.env</code> file. That part is done for you here. The connection in <code>config/database.js</code> is ready too.<br>1. <code>model.js</code>: create the data model of <code>Book</code> with the attributes <code>title</code>, <code>author</code> and <code>category</code> (strings) and <code>count</code> (an integer).<br>2. <code>app.js</code>: import the model <code>Book</code>, and <code>Op</code> from <code>sequelize</code>.<br>3. <code>POST /api/books/v1/insert</code> saves the book sent by the form.<br>4. After saving, it shows the confirmation <code>Successful Insertion</code>.<br>5. <code>GET /api/books/v1/search</code> reads <code>category_search</code> and <code>count_search</code> from the address, and answers with <code>Total books</code> and the number of books in that category with a count below that number.<br>6. The answer has only the number, not the books themselves, and the database does the filtering with an operator of <code>Op</code>.<br>7. Leave no errors in your code: it runs from the first line to the last.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>model/model.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const db = require(&quot;../config/database&quot;);
+const { DataTypes } = require(&quot;sequelize&quot;);
+
+const Book = db.sequelize.define(&quot;Book&quot;, {
+  title: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  author: {
+    type: DataTypes.STRING
+  },
+  count: {
+    type: DataTypes.INTEGER
+  },
+  category: {
+    type: DataTypes.STRING
+  }
+});
+
+db.sequelize.sync({ alter: true });
+
+module.exports = { Book };</code></pre><p><strong>app.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const express = require(&quot;express&quot;);
+require(&quot;dotenv&quot;).config();
+const db = require(&quot;./config/database&quot;);
+const { Op } = require(&quot;sequelize&quot;);
+const { Book } = require(&quot;./model/model&quot;);
+
+const app = express();
+app.use(express.static(&quot;public&quot;));
+app.use(express.urlencoded({ extended: false }));
+
+app.get(&quot;/&quot;, (request, response) =&gt; {
+  response.sendFile(&quot;./page/index.html&quot;, { root: __dirname });
+});
+
+app.post(&quot;/api/books/v1/insert&quot;, async (request, response) =&gt; {
+  const { title, author, count, category } = request.body;
+  try {
+    const book = Book.build({ title, author, count, category });
+    await book.save();
+    response.send(&quot;&lt;h3&gt;Successful Insertion&lt;/h3&gt;&quot;);
+  } catch (error) {
+    response.status(500).send(&quot;&lt;h3&gt;Insertion failed&lt;/h3&gt;&quot;);
+  }
+});
+
+app.get(&quot;/api/books/v1/search&quot;, async (request, response) =&gt; {
+  const { category_search, count_search } = request.query;
+  const total = await Book.count({
+    where: {
+      category: category_search,
+      count: { [Op.lt]: count_search }
+    }
+  });
+  response.send(`&lt;h3&gt;Total books&lt;/h3&gt;&lt;p&gt;${total}&lt;/p&gt;`);
+});
+
+app.listen(process.env.PORT, async () =&gt; {
+  await db.connectToDB();
+  console.log(`Server is listening at http://localhost:${process.env.PORT}`);
+});</code></pre></details></article>
+            </section>
+          </div>
         </div>
       </section>
       <section class="card bare" id="slide-39" data-slide="39">

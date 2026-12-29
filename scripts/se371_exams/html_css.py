@@ -3,11 +3,12 @@ from .kit import clean, css, el, f, fn, page, question, raw, step
 
 LABELS = """
 var inputs = [].slice.call(doc.querySelectorAll("form input, form select, form textarea")).filter(function (i) {
-  return !/^(submit|reset|button|hidden|radio|checkbox)$/.test(i.getAttribute("type") || "");
+  return !/^(submit|reset|button|image|hidden|radio|checkbox)$/.test(i.getAttribute("type") || "");
 });
 if (!inputs.length) return { msg: "There are no form fields to label yet." };
 for (var i = 0; i < inputs.length; i++) {
   var id = inputs[i].id;
+  if (inputs[i].closest("label")) continue;
   if (!id) return { el: inputs[i], msg: "This field has no id, so a label can't point at it." };
   if (!doc.querySelector('label[for="' + id + '"]')) return { el: inputs[i], msg: 'No label has for="' + id + '".' };
 }

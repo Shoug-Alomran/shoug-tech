@@ -8,8 +8,9 @@ Each paper becomes docs/academics/software-engineering/se401/exams/<slug>/ with:
 
 Questions follow the original papers' order and marks. Shared helpers and the
 page CSS come from build_se423_past_papers.py. Run:
-  python3 scripts/build_se401_past_papers.py
-then rebuild the sidebar (scripts/build_academic_sidebar.py).
+  PYTHONUTF8=1 python scripts/build_se401_past_papers.py 16-final-252
+The live 14 and 15 pages carry later edits (meta tags, analytics, compact sidebar), so name only the
+paper you are adding; scripts/add_se401_final_252.py finishes it (wrapper, tiles, sidebar, indexes).
 """
 import json
 import re
@@ -299,6 +300,155 @@ def past_mcq():
     ]
 
 
+# ------------------------------------------------------------ Final Exam (252)
+TICKET = """public class TicketPriceCalculator {
+
+  public static String calculateTicketType(int age, int hoursBeforeFlight) {
+    /*
+      Determines ticket category based on:
+      - age: 0-120
+      - hoursBeforeFlight: 0-72
+
+      Returns:
+      - "Invalid Input" if values are out of range
+      - Ticket category otherwise
+    */
+    if (age < 0 || age > 120)
+      return "Invalid Input";
+
+    if (hoursBeforeFlight < 0 || hoursBeforeFlight > 72)
+      return "Invalid Input";
+
+    if (age <= 12)
+      return "Child Ticket";
+    else if (hoursBeforeFlight <= 3)
+      return "Urgent Booking";
+    else if (age >= 60)
+      return "Senior Ticket";
+    else
+      return "Regular Ticket";
+  }
+}"""
+GRADE = """public class GradeService {
+
+  public static String getLetterGrade(int score) {
+    /*
+      Returns letter grade based on score:
+      0-59 -> F
+      60-69 -> D
+      70-79 -> C
+      80-89 -> B
+      90-100 -> A
+    */
+    if (score < 0 || score > 100)
+      return "Invalid";
+
+    if (score >= 90)
+      return "A";
+    else if (score >= 80)
+      return "B";
+    else if (score >= 70)
+      return "C";
+    else if (score >= 60)
+      return "D";
+    else
+      return "F";
+  }
+}"""
+BANK252 = ["Black box testing", "Verification", "Beta Testing", "Validation", "Test Analysis", "Test Design", "Alpha Testing",
+           "White box testing", "Performance testing", "Quality Assurance", "Quality Process", "Quality Control",
+           "Pesticide Paradox", "Zero Testing", "No Result Testing"]
+
+
+def final252():
+    def one(*a):
+        it = mcq(*a)
+        it["pts"] = 1
+        return it
+
+    def fill(letter, text, answer, why, c):
+        return picks(text, BANK252, [(f"({letter})", BANK252.index(answer))], 1, c, why)
+
+    q1 = [
+        one("“Reusability of test cases” is an example of?", ["Compatibility testing", "Useability testing", "Test Automation", "Test Suite"], 2, "Reusability of test cases is on the slides' list of benefits of website test automation, with faster feedback, improved test efficiency, reduced expenses and faster time to market.", "Test automation"),
+        one("Which of the following “Cover all possible combinations of every condition”:", ["Statement coverage", "Compound condition coverage", "Modified condition coverage", "Embedding code coverage"], 1, "Compound (multiple) condition coverage needs every combination of condition outcomes in each decision. Statement coverage only runs each line once.", "Code coverage"),
+        one("Which of the following associates with “Different network service providers” in mobile testing", ["Limited Memory or processor", "Benefits of Mobile App testing", "Challenges in Mobile App testing", "All of the above"], 2, "The slides list different network service providers under the challenges in mobile app testing, next to the variety of devices and operating platforms.", "Mobile testing"),
+        one("The principle “Testing shows the presence of defects, not their absence” means:", ["Testing guarantees bug-free software", "Software without detected bugs is always correct", "Testing can reduce risk but cannot prove perfection", "Testing should stop after one successful execution"], 2, "Principle 1: testing lowers the probability of undiscovered defects, but finding none is not a proof of correctness.", "Testing principles"),
+        one("A software company establishes coding standards, conducts process audits, and provides quality training for developers before testing even begins. Which activity is being emphasized?", ["Debugging", "Software testing", "Quality Assurance", "System testing"], 2, "Standards, audits and training work on the process and prevent defects, which is quality assurance. Testing and debugging work on the product.", "Quality assurance"),
+        one("A company performs testing activities during planning, development, deployment, and maintenance phases of a software product. This demonstrates that testing:", ["Is only needed before release", "Is an essential activity throughout the SDLC", "Is performed only by developers", "Is less important than coding"], 1, "Testing has a role in all stages of the product's life cycle: planning, development, maintenance and operations.", "Role of testing"),
+        one("A software product passed all technical tests, but customers complained because the system did not meet their actual business needs. Which testing principle is most related to this situation?", ["Pesticide paradox", "Defect clustering", "Absence of error fallacy", "Exhaustive testing"], 2, "Principle 7: finding and fixing defects does not help if the system doesn't fulfil the users' needs and expectations.", "Testing principles"),
+        one("A company assigned a third-party testing company to test software developed by their programmers. What is the main testing benefit of this approach?", ["Independent testers identify defects more effectively", "Developers are not allowed to test software", "Independent testing removes the need for unit testing", "Testing becomes unnecessary after release"], 0, "A certain degree of independence is often more effective at finding defects and failures. An outside organization is the highest level of independence. Unit testing by the developers is still needed.", "Independent testing"),
+        one("Which of the following explains why exhaustive testing is impossible in most software systems?", ["Developers usually avoid writing enough test cases", "The number of possible inputs, paths, and conditions is too large to test completely", "Testing tools cannot execute complex software", "Exhaustive testing is unnecessary because software rarely contains defects"], 1, "Even one small loop on the slides has 10¹⁴ paths, which would take 3,170 years at one test per millisecond.", "Exhaustive testing"),
+        one("Which statement best describes the objective of software testing?", ["Testing only verifies that software performs expected functions", "Testing ensures the software performs correctly and avoids unintended behavior", "Testing guarantees the software is completely defect-free", "Testing eliminates the need for software maintenance"], 1, "Myth #2 on the slides: checking that the software does what it should is only partly the objective; testing also checks that it does not do what it should not.", "Role of testing"),
+    ]
+    q2 = [
+        fill("A", "1. ________ (A) refers to the situation where repeated execution of the same tests no longer finds new defects.", "Pesticide Paradox", "Principle 5: the same tests repeated over and over stop finding new bugs, so they must be reviewed and revised.", "Testing principles"),
+        fill("B", "2. ________ (B) testing is conducted internally by the development team before releasing the software to external users for feedback.", "Alpha Testing", "Alpha testing is performed at the developing organization's site; beta testing at the customers' own locations.", "Acceptance testing"),
+        fill("C", "3. ________ (C) is used to verify internal logic, paths, and conditions within the program.", "White box testing", "White box testing needs access to the code and maps it to functionality; black box testing only sees external behaviour.", "White box testing"),
+        fill("D", "4. ________ (D) is the process of creating test cases and test data for software testing.", "Test Design", "Test analysis decides what to test (the test conditions); test design creates and specifies the test cases and test data.", "Test development process"),
+        fill("E", "5. ________ (E) is the process of checking the software by executing it in a test or simulated environment.", "Verification", "From the Software Quality slides: verification executes the program in a test or simulated environment (functional, integration tests); validation executes it in a real environment or with real users (usability, beta tests).", "Verification vs validation"),
+        fill("F", "6. ________ (F) refers to the planned and systematic way of monitoring the quality of process which is followed to produce a quality product.", "Quality Assurance", "This is the slides' definition of QA: it watches the process. Quality control is concerned with the quality of the product.", "QA vs QC"),
+        fill("G", "7. The ________ (G) provides a framework for selecting and arranging software development activities, considering interactions and trade-offs with other important goals.", "Quality Process", "The Software Quality slides say the quality process provides a framework for selecting and arranging activities, considering interactions and trade-offs with other important goals.", "Quality process"),
+    ]
+    q3 = [
+        one("A1. What is the main objective of testing the method calculateTicketType?", ["Improve code formatting", "Verify correct ticket classification and invalid input handling", "Increase memory efficiency", "Convert the program into another language"], 1, "The tests check that each valid combination gets the right ticket type and that out-of-range values return “Invalid Input”.", "Test cases"),
+        one("A2. Which of the following best describes a good test condition for this method?", ["Checking whether the method prints results faster", "Testing only valid inputs (age = 30, hoursBeforeFlight = 10)", "Verifying both valid and invalid input combinations against expected outputs", "Changing the method implementation to improve performance"], 2, "Good conditions cover valid and invalid inputs, and each one has an expected output to compare with.", "Test conditions"),
+        one("A3. Which of the following test cases belongs to the same equivalence partition as age = 25?", ["age = -5, hoursBeforeFlight = 10", "age = 8, hoursBeforeFlight = 15", "age = 40, hoursBeforeFlight = 20", "age = 121, hoursBeforeFlight = 5"], 2, "Ages 13–59 are treated the same way. −5 and 121 are in the invalid partitions and 8 is in the child partition (0–12).", "Equivalence partitioning"),
+        one("A4. Which option represents a complete and correct test case?", ["Verify invalid age", "age = -1, hoursBeforeFlight = 5; Expected result: “Invalid Input”", "Test senior ticket logic", "Ensure output correctness"], 1, "A test case needs specific inputs and an expected result. The other three only name something to test.", "Test cases"),
+        one("A5. Which test case demonstrates boundary value analysis?", ["age = 0, hoursBeforeFlight = 0", "age = 25, hoursBeforeFlight = 20", "age = 35, hoursBeforeFlight = 10", "age = 60, hoursBeforeFlight = 5"], 0, "0 is the lower boundary of both fields. (60 is also the edge of the senior category, but hoursBeforeFlight = 5 is not a boundary, so A is the best answer.)", "Boundary value analysis"),
+        one("A6. How many decision points exist in the method?", ["4", "5", "6", "7"], 1, "There are five if statements: two range checks, age <= 12, hoursBeforeFlight <= 3 and age >= 60. The final else is not a decision.", "Cyclomatic complexity"),
+        short("B1. Identify one important test condition missing from the current implementation and briefly explain its potential impact.", 2, [
+            ["Names one condition the code does not handle, such as a child or a senior with an urgent booking (hours <= 3)", ["urgent", "combination", "both", "overlap", "child", "senior", "accompan", "last minute", "priority"]],
+            ["Impact: the wrong ticket type is returned (wrong price, no warning)", ["wrong", "incorrect", "mislead", "never", "price", "instead", "misclass", "lose"]],
+        ], "One missing condition is the overlap between age and an urgent booking. A child (age 12 or under) who books 3 hours or less before the flight always gets “Child Ticket”, because the age check runs first, so the urgent booking is never flagged. In the same way a senior who books in the last 3 hours gets “Urgent Booking” and never “Senior Ticket”. The impact is a wrong ticket category, so the wrong price or service is applied without any error. There was no official key: any other real gap with its impact should also be accepted.", "Test conditions"),
+        short("B2. Calculate the cyclomatic complexity of the provided function and describe the meaning of the result.", 2, [
+            ["V(G) = 5 decision points + 1 = 6 (8 if each part of the two || conditions is counted)", ["6", "six", "8", "eight"]],
+            ["Meaning: the number of independent paths, so the minimum number of tests for basis path coverage", ["independent path", "paths", "minimum number", "number of test", "basis"]],
+        ], "V(G) = number of decision points + 1 = 5 + 1 = 6. So the method has 6 independent paths, and at least 6 test cases are needed to cover them all. 6 is in the 1–10 band: simple, well-written code with high testability and low maintenance cost. If you split the two compound conditions (||) into simple predicates you get 7 + 1 = 8, which is still in the same band.", "Cyclomatic complexity"),
+    ]
+    q4 = [
+        raw(short("Our question 1 (not from the paper). Using Boundary Value Analysis, write the test values for getLetterGrade and the expected result of each one.", 3, [
+            ["Edges of the valid range: -1 and 0, 100 and 101", ["-1", "101", "0", "100"]],
+            ["F / D boundary: 59 and 60", ["59", "60"]],
+            ["D / C and C / B boundaries: 69, 70, 79, 80", ["69", "70", "79", "80"]],
+            ["B / A boundary: 89 and 90", ["89", "90"]],
+            ["An expected result with each value", ["invalid", "expected", "f", "returns"]],
+        ], "Test both sides of every boundary: −1 → Invalid, 0 → F; 59 → F, 60 → D; 69 → D, 70 → C; 79 → C, 80 → B; 89 → B, 90 → A; 100 → A, 101 → Invalid.", "Boundary value analysis")),
+        raw(short("Our question 2 (not from the paper). Write the smallest set of test cases that gives decision coverage of getLetterGrade, and give its cyclomatic complexity.", 3, [
+            ["One test for each outcome: Invalid, A, B, C, D and F", ["invalid", "each grade", "each outcome", "each return"]],
+            ["Six test cases, e.g. 101, 95, 85, 75, 65, 40", ["6", "six"]],
+            ["V(G) = 5 decisions + 1 = 6", ["5 1", "v g", "complexity", "6"]],
+        ], "Every decision needs a true and a false outcome. Six tests do it: 101 → Invalid (first if true); 95 → A; 85 → B; 75 → C; 65 → D; 40 → F (every decision false). The method has 5 decision points, so V(G) = 5 + 1 = 6, which is the same as the number of tests.", "Decision coverage")),
+    ]
+    q5_intro = (
+        "<h4>Online Exam System</h4><p>A university has developed an Online Exam System that allows students to take quizzes, submit answers, and receive automatic grading. During testing, the QA team collected the following base metrics:</p>"
+        "<div class='tbl-scroll'><table class='grid-tbl given'><tbody>"
+        + "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in [
+            ("Total test cases designed", "750"), ("Test cases executed", "600"), ("Test cases passed", "450"),
+            ("Test cases failed", "120"), ("Defects found during testing", "160"), ("Defects fixed", "128")])
+        + "</tbody></table></div><p>Using the base metrics, do the calculation and then choose the right answer.</p>"
+    )
+    q5 = [
+        one("1. What is the Test Case Execution Coverage (%)?", ["70%", "75%", "80%", "85%"], 2, "Execution coverage = executed ÷ designed × 100 = 600 ÷ 750 × 100 = 80%.", "Testing metrics"),
+        one("2. Based on the execution coverage, what is the most likely risk?", ["Poor defect fixing process", "Incomplete test execution coverage", "High system performance", "Excessive automation usage"], 1, "20% of the designed tests (150) were never run, so defects in those areas may still be hidden.", "Interpreting metrics"),
+        one("3. What is the Defect Fix Rate (%)?", ["70%", "75%", "80%", "85%"], 2, "Fixed defects % = fixed ÷ found × 100 = 128 ÷ 160 × 100 = 80%.", "Testing metrics"),
+        one("4. Based on the defect fix rate, what is the best interpretation?", ["Measures UI quality", "Indicates efficiency of defect resolution process", "Measures system speed", "Indicates test case design quality"], 1, "The share of reported defects that has been fixed shows how well the team resolves defects.", "Interpreting metrics"),
+        one("5. What is the Test Case Failure Rate (%)?", ["15%", "20%", "25%", "30%"], 1, "Failed % = failed ÷ executed × 100 = 120 ÷ 600 × 100 = 20%. Dividing by the 750 designed tests is the usual mistake.", "Testing metrics"),
+        one("6. What does a high failure rate most likely indicate?", ["System robustness", "Potential quality issues in the system", "Perfect testing strategy", "No issues with the developers’ skills"], 1, "Many failed tests mean the application often does not behave as expected.", "Interpreting metrics"),
+        one("7. What is the correct ratio of defects (bugs) per test case executed in the given system?", ["0.20", "0.25", "0.27", "0.30"], 2, "Bugs per test = defects found ÷ tests executed = 160 ÷ 600 = 0.27.", "Testing metrics"),
+    ]
+    words = "<table class='bank'><tbody>" + "".join(
+        "<tr>" + "".join(f"<td>{v}</td>" for v in BANK252[r:r + 3]) + "</tr>" for r in range(0, 15, 3)) + "</tbody></table>"
+    return [
+        {"title": "Question I · Multiple choice", "items": q1},
+        {"title": "Question II · Fill in the blanks", "intro": "<p>Please choose the appropriate testing technique/procedure listed below for each of the statements given.</p>" + words, "items": q2},
+        {"title": "Question III · Testing a Java method", "intro": "<p>Consider the following code:</p><pre class=\"code\">" + e(TICKET) + "</pre>", "items": q3},
+        {"title": "Question IV · Second Java method", "intro": "<p>Given the following code, answer the questions A and B, below. You are given the following Java method used in a student evaluation system:</p><pre class=\"code\">" + e(GRADE)
+         + "</pre><p class=\"note\"><b>Parts A and B are missing from our copy of the paper</b> (the page that should hold them belongs to another course). The two questions below are ours, written in the same style, so you can still practise on this code.</p>", "items": q4},
+        {"title": "Question V · Testing metrics", "intro": q5_intro, "items": q5},
+    ]
+
+
 PAPERS = [
     {"slug": "14-final-242", "file": "final-242", "title": "Final Exam (242)", "short": "FINAL · 242", "item": 13,
      "meta": [["Term", "242 (2nd term, 2024/2025)"], ["Date", "29 May 2025"], ["Duration", "3 hours"], ["Total", "40 marks"]],
@@ -308,10 +458,15 @@ PAPERS = [
      "meta": [["Term", "Unknown"], ["Questions", "30"], ["Format", "MCQ, true/false, fill in the blanks"], ["Total", "20 marks"]],
      "lede": "A past SE401 final (term unknown) with 20 MCQ and true/false questions and a 10-blank testing scenario. The keys follow the answer sheet that came with it, except Q9, which follows the white-box slides.",
      "parts": past_mcq},
+    {"slug": "16-final-252", "file": "final-252", "title": "Final Exam (252)", "short": "FINAL · 252", "item": 15,
+     "meta": [["Term", "252 (2nd term, 2025/2026)"], ["Questions", "5"], ["Format", "MCQ, fill in the blanks, code, metrics"], ["Total", "40 marks"]],
+     "lede": "The SE401 final from term 252. It came without an answer key, so the keys and model answers here are ours, worked out from the course slides. Written answers are graded strictly by keyword.",
+     "parts": final252},
 ]
 
 NOTES = {
     "14-final-242": "Question 1 has 14 MCQs at 0.5 marks each (7 marks).",
+    "16-final-252": "Question IV’s parts A and B are missing from our copy. The two questions there (6 marks) are ours, not the instructor’s.",
 }
 
 
@@ -410,7 +565,10 @@ def wrapper(p, prev_slug, next_slug, template):
 def main():
     template = (EXAMS / TEMPLATE / "index.html").read_text(encoding="utf-8")
     chain = [TEMPLATE] + [p["slug"] for p in PAPERS] + [PAPERS[-1]["slug"]]
+    only = set(sys.argv[1:])
     for i, p in enumerate(PAPERS):
+        if only and p["slug"] not in only:
+            continue
         parts = esc_models(p["parts"]())
         d = EXAMS / p["slug"]
         d.mkdir(exist_ok=True)

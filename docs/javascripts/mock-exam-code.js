@@ -6,7 +6,7 @@
  * mock-exam.js calls in here through window.MockCode; it owns the exam (answers, marks, saving). */
 (function () {
   "use strict";
-  var V = "?v=2";
+  var V = "?v=3";
   var CHECKER = ["/javascripts/vendor/acorn-8.js", "/javascripts/code-exam-check.js" + V];
   var onChange = null;
 

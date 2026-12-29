@@ -63,6 +63,10 @@ const TIPS_TAG = '<script defer src="/javascripts/site-tips.js?v=1"></script>';
 // notifications.js): the Worker's copy of firebase-auth.js lacks them.
 const NOTIFICATIONS_TAG =
   '<script defer src="/javascripts/notifications.js?v=1"></script>';
+// Uploaded profile photos in the header, comments and friends widget
+// (docs/javascripts/avatar-photos.js): the Worker's firebase-auth.js lacks them.
+const AVATAR_PHOTOS_TAG =
+  '<script defer src="/javascripts/avatar-photos.js?v=1"></script>';
 
 // Microsoft Clarity (heatmaps and session replay). About 2,900 pages carry the
 // snippet in their own <head>; the generated study pages (annotated slides,
@@ -80,6 +84,7 @@ function withSiteScripts(response, path) {
     THEME_TAG +
     IPAD_HOME +
     NOTIFICATIONS_TAG +
+    AVATAR_PHOTOS_TAG +
     (path.startsWith("/academics/")
       ? STUDY_BAR_TAG + STANDALONE_PROGRESS_TAG
       : "") +

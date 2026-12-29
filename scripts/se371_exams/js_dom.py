@@ -250,8 +250,8 @@ const employees = [
 """
 
 
-def dom(js_page):
-    return {"main": "index.js", "kind": "dom", "page": js_page}
+def dom(js_page, main="index.js"):
+    return {"main": main, "kind": "dom", "page": js_page}
 
 
 dom_quiz = [

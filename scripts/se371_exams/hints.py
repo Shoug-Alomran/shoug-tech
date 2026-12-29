@@ -12,7 +12,10 @@ CLEAN = [
     ("Leave no errors: the code runs", "Look in the Problems and Output tabs. In EJS, every `<% ... { %>` needs a matching `<% } %>` later."),
 ]
 
+from .past_hints import HINTS as PAST  # noqa: E402
+
 HINTS = {
+    **PAST,
     "01-html-quiz": [
         [
             "The file must be empty. Type only `!` and wait for the suggestion list before you press Enter.",

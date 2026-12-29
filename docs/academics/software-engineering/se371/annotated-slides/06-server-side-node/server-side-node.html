@@ -1042,10 +1042,7 @@
   </head>
   <body
     data-key="se371-06-server-side-node"
-    data-course="se371"
-    data-deck="06-server-side-node"
-    data-chapter="Ch 6"
-  >
+   data-course="se371" data-deck="06-server-side-node" data-chapter="Ch 6">
     <header class="top">
       <div class="wrap">
         <div class="brand">
@@ -3958,6 +3955,68 @@
                   Show the answer
                 </button>
               </article>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/16-final-252-reconstructed/" target="_top">Final 252, rebuilt by a student</a> Q3</span><span class="qn">Q2</span></header><p><strong>Restaurant catalog with EJS.</strong> Question 3 (12 points, estimated): setup 3, templates 5, routes 4. Build the website Fork &amp; Flame from an array of restaurants. This paper was rebuilt by a student from their own answers to the 252 final, so the wording and the marks are not official. The paper also gives marks for the setup: <code>npm init -y</code>, <code>npm install express ejs dotenv</code> and the <code>.env</code> file. That part is done for you here. Careful: <code>/restaurant/Italian</code> and <code>/restaurant/1</code> have the same shape, so your code must tell a cuisine from an id.<br>1. <code>index.ejs</code>: replace the sample card with a loop over <code>restaurants</code>, one <code>div</code> with the class <code>card</code> per restaurant.<br>2. Each card shows the name in the <code>h2</code>, the cuisine, the price, and the rating in the style variable <code>--rating</code>.<br>3. Each card shows its image from <code>/images/</code>, with the name as the alternative text, and its <code>View Details</code> link opens <code>/restaurant/</code> and the id.<br>4. <code>app.js</code>: use <code>ejs</code>, and make <code>GET /</code> render <code>index</code> with all the restaurants, under the name <code>restaurants</code>.<br>5. <code>GET /restaurant/Italian</code> renders <code>index</code> with only the restaurants of that cuisine.<br>6. <code>GET /restaurant/2</code> renders <code>details</code> with the one restaurant that has that id, under the name <code>restaurant</code>.<br>7. Any other address renders <code>404</code> with status 404.<br>8. Leave no errors: the code runs, the template renders, and every tag is closed.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q2" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>app.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const express = require(&quot;express&quot;);
+require(&quot;dotenv&quot;).config();
+const restaurants = require(&quot;./data/restaurants&quot;);
+
+const app = express();
+app.use(express.static(&quot;public&quot;));
+app.set(&quot;view engine&quot;, &quot;ejs&quot;);
+
+app.get(&quot;/&quot;, (request, response) =&gt; {
+  response.render(&quot;index&quot;, { restaurants: restaurants });
+});
+
+app.get(&quot;/restaurant/:value&quot;, (request, response, next) =&gt; {
+  const { value } = request.params;
+
+  // A number is an id, anything else is a cuisine.
+  if (isNaN(value)) {
+    const matches = restaurants.filter((r) =&gt; r.cuisine === value);
+    return response.render(&quot;index&quot;, { restaurants: matches });
+  }
+
+  const restaurant = restaurants.find((r) =&gt; r.id === Number(value));
+  if (!restaurant) {
+    return next();
+  }
+  response.render(&quot;details&quot;, { restaurant: restaurant });
+});
+
+app.use((request, response) =&gt; {
+  response.status(404).render(&quot;404&quot;);
+});
+
+app.listen(process.env.PORT, () =&gt; {
+  console.log(`Fork &amp; Flame is running at http://localhost:${process.env.PORT}`);
+});</code></pre><p><strong>views/index.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Fork &amp;amp; Flame&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/css/style.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;%- include(&quot;partials/header&quot;) %&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Discover Great Restaurants&lt;/h1&gt;
+    &lt;div class=&quot;card-grid&quot;&gt;
+      &lt;% restaurants.forEach((restaurant) =&gt; { %&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;img src=&quot;/images/&lt;%= restaurant.image %&gt;&quot; alt=&quot;&lt;%= restaurant.name %&gt;&quot;&gt;
+          &lt;span class=&quot;cuisine-tag&quot;&gt;&lt;%= restaurant.cuisine %&gt;&lt;/span&gt;
+          &lt;h2&gt;&lt;%= restaurant.name %&gt;&lt;/h2&gt;
+          &lt;div class=&quot;star-rating&quot; style=&quot;--rating:&lt;%= restaurant.rating %&gt;&quot;&gt;&lt;/div&gt;
+          &lt;p class=&quot;price-tag&quot;&gt;&lt;%= restaurant.price %&gt;&lt;/p&gt;
+          &lt;a href=&quot;/restaurant/&lt;%= restaurant.id %&gt;&quot; class=&quot;btn&quot;&gt;View Details&lt;/a&gt;
+        &lt;/div&gt;
+      &lt;% }) %&gt;
+    &lt;/div&gt;
+  &lt;/main&gt;
+  &lt;%- include(&quot;partials/footer&quot;) %&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></details></article>
             </section>
           </div>
         </div>
@@ -4177,13 +4236,73 @@
                 </div>
               </li>
             </ol>
+            <section class="exam" aria-label="Exam practice for slide 47">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/14-final-241-past-paper/" target="_top">Final 241</a> Q3</span><span class="qn">Q1</span></header><p><strong>Trips website with EJS.</strong> Final 241, question 3 (12 points): setup 3, template 5, routes 4. Show the trips of an array with Express and EJS. There is no database. The paper also gives marks for the setup: <code>npm init -y</code>, <code>npm install express ejs dotenv</code> and the <code>.env</code> file. That part is done for you here. <code>trips.ejs</code> starts as the HTML page of the starter code, with two sample trips.<br>1. <code>app.js</code>: use <code>ejs</code> as the view engine and serve the files of the folder <code>public</code>.<br>2. <code>app.js</code>: import the array and make <code>GET /</code> render the template <code>trips</code> with it, under the name <code>trips</code>.<br>3. <code>app.js</code>: any other address renders the template <code>404</code> with status 404.<br>4. <code>trips.ejs</code>: replace the two sample trips with a loop that writes one <code>article</code> per trip.<br>5. <code>trips.ejs</code>: each article has the name in the <code>h3</code>, the description in the <code>p</code> and the button <code>Book this trip</code>.<br>6. <code>trips.ejs</code>: each article shows its picture from the folder <code>/img</code>, with the name of the trip as the alternative text.<br>7. Leave no errors: the code runs, the template renders, and every tag is closed.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>app.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const express = require(&quot;express&quot;);
+require(&quot;dotenv&quot;).config();
+const trips = require(&quot;./data/data&quot;);
+
+const app = express();
+
+app.set(&quot;view engine&quot;, &quot;ejs&quot;);
+app.use(express.static(&quot;public&quot;));
+
+app.get(&quot;/&quot;, (request, response) =&gt; {
+  response.render(&quot;trips&quot;, { trips: trips });
+});
+
+app.use((request, response) =&gt; {
+  response.status(404).render(&quot;404&quot;);
+});
+
+app.listen(process.env.PORT, () =&gt; {
+  console.log(`Server started at http://localhost:${process.env.PORT}`);
+});</code></pre><p><strong>views/trips.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Trips&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/css/styles.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;
+    &lt;h1&gt;Trips from Riyadh&lt;/h1&gt;
+  &lt;/header&gt;
+  &lt;main&gt;
+    &lt;h2&gt;Available trips:&lt;/h2&gt;
+    &lt;section class=&quot;trips_grid&quot;&gt;
+      &lt;% trips.forEach((trip) =&gt; { %&gt;
+        &lt;article&gt;
+          &lt;h3&gt;&lt;%= trip.name %&gt;&lt;/h3&gt;
+          &lt;p&gt;&lt;%= trip.description %&gt;&lt;/p&gt;
+          &lt;img src=&quot;/img/&lt;%= trip.image %&gt;&quot; alt=&quot;&lt;%= trip.name %&gt;&quot;&gt;
+          &lt;button&gt;Book this trip&lt;/button&gt;
+        &lt;/article&gt;
+      &lt;% }) %&gt;
+    &lt;/section&gt;
+  &lt;/main&gt;
+  &lt;footer&gt;
+    &lt;p&gt;@copyright 2025 All rights reserved to Tripatrix.sa&lt;/p&gt;
+  &lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></details></article>
+            </section>
           </div>
         </div>
       </section>
-      <section class="card bare" id="slide-48" data-slide="48">
+      <section class="card" id="slide-48" data-slide="48">
         <header class="card-head">
           <span class="sn">Slide 48 <span>/ 51</span></span>
           <h3>Injecting data into EJS views</h3>
+          <button
+            type="button"
+            class="note-toggle"
+            aria-expanded="true"
+            aria-controls="notes-48"
+          >
+            Hide notes
+          </button>
         </header>
         <div class="row">
           <figure class="slide">
@@ -4202,12 +4321,61 @@
               aria-hidden="true"
             ></svg>
           </figure>
+          <div class="notes" id="notes-48">
+            <section class="exam" aria-label="Exam practice for slide 48">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/13-final-222-past-paper/" target="_top">Final 222</a> Q1</span><span class="qn">Q1</span></header><p><strong>RentATool: home page templates.</strong> Final 222, requirements 2 to 6. The 2023 paper builds one website, RentATool, where people rent out their construction tools. Write the home page and the header and footer that both pages share. The template receives <code>tools</code>; each tool has a <code>code</code>, a <code>name</code>, a <code>category</code>, a <code>price</code>, a <code>description</code> and an <code>image</code>.<br>1. <code>header.ejs</code>: a <code>header</code> with the website name <code>RentATool</code> in a level 1 heading. (3 marks)<br>2. <code>header.ejs</code>: inside the <code>header</code>, a <code>nav</code> with two links. <code>Homepage</code> opens <code>/</code> and <code>Tools Management</code> opens <code>/toolsmanagement</code>. (2 marks)<br>3. <code>footer.ejs</code>: a <code>footer</code> with your contact information, labelled <code>Name</code>, <code>ID</code> and <code>Email</code>. (2 marks)<br>4. <code>homepage.ejs</code>: include both partials.<br>5. <code>homepage.ejs</code>: loop over <code>tools</code> and write one <code>article</code> per tool, with its name in a level 2 heading.<br>6. Each article also shows the category, the code, the price per day and a button <code>Rent</code>.<br>7. Each article shows its picture from the folder <code>/img</code>, with the name of the tool as the alternative text.<br>8. Leave no errors: the code runs, the template renders, and every tag is closed.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>views/homepage.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;RentATool&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/css/styles.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;%- include(&quot;partials/header&quot;) %&gt;
+  &lt;main class=&quot;tools&quot;&gt;
+    &lt;% tools.forEach((tool) =&gt; { %&gt;
+      &lt;article class=&quot;tool&quot;&gt;
+        &lt;p&gt;&lt;%= tool.category %&gt;&lt;/p&gt;
+        &lt;h2&gt;&lt;%= tool.name %&gt;&lt;/h2&gt;
+        &lt;p&gt;&lt;%= tool.code %&gt;&lt;/p&gt;
+        &lt;p&gt;&lt;%= tool.price %&gt; SAR / day&lt;/p&gt;
+        &lt;img src=&quot;/img/&lt;%= tool.image %&gt;&quot; alt=&quot;&lt;%= tool.name %&gt;&quot;&gt;
+        &lt;p&gt;&lt;%= tool.description %&gt;&lt;/p&gt;
+        &lt;button&gt;Rent&lt;/button&gt;
+      &lt;/article&gt;
+    &lt;% }) %&gt;
+  &lt;/main&gt;
+  &lt;%- include(&quot;partials/footer&quot;) %&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><p><strong>views/partials/header.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;header&gt;
+  &lt;h1&gt;RentATool&lt;/h1&gt;
+  &lt;nav&gt;
+    &lt;a href=&quot;/&quot;&gt;Homepage&lt;/a&gt;
+    &lt;a href=&quot;/toolsmanagement&quot;&gt;Tools Management&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/header&gt;</code></pre><p><strong>views/partials/footer.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;footer&gt;
+  &lt;p&gt;Name: Student Name&lt;/p&gt;
+  &lt;p&gt;ID: 220345678&lt;/p&gt;
+  &lt;p&gt;Email: 220345678@example.com&lt;/p&gt;
+&lt;/footer&gt;</code></pre></details></article>
+            </section>
+          </div>
         </div>
       </section>
-      <section class="card bare" id="slide-49" data-slide="49">
+      <section class="card" id="slide-49" data-slide="49">
         <header class="card-head">
           <span class="sn">Slide 49 <span>/ 51</span></span>
           <h3>Example EJS view</h3>
+          <button
+            type="button"
+            class="note-toggle"
+            aria-expanded="true"
+            aria-controls="notes-49"
+          >
+            Hide notes
+          </button>
         </header>
         <div class="row">
           <figure class="slide">
@@ -4226,12 +4394,91 @@
               aria-hidden="true"
             ></svg>
           </figure>
+          <div class="notes" id="notes-49">
+            <section class="exam" aria-label="Exam practice for slide 49">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/13-final-222-past-paper/" target="_top">Final 222</a> Q4</span><span class="qn">Q1</span></header><p><strong>RentATool: tools management page.</strong> Final 222, requirements 8, 11 and 12. The 2023 paper builds one website, RentATool, where people rent out their construction tools. Write the page that adds a tool and lists them all. The template receives <code>error</code> (a text), <code>categories</code> (an array of texts) and <code>tools</code>, each with a <code>code</code>, <code>name</code>, <code>price</code>, <code>category</code>, <code>description</code> and <code>image</code>.<br>1. At the top of <code>main</code>, show the text of <code>error</code> in a <code>p</code> with the class <code>error</code>.<br>2. Under it, add a form that sends its data to <code>/tools</code> with <code>post</code>.<br>3. The form has the fields <code>code</code>, <code>name</code>, <code>price</code> and <code>image</code>, a text area <code>description</code> and a drop-down list <code>category</code>, each linked to its label. The image is only a text.<br>4. HTML validation: <code>code</code>, <code>name</code> and <code>category</code> are required, and the price can&#x27;t be below 0. (2 marks)<br>5. Fill the drop-down list from <code>categories</code>.<br>6. Add a table with the headings <code>Code</code>, <code>Name</code>, <code>Price</code>, <code>Category</code>, <code>Description</code> and <code>Image</code>.<br>7. The table shows all the tools, one row per tool. (4 marks)<br>8. Leave no errors: the code runs, the template renders, and every tag is closed.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>views/toolsmanagement.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Tools management&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;%- include(&quot;partials/header&quot;) %&gt;
+  &lt;main&gt;
+    &lt;p class=&quot;error&quot;&gt;&lt;%= error %&gt;&lt;/p&gt;
+
+    &lt;form action=&quot;/tools&quot; method=&quot;post&quot;&gt;
+      &lt;label for=&quot;code&quot;&gt;Code:&lt;/label&gt;
+      &lt;input type=&quot;text&quot; id=&quot;code&quot; name=&quot;code&quot; required&gt;
+
+      &lt;label for=&quot;name&quot;&gt;Name:&lt;/label&gt;
+      &lt;input type=&quot;text&quot; id=&quot;name&quot; name=&quot;name&quot; required&gt;
+
+      &lt;label for=&quot;price&quot;&gt;Price per day:&lt;/label&gt;
+      &lt;input type=&quot;number&quot; id=&quot;price&quot; name=&quot;price&quot; min=&quot;0&quot;&gt;
+
+      &lt;label for=&quot;category&quot;&gt;Category:&lt;/label&gt;
+      &lt;select id=&quot;category&quot; name=&quot;category&quot; required&gt;
+        &lt;% categories.forEach((category) =&gt; { %&gt;
+          &lt;option value=&quot;&lt;%= category %&gt;&quot;&gt;&lt;%= category %&gt;&lt;/option&gt;
+        &lt;% }) %&gt;
+      &lt;/select&gt;
+
+      &lt;label for=&quot;description&quot;&gt;Description:&lt;/label&gt;
+      &lt;textarea id=&quot;description&quot; name=&quot;description&quot;&gt;&lt;/textarea&gt;
+
+      &lt;label for=&quot;image&quot;&gt;Image:&lt;/label&gt;
+      &lt;input type=&quot;text&quot; id=&quot;image&quot; name=&quot;image&quot;&gt;
+
+      &lt;button&gt;Add Tool&lt;/button&gt;
+    &lt;/form&gt;
+
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;
+          &lt;th&gt;Code&lt;/th&gt;
+          &lt;th&gt;Name&lt;/th&gt;
+          &lt;th&gt;Price (SAR per day)&lt;/th&gt;
+          &lt;th&gt;Category&lt;/th&gt;
+          &lt;th&gt;Description&lt;/th&gt;
+          &lt;th&gt;Image File&lt;/th&gt;
+        &lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;% tools.forEach((tool) =&gt; { %&gt;
+          &lt;tr&gt;
+            &lt;td&gt;&lt;%= tool.code %&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;%= tool.name %&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;%= tool.price %&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;%= tool.category %&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;%= tool.description %&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;%= tool.image %&gt;&lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;% }) %&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  &lt;/main&gt;
+  &lt;%- include(&quot;partials/footer&quot;) %&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></details></article>
+            </section>
+          </div>
         </div>
       </section>
-      <section class="card bare" id="slide-50" data-slide="50">
+      <section class="card" id="slide-50" data-slide="50">
         <header class="card-head">
           <span class="sn">Slide 50 <span>/ 51</span></span>
           <h3>Example EJS view</h3>
+          <button
+            type="button"
+            class="note-toggle"
+            aria-expanded="true"
+            aria-controls="notes-50"
+          >
+            Hide notes
+          </button>
         </header>
         <div class="row">
           <figure class="slide">
@@ -4250,6 +4497,63 @@
               aria-hidden="true"
             ></svg>
           </figure>
+          <div class="notes" id="notes-50">
+            <section class="exam" aria-label="Exam practice for slide 50">
+              <h4>Exam angle</h4>
+              <article class="q written past" data-paper="se371"><header><span class="tag past">Past exam · <a href="/academics/software-engineering/se371/exams/15-final-242-past-paper/" target="_top">Final 242</a> Q3</span><span class="qn">Q1</span></header><p><strong>Coding books with EJS partials.</strong> Final 242, question 3 (10 points): setup 2, partials 3, table 2.5, route 2.5. Turn this HTML page into EJS templates and show the books of the array. The paper also gives marks for the setup: <code>npm init -y</code>, <code>npm install express ejs dotenv</code> and the <code>.env</code> file. That part is done for you here.<br>1. Move the whole <code>head</code> of the page to <code>partials/head.ejs</code>.<br>2. Move the <code>header</code> to <code>partials/header.ejs</code> and the <code>footer</code> to <code>partials/footer.ejs</code>.<br>3. Include the three partials in <code>index.ejs</code>, in place of what you moved.<br>4. <code>index.ejs</code>: under the level 2 heading, add a table with the headings <code>Title</code>, <code>Author</code> and <code>Programming Language</code>.<br>5. <code>index.ejs</code>: loop over <code>books</code> and write one row per book with its <code>title</code>, <code>author</code> and <code>language</code>.<br>6. Add the id dataset property to each of those rows: <code>data-id</code> holds the <code>id</code> of the book.<br>7. <code>app.js</code>: use <code>ejs</code> as the view engine, and make the default route <code>/</code> render <code>index</code> with the array, under the name <code>books</code>.<br>8. Leave no errors: the code runs, the template renders, and every tag is closed.</p><textarea rows="6" spellcheck="false" aria-label="Your answer to Q1" placeholder="Write your code, then compare. Open the paper to have every line checked."></textarea><details><summary>Compare with the model answer</summary><p><strong>app.js</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">const express = require(&quot;express&quot;);
+require(&quot;dotenv&quot;).config();
+const books = require(&quot;./data/data&quot;);
+
+const app = express();
+app.use(express.static(&quot;public&quot;));
+app.set(&quot;view engine&quot;, &quot;ejs&quot;);
+
+app.get(&quot;/&quot;, (request, response) =&gt; {
+  response.render(&quot;index&quot;, { books: books });
+});
+
+app.listen(process.env.PORT, () =&gt; {
+  console.log(`Server started at http://localhost:${process.env.PORT}`);
+});</code></pre><p><strong>views/index.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;%- include(&quot;partials/head&quot;) %&gt;
+&lt;body&gt;
+  &lt;%- include(&quot;partials/header&quot;) %&gt;
+  &lt;main&gt;
+    &lt;h2&gt;List of best coding books:&lt;/h2&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;
+          &lt;th&gt;Title&lt;/th&gt;
+          &lt;th&gt;Author&lt;/th&gt;
+          &lt;th&gt;Programming Language&lt;/th&gt;
+        &lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;% books.forEach((book) =&gt; { %&gt;
+          &lt;tr data-id=&quot;&lt;%= book.id %&gt;&quot;&gt;
+            &lt;td&gt;&lt;%= book.title %&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;%= book.author %&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;%= book.language %&gt;&lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;% }) %&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  &lt;/main&gt;
+  &lt;%- include(&quot;partials/footer&quot;) %&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><p><strong>views/partials/head.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Coding Books&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/css/main-styles.css&quot;&gt;
+&lt;/head&gt;</code></pre><p><strong>views/partials/header.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;header&gt;
+  &lt;h1&gt;Coding Books&lt;/h1&gt;
+&lt;/header&gt;</code></pre><p><strong>views/partials/footer.ejs</strong></p><pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code style="padding: 0">&lt;footer&gt;
+  &lt;p&gt;Copyright 2025&lt;/p&gt;
+&lt;/footer&gt;</code></pre></details></article>
+            </section>
+          </div>
         </div>
       </section>
       <section class="card bare" id="slide-51" data-slide="51">

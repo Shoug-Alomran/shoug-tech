@@ -43,7 +43,11 @@
       "Marked from key words; you can change the mark",
     ],
     // Handled by mock-exam-code.js (window.MockCode).
-    ["code", "Write code", "VS Code-style editor, every line checked, worth 5 marks"],
+    [
+      "code",
+      "Write code",
+      "VS Code-style editor, every line checked, worth 5 marks",
+    ],
   ];
   // Suggested minutes per question type, close to PSU exam pacing.
   var PACE = {
@@ -893,7 +897,7 @@
       bank.sources.forEach(function (src, i) {
         var t = src.title || "";
         if (!/past paper/i.test(t) || !KIND_RE[kind].test(t)) return;
-        papers++;
+        papers += src.papers || 1; // one page can hold several sections' papers
         bank.questions.forEach(function (q) {
           if (q.s === i) counts[q.t] = (counts[q.t] || 0) + 1;
         });
@@ -907,7 +911,8 @@
     }
     if (qs.some(isCode)) {
       // One sitting's worth of coding, with short questions around it.
-      var plan = kind === "quiz" ? [5, 2] : kind === "midterm" ? [8, 3] : [10, 4];
+      var plan =
+        kind === "quiz" ? [5, 2] : kind === "midterm" ? [8, 3] : [10, 4];
       types.code = plan[1];
       if (!qs.every(isCode)) types.mcq = plan[0];
       return { types: types, papers: 0 };
@@ -939,6 +944,24 @@
     bank._versions = bank._versions || {};
     if (bank._versions[key]) return bank._versions[key];
     var s = scopeIndex == null ? null : bank.scopes[scopeIndex];
+    // Whole papers written for this course: its past papers, then versions in the same format.
+    if (bank.versions && scopeKind(s) === "final") {
+      var ready = bank.versions.map(function (v) {
+        return {
+          name: v.name,
+          past: v.past,
+          note: v.note,
+          key: key + "|" + v.name,
+          ids: v.ids,
+          minutes: suggestedMinutes(
+            v.ids.map(function (id) {
+              return bank.byId[id];
+            }),
+          ),
+        };
+      });
+      return (bank._versions[key] = { list: ready, written: true });
+    }
     var inScope = null;
     if (s) {
       inScope = {};
@@ -1030,7 +1053,7 @@
         fill(function (q) {
           return !isCode(q);
         }, short);
-      if (picked.length < Math.max(3, Math.ceil(target * 0.9))) {
+      if (picked.length < Math.max(Math.min(3, target), Math.ceil(target * 0.9))) {
         picked.forEach(function (q) {
           delete used[q.id];
         });
@@ -1044,7 +1067,7 @@
       });
       var letter = LETTERS[list.length];
       list.push({
-        letter: letter,
+        name: "Version " + letter,
         key: key + "|" + letter,
         ids: picked.map(function (q) {
           return q.id;
@@ -1091,33 +1114,41 @@
       var head = el("div", "ver-head");
       head.appendChild(el("b", "", r[0]));
       var n = vs.list[0].ids.length;
+      var pastN = vs.list.filter(function (v) {
+        return v.past;
+      }).length;
       head.appendChild(
         el(
           "small",
           "",
-          n +
-            " questions (" +
-            mixText(vs.bp) +
-            ") · about " +
-            minutesText(vs.list[0].minutes) +
-            " · " +
-            (vs.bp.papers
-              ? "built like the " +
-                (vs.bp.papers === 1
-                  ? "past paper"
-                  : vs.bp.papers + " past papers")
-              : "no past paper of this kind, so a usual length") +
-            " · " +
-            vs.list.length +
-            " version" +
-            (vs.list.length === 1 ? "" : "s"),
+          vs.written
+            ? pastN +
+                " past papers, then " +
+                (vs.list.length - pastN) +
+                " new versions written in the same format"
+            : n +
+                (n === 1 ? " question (" : " questions (") +
+                mixText(vs.bp) +
+                ") · about " +
+                minutesText(vs.list[0].minutes) +
+                " · " +
+                (vs.bp.papers
+                  ? "built like the " +
+                    (vs.bp.papers === 1
+                      ? "past paper"
+                      : vs.bp.papers + " past papers")
+                  : "no past paper of this kind, so a usual length") +
+                " · " +
+                vs.list.length +
+                " version" +
+                (vs.list.length === 1 ? "" : "s"),
         ),
       );
       var chips = el("div", "chips");
       vs.list.forEach(function (v) {
         var b = el("button", "chip ver-chip");
         b.type = "button";
-        b.appendChild(document.createTextNode("Version " + v.letter));
+        b.appendChild(document.createTextNode(v.name));
         var tries = hist.filter(function (h) {
           return h.ver === v.key;
         });
@@ -1136,6 +1167,14 @@
             (tries.length === 1 ? "" : "s") +
             ". Click to sit it again.";
         } else b.title = "Not taken yet. Click to start.";
+        if (vs.written)
+          b.title +=
+            " " +
+            v.ids.length +
+            " questions, about " +
+            minutesText(v.minutes) +
+            (v.note ? ", " + v.note : "") +
+            ".";
         b.addEventListener("click", function () {
           startVersion(r[1], v, r[0]);
         });
@@ -1175,7 +1214,8 @@
       return {
         scope: scopes[k],
         v: pickV,
-        label: scopes[k] == null ? "Whole course" : bank.scopes[scopes[k]].label,
+        label:
+          scopes[k] == null ? "Whole course" : bank.scopes[scopes[k]].label,
       };
     }
     return null;
@@ -1187,7 +1227,7 @@
       })
       .filter(Boolean);
     if (!qs.length) return;
-    beginExam(qs, v.minutes, label + " · Version " + v.letter, v.key, null);
+    beginExam(qs, v.minutes, label + " · " + v.name, v.key, null);
   }
 
   /* ------------------------------------------------------- weak spots */
@@ -1268,7 +1308,11 @@
       var nums = el("div", "nums");
       var count = el("span", "", fmtScore(r.r) + "/" + r.t);
       count.title =
-        "Over " + r.n + " mock exam" + (r.n === 1 ? "" : "s") + " in this chapter";
+        "Over " +
+        r.n +
+        " mock exam" +
+        (r.n === 1 ? "" : "s") +
+        " in this chapter";
       nums.appendChild(count);
       nums.appendChild(el("span", "pill " + band(r.p), bandLabel(r.p)));
       row.appendChild(name);
@@ -1535,6 +1579,25 @@
       all[bank.course],
     );
   }
+  // Matching: the answers are the right sides, then the extra words that fit nothing (q.x).
+  function matchText(q, i) {
+    return i < q.pairs.length ? q.pairs[i][1] : q.x[i - q.pairs.length];
+  }
+  // Each different answer once: several rows (like decision-table rules) can share one.
+  function matchChoices(q) {
+    var seen = {},
+      out = [];
+    for (var i = 0; i < q.pairs.length + (q.x || []).length; i++) {
+      var t = matchText(q, i);
+      if (!seen[t]) out.push(i);
+      seen[t] = 1;
+    }
+    return out;
+  }
+  function matchRight(q, row, pick) {
+    return pick != null && matchText(q, pick) === q.pairs[row][1];
+  }
+
   // ver: a practice version's key (scope + letter), so its best score can be shown.
   function beginExam(qs, mins, scopeLabel, ver, settings) {
     exam = {
@@ -1567,12 +1630,7 @@
     );
     qs.forEach(function (q) {
       if (q.o) exam.order[q.id] = optionOrder(q);
-      if (q.pairs)
-        exam.order[q.id] = shuffle(
-          q.pairs.map(function (p, i) {
-            return i;
-          }),
-        );
+      if (q.pairs) exam.order[q.id] = shuffle(matchChoices(q));
     });
     free.forEach(function (q, i) {
       var rest = shuffle(
@@ -1741,7 +1799,7 @@
         none.value = "";
         sel.appendChild(none);
         exam.order[q.id].forEach(function (di) {
-          var o = el("option", "", plain(q.pairs[di][1]));
+          var o = el("option", "", plain(matchText(q, di)));
           o.value = String(di);
           sel.appendChild(o);
         });
@@ -2149,7 +2207,7 @@
     if (q.t === "match") {
       var got = 0;
       q.pairs.forEach(function (p, i) {
-        if (a[i] === i) got++;
+        if (matchRight(q, i, a[i])) got++;
       });
       return Math.round((got / q.pairs.length) * 100) / 100;
     }
@@ -2367,7 +2425,9 @@
       return q.pairs
         .map(function (p, i) {
           return (
-            plain(p[0]) + " → " + (a[i] == null ? "?" : plain(q.pairs[a[i]][1]))
+            plain(p[0]) +
+            " → " +
+            (a[i] == null ? "?" : plain(matchText(q, a[i])))
           );
         })
         .join("; ");
@@ -2604,7 +2664,9 @@
       };
     var src = bank.sources && bank.sources[q.s];
     var best = studyLinks(q.c)[0];
-    var text = plain(q.qc || q.q).replace(/\s+/g, " ").trim();
+    var text = plain(q.qc || q.q)
+      .replace(/\s+/g, " ")
+      .trim();
     // Name the concept: the right answer when it's a short term, else a quoted
     // term from the question, else the question itself.
     var right =
@@ -2613,7 +2675,9 @@
         : "";
     var quoted =
       /[“"]([^”"]{4,80})[”"]/.exec(text) ||
-      /\b(?:explain|describe|define|discuss)\s+(.{4,90}?)\s+and\s+(?:include|give)\b/i.exec(text);
+      /\b(?:explain|describe|define|discuss)\s+(.{4,90}?)\s+and\s+(?:include|give)\b/i.exec(
+        text,
+      );
     var label =
       right && right.length <= 70 && !/^(all|none|both) of/i.test(right)
         ? right
@@ -2642,7 +2706,12 @@
     // Missed in this exam, per chapter.
     var byCh = {};
     function slot(k) {
-      return (byCh[k] = byCh[k] || { now: {}, older: {}, nowCount: 0, olderCount: 0 });
+      return (byCh[k] = byCh[k] || {
+        now: {},
+        older: {},
+        nowCount: 0,
+        olderCount: 0,
+      });
     }
     exam.ids.forEach(function (id) {
       var q = bank.byId[id];
@@ -2731,7 +2800,9 @@
       head.appendChild(name);
       if (r) {
         var nums = el("span", "nums");
-        nums.appendChild(el("span", "pill " + band(r.p), bandLabel(r.p) + " · " + r.p + "%"));
+        nums.appendChild(
+          el("span", "pill " + band(r.p), bandLabel(r.p) + " · " + r.p + "%"),
+        );
         head.appendChild(nums);
       }
       box.appendChild(head);
@@ -2810,11 +2881,15 @@
     var next = exam.ver ? nextVersion(exam.ver) : null;
     if (next)
       action(
-        "Sit Version " + next.v.letter,
+        "Sit " + next.v.name,
         next.label +
           " · " +
           next.v.ids.length +
-          " different questions, same blueprint",
+          (next.v.past
+            ? " questions, a real past paper"
+            : bank.versions
+              ? " different questions, in the instructors' format"
+              : " different questions, same blueprint"),
         function () {
           var n = next;
           exam = null;
@@ -2989,7 +3064,9 @@
             title: exam.name + " mock exam",
             material: "Mock exam",
             section:
-              "Question " + (i + 1) + (q.c ? " · " + String(q.c).slice(0, 80) : ""),
+              "Question " +
+              (i + 1) +
+              (q.c ? " · " + String(q.c).slice(0, 80) : ""),
             context: q.q,
           },
         }),
@@ -3004,7 +3081,7 @@
       var mul = el("ul", "rv-opts");
       q.pairs.forEach(function (p, i) {
         var pick = Array.isArray(a) ? a[i] : null;
-        var ok = pick === i;
+        var ok = matchRight(q, i, pick);
         var li = el("li", ok ? "correct picked" : pick != null ? "picked" : "");
         li.appendChild(
           html(
@@ -3013,7 +3090,7 @@
             "<b>" +
               p[0] +
               "</b> → " +
-              (pick == null ? "<i>no answer</i>" : q.pairs[pick][1]),
+              (pick == null ? "<i>no answer</i>" : matchText(q, pick)),
           ),
         );
         if (!ok) li.appendChild(html("span", "tag", "Correct: " + p[1]));

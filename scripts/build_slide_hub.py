@@ -708,7 +708,7 @@ def main():
     rel = args[0].strip('/')
     if os.path.basename(rel) in EXCLUDED:
         sys.exit('%s is excluded: see EXCLUDED' % rel)
-    course = os.path.join(REPO, 'docs', 'academics', rel)
+    course = os.path.normpath(os.path.join(REPO, 'docs', 'academics', rel))  # rel has forward slashes
     base = '/academics/%s/' % rel
     code = os.path.basename(rel).upper()
     hub_path = os.path.join(course, 'slides', 'index.html')

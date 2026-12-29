@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var TEXT =
-    /(^|\/)\.env$|\.(html?|css|m?js|json|ejs|txt|md|svg|sql|xml|csv|ya?ml)$/i;
+    /(^|\/)\.env$|\.(html?|css|m?js|json|ejs|txt|md|svg|sql|xml|csv|ya?ml|java|properties)$|(^|\/)mvnw$/i;
   var MIME = {
     png: "image/png",
     jpg: "image/jpeg",

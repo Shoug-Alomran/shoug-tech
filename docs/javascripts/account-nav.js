@@ -53,6 +53,12 @@
           "/account/analytics/",
           /^\/account\/analytics/,
         ],
+        [
+          "Connect Claude",
+          "ربط Claude",
+          "/account/claude/",
+          /^\/account\/claude/,
+        ],
       ],
     },
     {

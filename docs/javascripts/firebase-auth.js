@@ -2127,7 +2127,7 @@
         // The student's own uploaded photo, which they see even while hidden.
         .then(function () {
           if (window.__shougPhotos) return showOwnPhoto();
-          loadScript("/javascripts/profile-photos.js?v=1", showOwnPhoto);
+          loadScript("/javascripts/profile-photos.js?v=3", showOwnPhoto);
         });
       function showOwnPhoto() {
         window.__shougPhotos

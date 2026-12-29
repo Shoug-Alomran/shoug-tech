@@ -192,11 +192,18 @@
     find(document);
     new MutationObserver(function (records) {
       records.forEach(function (record) {
+        // avatar-photos.js marks avatars that are already on the page.
+        if (record.type === "attributes") return find(record.target);
         record.addedNodes.forEach(function (node) {
           if (node.nodeType === 1) find(node);
         });
       });
-    }).observe(document.body, { childList: true, subtree: true });
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-photo-uid"],
+    });
   }
 
   // ── Saving ───────────────────────────────────────────────────────────────

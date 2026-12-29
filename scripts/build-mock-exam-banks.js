@@ -50,12 +50,29 @@ const OUT = path.join(ACADEMICS, "mock-exam", "banks");
 const TAG_HINTS = (() => {
   try {
     return JSON.parse(
-      fs.readFileSync(path.join(ROOT, "scripts", "mock-exam-hints.json"), "utf8"),
+      fs.readFileSync(
+        path.join(ROOT, "scripts", "mock-exam-hints.json"),
+        "utf8",
+      ),
     );
   } catch (_) {
     return {};
   }
 })();
+
+// The hints for one page (its folder name); "*" gives every question on the page a chapter.
+const pageHints = (course, folder) =>
+  (TAG_HINTS[path.basename(course)] || {})[folder] || {};
+
+// Whole papers for a course, ready in the bank's own format: its real past papers, then versions written
+// in the instructors' format (scripts/build_se401_mock_papers.py writes SE401's). Each becomes a version in
+// the builder, in this order; "skip" lists the exam folders these questions replace.
+function loadPapers(course) {
+  const file = path.join(ROOT, "scripts", "mock-exam-papers", course + ".json");
+  return fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, "utf8"))
+    : { skip: [], papers: [] };
+}
 
 // ETHCS303 is paid. CS223's papers are LaTeX worked problems whose data keeps
 // the answer in the question field, so they don't make fair MCQs.
@@ -1511,7 +1528,23 @@ function folderPresets(exams, scopes, sources, questions) {
  * carries the slide's title as its topic (k) and a link straight to that slide (l):
  * the results page uses them to say exactly what to re-read.
  */
-function annotatedQuestions(courseDir, course, chapters, sources, questions, seen) {
+function annotatedQuestions(
+  courseDir,
+  course,
+  chapters,
+  sources,
+  questions,
+  seen,
+) {
+  // Past-paper questions sit on the slides too; the papers above already carry them, with their context.
+  const words = (s) =>
+    textOf(s)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const fromPapers = questions
+    .filter((q) => q.v)
+    .map((q) => words(q.qc || q.q));
   const dir = path.join(courseDir, "annotated-slides");
   const file = path.join(dir, "review", "questions.json");
   if (!fs.existsSync(file)) return [];
@@ -1554,6 +1587,9 @@ function annotatedQuestions(courseDir, course, chapters, sources, questions, see
     if (!d || !raw.p || !Array.isArray(raw.o) || raw.o.length < 2) continue;
     const right = raw.o.findIndex((o) => o[1]);
     if (right < 0 || raw.o.filter((o) => o[1]).length !== 1) continue;
+    const prompt = words(escapeHtml(raw.p));
+    if (fromPapers.some((p) => prompt === p || prompt.endsWith(" " + p)))
+      continue;
     const opts = raw.o.map((o) => String(o[0]));
     const isTf =
       opts.length === 2 && opts.every((o) => /^(true|false)$/i.test(o.trim()));
@@ -1577,6 +1613,7 @@ function annotatedQuestions(courseDir, course, chapters, sources, questions, see
         }) - 1;
     const ch =
       chapterFromHint(chapters, d.chapter) ||
+      chapterFromHint(chapters, pageHints(course, raw.d)["*"] || "") ||
       chapterFromWords(chapters, d.title) ||
       null;
     const why =
@@ -1621,7 +1658,28 @@ function buildCourse({ track, course, exams }) {
   const seen = new Set();
   const report = [];
   let dropped = 0;
+  const { skip, papers } = loadPapers(course);
+  const versions = [];
+  for (const paper of papers) {
+    const s = sources.push({ title: paper.title, url: paper.url }) - 1;
+    const ids = paper.questions.map(({ ch, ...q }, i) => {
+      const c = chapterFromHint(chapters, ch);
+      q.id = hash(course + "|" + paper.name + "|" + i + "|" + textOf(q.q));
+      q.c = c ? c.id : null;
+      q.s = s;
+      q.v = 1; // part of a version: never dropped as a repeat
+      questions.push(q);
+      return q.id;
+    });
+    versions.push({
+      name: paper.name,
+      ...(paper.past ? { past: 1 } : { note: paper.note }),
+      ids,
+    });
+    report.push(`  ${String(ids.length).padStart(4)}  ${paper.title}`);
+  }
   for (const file of walkHtml(exams)) {
+    if (skip.includes(path.basename(path.dirname(file)))) continue;
     let page;
     try {
       page = extractPage(file);
@@ -1645,11 +1703,10 @@ function buildCourse({ track, course, exams }) {
       sources.push({ title: page.title, url: pageUrl(file) }) - 1;
     const tally = {};
     let added = 0;
-    const tagHints =
-      (TAG_HINTS[path.basename(course)] || {})[
-        path.basename(path.dirname(file))
-      ] || {};
+    const tagHints = pageHints(course, path.basename(path.dirname(file)));
     for (const q of page.found) {
+      // "*": every question on the page (a page whose title names no chapter).
+      if (tagHints["*"]) (q._hint = q._hint || []).unshift(tagHints["*"]);
       for (const h of q._hint || [])
         if (typeof h === "string" && tagHints[h]) {
           q._hint.unshift(tagHints[h]);
@@ -1737,7 +1794,7 @@ function buildCourse({ track, course, exams }) {
   let repeats = 0;
   for (const q of questions) {
     const w = distinctive(q);
-    const twin = q.g ? -1 : words.findIndex((o) => similarWords(o, w));
+    const twin = q.g || q.v ? -1 : words.findIndex((o) => similarWords(o, w));
     if (twin > -1) {
       repeats++;
       if (process.argv.includes("--repeats"))
@@ -1746,7 +1803,7 @@ function buildCourse({ track, course, exams }) {
       continue;
     }
     kept.push(q);
-    if (!q.g) {
+    if (!q.g || q.v) {
       words.push(w);
       wordOwner.push(kept.length - 1);
     }
@@ -1754,9 +1811,17 @@ function buildCourse({ track, course, exams }) {
   questions.length = 0;
   questions.push(...kept);
   // SE371's exams are code you write in the page; each question is its own, so no repeat check.
-  report.push(
-    ...addCodeQuestions({ exams, course, chapters, sources, questions, hash, pageUrl }),
-  );
+  const coding = addCodeQuestions({
+    exams,
+    course,
+    chapters,
+    sources,
+    questions,
+    hash,
+    pageUrl,
+  });
+  report.push(...coding.report);
+  versions.push(...coding.versions);
   if (repeats)
     report.push(
       `  (${repeats} near-repeat questions dropped: the same question on another page)`,
@@ -1830,7 +1895,8 @@ function buildCourse({ track, course, exams }) {
         }))
         .filter((s) => s.chapters.length),
       sources,
-      questions,
+      ...(versions.length ? { versions } : {}),
+      questions: questions.map(({ v, ...q }) => q),
     },
     report,
   };

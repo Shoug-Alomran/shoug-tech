@@ -488,9 +488,20 @@
     var s = document.createElement("i").style;
     list.forEach(function (d) {
       var imp = /\s*!important$/i.test(d.val);
-      s.setProperty(d.prop, d.val.replace(/\s*!important$/i, ""), imp ? "important" : "");
+      s.setProperty(d.prop, canon(d.prop, d.val.replace(/\s*!important$/i, "")), imp ? "important" : "");
     });
     return s;
+  }
+  // white, #fff and #ffffff are one colour, and minmax(0, 1fr) is an equal column like 1fr.
+  var ink = document.createElement("canvas").getContext("2d");
+  function canon(prop, val) {
+    if (/^grid-template/.test(prop)) return val.replace(/minmax\(\s*0(px)?\s*,\s*(\d*\.?\d+fr)\s*\)/gi, "$2");
+    if (!/color|background|border|outline|shadow/.test(prop)) return val;
+    return val.replace(/url\([^)]*\)|(?:rgb|hsl)a?\([^)]*\)|#[0-9a-f]+\b|[a-z-]+/gi, function (w) {
+      if (/^(url|inherit|initial|unset|revert|currentcolor)/i.test(w) || !CSS.supports("color", w)) return w;
+      ink.fillStyle = w;
+      return ink.fillStyle;
+    });
   }
   function checkCss(c, css) {
     var want = [].concat(c.sel);
@@ -626,7 +637,7 @@
       if (re) {
         // The smallest matching call: the listener itself, not the forEach around it.
         if (hit && n.end - n.start >= hit.end - hit.start) return;
-        if (n.type === "CallExpression" && re.test(tidy(js.src.slice(n.start, n.end)))) hit = n;
+        if (/^(Call|Assignment)Expression$/.test(n.type) && re.test(tidy(js.src.slice(n.start, n.end)))) hit = n;
       } else if (
         !hit &&
         (n.type === "FunctionDeclaration" || n.type === "ClassDeclaration" || n.type === "VariableDeclarator") &&
@@ -775,8 +786,14 @@
         bubbles: !/^(focus|blur|mouseenter|mouseleave)$/.test(type),
         cancelable: true,
       });
+      sent = false;
       el.dispatchEvent(ev);
-      return ev;
+      // preventDefault() followed by form.submit() still sends the form.
+      return type === "submit" ? { defaultPrevented: ev.defaultPrevented && !sent } : ev;
+    };
+    var sent = false;
+    HTMLFormElement.prototype.submit = function () {
+      sent = true;
     };
     if (job.kind === "node") nodeWorld(job);
     function runUser() {
@@ -845,7 +862,11 @@
         params = {};
       if (prefix ? b.length < a.length : a.length !== b.length) return null;
       for (var i = 0; i < a.length; i++) {
-        if (a[i][0] === ":") params[a[i].slice(1)] = decodeURIComponent(b[i]);
+        var part = /^:(\w+)(?:\((.+)\))?$/.exec(a[i]);
+        if (part) {
+          if (part[2] && !new RegExp("^(?:" + part[2] + ")$").test(b[i])) return null;
+          params[part[1]] = decodeURIComponent(b[i]);
+        }
         else if (a[i].toLowerCase() !== b[i].toLowerCase()) return null;
       }
       return { params: params, rest: "/" + b.slice(a.length).join("/") };
@@ -1179,6 +1200,9 @@
       M.count = async function (o) {
         return pick(o).length;
       };
+      M.findAndCountAll = async function (o) {
+        return { count: pick({ where: (o || {}).where }).length, rows: pick(o) };
+      };
       M.update = async function (v, o) {
         if (!o || !o.where) throw new Error("Missing where attribute in the options parameter");
         var l = pick(o);
@@ -1246,6 +1270,7 @@
     window.process = process;
     var builtin = {
       express: express,
+      "body-parser": { json: bodyReader("json"), urlencoded: bodyReader("form") },
       sequelize: Sequelize,
       http: {
         createServer: function (fn) {
@@ -1412,12 +1437,11 @@
         }
       });
     });
-    var ejsFile = editable.filter(function (n) {
-      return /\.ejs$/.test(n);
-    })[0];
-    var ejsAt = -1;
-    if (ejsFile && files[ejsFile].trim()) {
-      ejsAt = tests.length;
+    // Every template the student writes is rendered on its own; the others are there for include().
+    var ejsAt = {};
+    editable.forEach(function (ejsFile) {
+      if (!/\.ejs$/.test(ejsFile) || !files[ejsFile].trim()) return;
+      ejsAt[ejsFile] = tests.length;
       var partials = {};
       names.forEach(function (n) {
         if (/\.ejs$/.test(n) && n !== ejsFile) partials[n.replace(/\.ejs$/, "").split("/").pop()] = files[n];
@@ -1425,7 +1449,7 @@
       tests.push(
         "return ejsRender(" + JSON.stringify(info[ejsFile].marked) + "," + JSON.stringify(q.ejsData) + "," + JSON.stringify(partials) + ")",
       );
-    }
+    });
     var broken = main && !info[main].ast;
     if (tests.length && !broken && (!main || files[main].trim())) {
       var modules = {};
@@ -1452,11 +1476,11 @@
             msg: "The code stops here when it runs: " + e.msg.replace(/^Uncaught /, ""),
           });
       });
-      if (ejsAt >= 0) {
-        var r = box.results && box.results[ejsAt];
+      Object.keys(ejsAt).forEach(function (ejsFile) {
+        var r = box.results && box.results[ejsAt[ejsFile]];
         if (r && r.v != null) info[ejsFile].doc = new DOMParser().parseFromString(r.v, "text/html");
         else lint[ejsFile].push({ line: 1, msg: "The template does not render: " + ((r && r.e) || "unknown error") });
-      }
+      });
     }
 
     function one(c) {
