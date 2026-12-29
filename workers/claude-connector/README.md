@@ -39,8 +39,4 @@ Google sign-in, Firestore and the site index are stand-ins in the tests.
 
 ## Deploy
 
-1. `npx wrangler kv namespace create OAUTH_KV`, then put the ID in
-   `wrangler.jsonc` in place of `REPLACE_BEFORE_DEPLOY`.
-2. `npm run deploy`. This also creates `mcp.shoug-tech.com`.
-3. Push the site, so `/account/claude/` exists.
-4. Connect your own account in Claude and try each tool before telling students.
+`npm run deploy`. Pushing to main only updates the student page, not this Worker.
