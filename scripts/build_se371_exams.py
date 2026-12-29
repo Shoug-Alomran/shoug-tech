@@ -21,14 +21,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from se371_exams import html_css, js_dom, kit, server  # noqa: E402
+from se371_exams import hints, html_css, js_dom, kit, server  # noqa: E402
 
 DOCS = ROOT / "docs"
 URL = "/academics/software-engineering/se371/exams/"
 EXAMS = DOCS / URL.strip("/")
 WRAPPER = DOCS / "academics/software-engineering/se423/exams/03-estimation-quiz/index.html"
 SITE = "https://shoug-tech.com"
-VERSION = 1
+VERSION = 2
 
 # slug, title, minutes, questions
 ALL = [
@@ -44,6 +44,9 @@ ALL = [
     ("10-final-exam-practice", "Final Exam Practice - Chapters 2 to 7", 120, server.final),
 ]
 E_ = html.escape
+
+for _slug, _title, _minutes, _questions in ALL:
+    hints.add_hints(_slug, _questions)
 
 
 def validate(slug, questions):

@@ -150,6 +150,8 @@
     '<button data-act="theme" class="last" title="Light or dark theme" aria-label="Switch between light and dark theme">' + ICON.theme + "</button></div>" +
     '<aside class="explorer" aria-label="Explorer"><h2>Explorer</h2><div class="tree"></div></aside>' +
     '<section class="editor-group" aria-label="Editor"><div class="tabs"><div class="file-tabs" role="tablist"></div>' +
+    // No answers while a mock exam is running.
+    (EMBED === "exam" ? "" : '<button class="show-answer" data-act="answer" aria-pressed="false"></button>') +
     '<button class="run" data-act="check" title="Ctrl+Enter">▷ ' + CHECK + "</button></div>" +
     '<div class="crumbs"></div><div class="editor"><p class="loading">Opening the editor…</p></div></section>' +
     '<div class="split split-v" role="separator" aria-orientation="vertical" aria-label="Resize the question"></div>' +
@@ -210,6 +212,7 @@
     var t = [["question", "Question"]];
     if (page) t.push(["preview", "Live preview"]);
     if (q.target) t.push(["target", "Expected result"]);
+    if (side === "answer") t.push(["answer", "Correct answer"]);
     if (S.submitted) t.push(["compare", "Compare"]);
     if (S.submitted && !EMBED) t.push(["results", "Results"]);
     if (
@@ -227,14 +230,45 @@
         return '<button role="tab" data-side="' + t[0] + '" aria-selected="' + (t[0] === side) + '">' + t[1] + "</button>";
       })
       .join("");
-    var box = $(".side-body");
+    var box = $(".side-body"),
+      ans = $(".show-answer");
     box.className = "side-body is-" + side;
+    if (ans) {
+      ans.textContent = side === "answer" ? "Hide answer" : "Show answer";
+      ans.setAttribute("aria-pressed", String(side === "answer"));
+    }
     if (side === "question") box.innerHTML = questionHtml();
     else if (side === "preview" || side === "target") {
       box.innerHTML = '<div class="url">' + (side === "preview" ? "127.0.0.1:5500/question-" + (S.q + 1) + "/index.html" : "Your page should look close to this. Colours and texts you choose yourself can differ.") + "</div>";
       box.appendChild(pageFrame(side === "preview" ? S.files[S.q] : Object.assign({}, S.files[S.q], Q().solution)));
     } else if (side === "compare") drawCompare(box);
+    else if (side === "answer") drawAnswer(box);
     else box.innerHTML = resultsHtml();
+  }
+  /* Hints: one per step, opened one at a time. Never in a running mock exam. */
+  var hints = {};
+  function hintKey(i) {
+    return S.q + "-" + i;
+  }
+  function hintButton(i) {
+    if (EMBED === "exam" || !Q().steps[i].hint) return "";
+    var on = !!hints[hintKey(i)];
+    return ' <button class="hint-btn" data-hint="' + i + '" aria-expanded="' + on + '" aria-label="Hint for step ' + (i + 1) + '">' + (on ? "Hide hint" : "Hint") + "</button>";
+  }
+  function hintText(i) {
+    if (EMBED === "exam" || !Q().steps[i].hint) return "";
+    return '<span class="hint" data-hint-for="' + i + '"' + (hints[hintKey(i)] ? "" : " hidden") + ">" + rich(Q().steps[i].hint) + "</span>";
+  }
+  // The same hint can be open beside the step and under "Still missing".
+  function toggleHint(i) {
+    var on = (hints[hintKey(i)] = !hints[hintKey(i)]);
+    $$('[data-hint="' + i + '"]').forEach(function (b) {
+      b.textContent = on ? "Hide hint" : "Hint";
+      b.setAttribute("aria-expanded", String(on));
+    });
+    $$('[data-hint-for="' + i + '"]').forEach(function (h) {
+      h.hidden = !on;
+    });
   }
   function table(lines) {
     return (
@@ -283,7 +317,7 @@
             state = k === n ? "is-ok" : "is-bad";
             tail = '<span class="mk">' + (k === n ? "✓ " : "✗ ") + k + "/" + n + "</span>";
           }
-          return '<li class="' + state + '"><span>' + rich(s.text) + "</span>" + tail + "</li>";
+          return '<li class="' + state + '"><span>' + rich(s.text) + hintButton(i) + hintText(i) + "</span>" + tail + "</li>";
         })
         .join("") +
       "</ol>" +
@@ -408,12 +442,16 @@
     var html =
       '<p class="sum ' + (score === total ? "full" : "") + '">' + score + " of " + total + " marks. " +
       (score === total ? "Every step is done." : EMBED ? "The marked lines show what to fix." : "Read the marked lines, go back to the step, and check again.") + "</p>";
-    var missing = [];
+    var missing = [],
+      hinted = {};
     rep.steps.forEach(function (s, i) {
       s.checks.forEach(function (c) {
         if (c.ok || c.line) return;
-        var li = '<li><span class="st">Step ' + (i + 1) + "</span> " + esc(c.msg) + "</li>";
-        if (missing.indexOf(li) < 0) missing.push(li);
+        var li = '<li><span class="st">Step ' + (i + 1) + "</span> " + esc(c.msg);
+        if (missing.some(function (m) { return m.indexOf(li) === 0; })) return;
+        // One hint per step, on its first line here.
+        missing.push(li + (hinted[i] ? "" : hintButton(i) + hintText(i)) + "</li>");
+        hinted[i] = true;
       });
     });
     if (missing.length) html += '<h3>Still missing</h3><ul class="missing">' + missing.join("") + "</ul>";
@@ -556,6 +594,25 @@
       area.focus();
       area.setSelectionRange(at, at + area.value.split("\n")[line - 1].length);
     }
+  }
+  // One correct answer to the open question, every file you write in it.
+  function drawAnswer(box) {
+    box.innerHTML = '<div class="url">One correct answer. Yours can be written differently and still get full marks.</div>';
+    Object.keys(Q().solution).forEach(function (name) {
+      var h = document.createElement("h3"),
+        pre = document.createElement("pre"),
+        code = Q().solution[name].replace(/\s+$/, "");
+      h.innerHTML = badge(name) + esc(name);
+      pre.textContent = code;
+      pre.tabIndex = 0;
+      pre.setAttribute("aria-label", "Correct answer, " + name);
+      box.append(h, pre);
+      if (monaco)
+        monaco.editor.colorize(code, lang(name), { tabSize: 2 }).then(function (html) {
+          pre.innerHTML = html;
+        });
+    });
+    box.scrollTop = 0;
   }
   function disposeDiff() {
     if (!diff) return;
@@ -797,6 +854,12 @@
       side = "question";
       drawSide();
     }
+    if (name === "answer") {
+      side = side === "answer" ? "question" : "answer";
+      drawSide();
+      // On a phone the question sits above the editor, out of view.
+      if (window.innerWidth <= 760) $(".side").scrollIntoView({ block: "start" });
+    }
     if (name === "preview") {
       if (
         Q().files.some(function (f) {
@@ -833,6 +896,7 @@
         ["Start again", function () {
           S = fresh();
           reports = {};
+          hints = {};
           side = "question";
           openQuestion(0);
           drawSubmit();
@@ -845,9 +909,10 @@
     if (!b) return;
     var d = b.dataset;
     if (d.act) act(d.act);
+    else if (d.hint) toggleHint(+d.hint);
     else if (d.line) goTo(d.file, +d.line);
     else if (d.q) {
-      side = side === "results" ? "question" : side;
+      side = side === "results" || side === "answer" ? "question" : side;
       openQuestion(+d.q);
     } else if (d.file) {
       openFile(d.file);
