@@ -19,7 +19,7 @@ File layout:
     @short 7 / question / ~ key, words / > model answer
 
 Blocks: analogy, example, steps, mnemonic, trap, tip, why, says, class, formula,
-check, key, code, plot, graph.
+check, key, code, plot, graph, slide (::slide 7 | caption, then ::, shows slides/slide-07.webp).
 """
 import html
 import json
@@ -109,10 +109,13 @@ def pairs(text):
 def plot(arg, body):
     """Axes with lines, curves, areas, guides and labelled points; colours are --c1..--c8."""
     title, xlabel, ylabel, xmax, ymax = [p.strip() for p in arg.split("|")]
-    xmax, ymax = float(xmax), float(ymax)
+    def limits(value):  # "40" runs from 0; "-3:6" gives both ends
+        low, _, high = value.rpartition(":")
+        return float(low or 0), float(high)
+    (xmin, xmax), (ymin, ymax) = limits(xmax), limits(ymax)
     W, H, L, R, T, B = 540, 340, 58, 74, 18, 50
-    sx = lambda x: L + (W - L - R) * x / xmax
-    sy = lambda y: H - B - (H - T - B) * y / ymax
+    sx = lambda x: L + (W - L - R) * (x - xmin) / (xmax - xmin)
+    sy = lambda y: H - B - (H - T - B) * (y - ymin) / (ymax - ymin)
     out, top = [], []
     def text(x, y, s, cls="pl", anchor="start"):
         top.append('<text x="%.1f" y="%.1f" class="%s" text-anchor="%s">%s</text>' % (x, y, cls, anchor, html.escape(s)))
@@ -139,7 +142,7 @@ def plot(arg, body):
             scope = {k: getattr(math, k) for k in ("log", "log2", "sqrt", "exp", "pi", "sin", "cos")}
             pts = []
             for k in range(1, 161):
-                x = xmax * k / 160
+                x = xmin + (xmax - xmin) * k / 160
                 y = eval(expr, {"__builtins__": {}}, {**scope, "x": x})  # noqa: S307 - author-written formula
                 if y > ymax:
                     break
@@ -161,20 +164,20 @@ def plot(arg, body):
                 cy = sum(p[1] for p in points) / len(points)
                 text(cx, cy + 4, name, "pa", "middle")
             continue
-        m = re.match(r"guide\s+([\d.]+),([\d.]+)$", line)
+        m = re.match(r"guide\s+(-?[\d.]+),(-?[\d.]+)$", line)
         if m:
             x, y = float(m.group(1)), float(m.group(2))
             out.append('<path d="M%.1f %.1f L%.1f %.1f L%.1f %.1f" fill="none" stroke="var(--text3)" stroke-dasharray="4 4"/>'
-                       % (sx(x), sy(0), sx(x), sy(y), sx(0), sy(y)))
+                       % (sx(x), sy(ymin), sx(x), sy(y), sx(xmin), sy(y)))
             continue
-        m = re.match(r"dot\s*(.*?):\s*([\d.]+),([\d.]+)$", line)
+        m = re.match(r"dot\s*(.*?):\s*(-?[\d.]+),(-?[\d.]+)$", line)
         if m:
             label, x, y = m.group(1).strip(), float(m.group(2)), float(m.group(3))
             top.append('<circle cx="%.1f" cy="%.1f" r="5" fill="var(--accent)"/>' % (sx(x), sy(y)))
             if label:
                 text(sx(x) + 8, sy(y) - 8, label, "pn")
             continue
-        m = re.match(r"text\s+(.*?):\s*([\d.]+),([\d.]+)$", line)
+        m = re.match(r"text\s+(.*?):\s*(-?[\d.]+),(-?[\d.]+)$", line)
         if m:
             text(sx(float(m.group(2))), sy(float(m.group(3))), m.group(1), "pa", "middle")
             continue
@@ -192,6 +195,11 @@ def plot(arg, body):
             continue
         raise SystemExit("plot: cannot read line: " + line)
     axes = ('<path d="M%d %d V%d H%d" fill="none" stroke="var(--text3)" stroke-width="1.6"/>' % (L, T, H - B, W - R))
+    zero = '<path d="M%.1f %.1f L%.1f %.1f" fill="none" stroke="var(--border2)" stroke-width="1.2"/>'
+    if xmin < 0:
+        axes += zero % (sx(0), T, sx(0), H - B)
+    if ymin < 0:
+        axes += zero % (L, sy(0), W - R, sy(0))
     text((L + W - R) / 2, H - 10, xlabel, "pl", "middle")
     top.append('<text transform="translate(16 %.1f) rotate(-90)" class="pl" text-anchor="middle">%s</text>'
                % ((T + H - B) / 2, html.escape(ylabel)))
@@ -344,6 +352,12 @@ def render_block(name, arg, body):
         return plot(arg, body)
     if name == "graph":
         return graph(arg, body)
+    if name == "slide":
+        number, _, caption = [p.strip() for p in arg.partition("|")]
+        src = "slides/slide-%02d.webp" % int(number)
+        return ('<figure class="slide-shot"><a href="%s" target="_blank" rel="noopener" title="Open slide %s full size">'
+                '<img src="%s" alt="Slide %s: %s" loading="lazy"></a><figcaption><b>Slide %s</b> %s</figcaption></figure>'
+                % (src, number, src, number, html.escape(plain(caption), quote=True), number, inline(caption)))
     raise SystemExit("unknown block ::" + name)
 
 
@@ -529,7 +543,26 @@ details.try p:last-child, details.try ul:last-child { margin-bottom: 0; }
 .diagram text { font-family: 'JetBrains Mono', monospace; }
 .pl { fill: var(--text2); font-size: 13px; } .pt { fill: var(--text3); font-size: 12px; } .pn { fill: var(--text); font-size: 13.5px; font-weight: 700; } .pa { fill: var(--text); font-size: 13px; }
 .gn { fill: var(--text); font-size: 13.5px; font-weight: 600; } .gl { fill: var(--text2); font-size: 12px; }
+.slide-shot { margin: 1.1rem auto 1.3rem; max-width: 46rem; }
+.slide-shot a { display: block; border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; background: #fff; }
+.slide-shot img { display: block; width: 100%; height: auto; }
+.slide-shot figcaption { margin-top: .5rem; font-size: .88rem; line-height: 1.55; color: var(--text2); }
+.slide-shot figcaption b { font-family: 'JetBrains Mono', monospace; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sec); margin-right: .35rem; }
 .table-wrap td, .table-wrap th { white-space: normal; }
+/* html-theme-sync.js keeps every table on one line per cell, which hid the end of long cells and whole columns. */
+html body .sg-table-scroll > table { min-width: 0; width: 100%; }
+html body .sg-table-scroll td { overflow-wrap: break-word; }
+@media (max-width: 640px) {
+  html body .sg-table-scroll > table:has(th:nth-child(3)) { min-width: 30rem; }
+  html body .sg-table-scroll > table:has(th:nth-child(4)) { min-width: 36rem; }
+}
+/* The page has its own theme button, so the shared floating one would only sit under the Listen button. */
+.sg-theme-toggle { display: none !important; }
+nav.topbar .nav-links { margin: 0 !important; padding: 0; align-items: center; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent); }
+nav.topbar .nav-links li { margin: 0; }
+/* Keep the closed Contents button above the first section instead of on top of its heading. */
+.layout > .bd-contents:not([open]) { position: static !important; margin: 1.2rem 0 1rem !important; }
+@media (max-width: 640px) { nav.topbar .nav-title { display: none; } .diagram { overflow-x: auto; } .diagram svg { width: 32rem !important; max-width: none !important; } .diagram figcaption { position: sticky; left: 0; } }
 .roundup .note { margin: .8rem 0; }
 @media print { .topbar, .toc-rail, #progress { display: none !important; } .layout { display: block; } details.try > div { display: block; } }
 """
@@ -585,8 +618,12 @@ def breakdown_sections(deck, ctx):
 
 
 def breakdown_slidemap(rows):
-    from se371_breakdown_content import slidemap
-    return slidemap([(html.escape(a), inline(b), w, inline(c)) for a, b, w, c in rows])
+    from se371_breakdown_content import table
+    kinds = {"MEMORIZE": ("w-memorize", "Memorize"), "WRITE": ("w-write", "Write it"), "SKIM": ("w-skim", "Skim"),
+             "EXPLAIN": ("w-memorize", "Explain"), "APPLY": ("w-memorize", "Apply"), "CALCULATE": ("w-write", "Calculate")}
+    return table(["Slides", "Topic", "Weight", "What to do with it"],
+                 [("<strong>%s</strong>" % html.escape(a), "<strong>%s</strong>" % inline(b),
+                   '<span class="%s">%s</span>' % kinds[w], inline(c)) for a, b, w, c in rows])
 
 
 def cheat_columns(deck, ctx):

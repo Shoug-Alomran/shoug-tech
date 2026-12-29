@@ -5135,7 +5135,7 @@
       }
     </style>
     <link rel="stylesheet" href="/styles/account-header.css?v=1" />
-    <link rel="stylesheet" href="/styles/calendar-study-plan.css?v=20261229a" />
+    <link rel="stylesheet" href="/styles/calendar-study-plan.css?v=20261229b" />
     <link rel="stylesheet" href="/styles/site-shell.css" />
     <script defer src="/javascripts/site-palette.js"></script>
   </head>
@@ -5183,6 +5183,11 @@
             aria-label="Semester view"
           >
             <option value="">All semesters</option></select
+          ><a
+            class="btn muted"
+            href="/account/claude/"
+            data-ar-text="ربط Claude"
+            >Connect Claude</a
           ><button
             class="btn muted"
             id="hero-more-btn"
@@ -7185,7 +7190,8 @@
           var canonical = canonicalExamType(type),
             field = $("exam-number-field"),
             select = $("exam-edit-number"),
-            allowNumber = canonical === "quiz" ||
+            allowNumber =
+              canonical === "quiz" ||
               canonical === "bonus-quiz" ||
               canonical === "midterm";
           field.hidden = !allowNumber;
@@ -8853,7 +8859,10 @@
             ? "Covers: " +
                 e.chapterLabels
                   .map(function (l) {
-                    return l.replace(/^((?:Ch|Lecture) [\d.]+)\b.*$/, "$1");
+                    return l.replace(
+                      /^((?:Ch|Lecture|Topic) [\d.]+(?:[–-]\d+)?)\b.*$/,
+                      "$1",
+                    );
                   })
                   .filter(function (l, n, all) {
                     return all.indexOf(l) === n;
@@ -9407,7 +9416,13 @@
                 '<option value="' +
                 esc(e.id) +
                 '">' +
-                esc(e.course + " " + examTypeLabel(e.type, e.number) + " · " + e.date) +
+                esc(
+                  e.course +
+                    " " +
+                    examTypeLabel(e.type, e.number) +
+                    " · " +
+                    e.date,
+                ) +
                 "</option>"
               );
             })
@@ -9690,7 +9705,10 @@
             });
           });
           start = start === undefined ? 20 * 60 : start;
-          return { start: toTime(start), end: toTime(start + length) };
+          // Study hours set in the Study Plan tab win over these defaults.
+          var sp = window.__shougStudyPlan,
+            fit = sp && sp.fitStudyTime(day, toTime(start), length);
+          return fit || { start: toTime(start), end: toTime(start + length) };
         }
         function planOneAssignment(id) {
           var it = items.find(function (x) {
@@ -14069,10 +14087,7 @@
           $("exam-edit-type").value = e
             ? canonicalExamType(e.type)
             : (prefill && prefill.type) || "midterm";
-          updateExamNumberField(
-            $("exam-edit-type").value,
-            e ? e.number : "",
-          );
+          updateExamNumberField($("exam-edit-type").value, e ? e.number : "");
           var selectedDate = e ? e.date || "" : date || activeDayKey || "";
           examPickerMonth = selectedDate
             ? fromKey(selectedDate)
@@ -14839,7 +14854,10 @@
           var date = $("study-date").value,
             title =
               $("study-title").value.trim() ||
-              "Study for " + exam.course + " " + examTypeLabel(exam.type, exam.number);
+              "Study for " +
+                exam.course +
+                " " +
+                examTypeLabel(exam.type, exam.number);
           if (!date) {
             toast("Choose a study date");
             return;
@@ -16214,14 +16232,14 @@
     </script>
     <script src="/javascripts/course-routes.js?v=20260902-1" defer></script>
     <script
-      src="/javascripts/calendar-assistant.js?v=20260902-2"
+      src="/javascripts/calendar-assistant.js?v=20261229a-2"
       defer
     ></script>
     <script src="/javascripts/calendar-views.js?v=20261227a" defer></script>
-    <script src="/javascripts/calendar-arabic.js?v=20261227c" defer></script>
+    <script src="/javascripts/calendar-arabic.js?v=20261229a" defer></script>
     <script src="/javascripts/moodle-sync.js?v=1" defer></script>
     <script src="/javascripts/study-sync.js" defer></script>
-    <script src="/javascripts/study-plan.js?v=20261229a" defer></script>
+    <script src="/javascripts/study-plan.js?v=20261229b" defer></script>
     <script src="/javascripts/register-sw.js" defer></script>
     <script src="/javascripts/account-nav.js?v=4" defer></script>
   </body>

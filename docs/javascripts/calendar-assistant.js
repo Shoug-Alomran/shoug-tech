@@ -214,6 +214,40 @@
     return window.__shougCalendarAI || null;
   }
 
+  // Moves proposed sessions into the study hours set in the Study Plan tab.
+  // A time you ask for in the message wins. Sessions with no room are dropped.
+  function fitStudyHours(proposals, question) {
+    var sp = window.__shougStudyPlan,
+      placed = [];
+    if (
+      !sp ||
+      !sp.fitStudyTime ||
+      /\d\s*(am|pm)\b|\d:\d\d|morning|afternoon|evening|night/i.test(question)
+    )
+      return proposals;
+    function mins(t) {
+      var p = t.split(":");
+      return Number(p[0]) * 60 + Number(p[1]);
+    }
+    proposals.forEach(function (p) {
+      if (!p.start || !p.end || mins(p.end) <= mins(p.start)) {
+        placed.push(p);
+        return;
+      }
+      var fit = sp.fitStudyTime(p.date, p.start, mins(p.end) - mins(p.start));
+      // Two sessions moved to the same slot would overlap: keep the first.
+      if (
+        !fit ||
+        placed.some(function (x) {
+          return x.date === p.date && fit.start < x.end && fit.end > x.start;
+        })
+      )
+        return;
+      placed.push(Object.assign({}, p, fit));
+    });
+    return placed;
+  }
+
   function setMode(name) {
     mode = name;
     Array.prototype.forEach.call(tabs.children, function (tab, index) {
@@ -431,6 +465,16 @@
       })
       .then(function (data) {
         pending.remove();
+        if (mode === "plan" && data.proposals && data.proposals.length) {
+          data.proposals = fitStudyHours(data.proposals, question);
+          if (!data.proposals.length) {
+            say(
+              "bot",
+              "I found no free time inside your study hours. You can change them in the Study Plan tab, or name a time here.",
+            );
+            return;
+          }
+        }
         if (data.proposals && data.proposals.length) {
           say(
             "bot",

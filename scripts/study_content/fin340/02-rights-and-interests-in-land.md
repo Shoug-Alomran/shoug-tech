@@ -39,18 +39,24 @@ Tenancy by the entirety | Joint tenancy for a married couple.
 Condominium | Sole ownership of a unit plus shared ownership of common areas.
 Cooperative | A corporation owns the building; residents own shares and hold proprietary leases.
 @map
-4-6 | Rights; personal vs. property rights; real vs. personal property | MEMORIZE | Definitions and examples
-8-9 | Land in three dimensions; air rights | MEMORIZE | Surface, air, subsurface
-10-13 | Fixtures and the four rules | MEMORIZE | Fixture or not, and which rule
-14-17, 25 | Estates: freehold and leasehold | MEMORIZE | Classify from a clause
-18-24 | Easements and licenses | MEMORIZE | Appurtenant, in gross or license
-26-28 | Restrictive covenants | MEMORIZE | Creation, enforcement, refusal
-29-30 | Liens and priority | MEMORIZE | General vs. specific; rank them
-31-36 | Co-ownership | MEMORIZE | Who inherits, who can sell
-37-43 | Condominium vs. cooperative | MEMORIZE | Compare in a table
-44-45 | Summary | MEMORIZE | Final self-test
+4-6 | Rights; personal vs. property rights; real vs. personal property | EXPLAIN | Definitions and examples
+8-9 | Land in three dimensions; air rights | EXPLAIN | Surface, air, subsurface
+10-13 | Fixtures and the four rules | APPLY | Fixture or not, and which rule
+14-17, 25 | Estates: freehold and leasehold | APPLY | Classify from a clause
+18-24 | Easements and licenses | APPLY | Appurtenant, in gross or license
+26-28 | Restrictive covenants | EXPLAIN | Creation, enforcement, refusal
+29-30 | Liens and priority | APPLY | General vs. specific; rank them
+31-36 | Co-ownership | APPLY | Who inherits, who can sell
+37-43 | Condominium vs. cooperative | EXPLAIN | Compare in a table
+44-45 | Summary | SKIM | Final self-test
 
 ## Rights and property | Slides 4-9 | must
+
+Before the chapter can say who owns what, it has to say what "own" means. Ownership isn't the object; it's a set of **claims that the government will enforce for you**. If someone moves into your house, the law removes them. Without that enforcement, you'd have possession but no right.
+
+::slide 7 | The circle sorts everything society protects: personal rights on the left, and property on the right, split into personal property (top) and real property (bottom).
+::
+
 
 A **right** is a claim the government is **obligated to enforce**. It's:
 
@@ -72,6 +78,14 @@ A **right** is a claim the government is **obligated to enforce**. It's:
 ::trap Reduced isn't the same as revoked
 A height limit reduces what you can do for public safety. It doesn't take the ownership right away.
 ::
+::slide 8 | Real property is a wedge, not a flat plot. It starts below the ground, crosses the surface and rises to where air traffic begins.
+::
+::example One plot, three owners
+An owner sells the **oil and gas** below the land to an energy company and the **air rights** above the roof to a tower developer, and keeps the shop on the **surface**. All three hold real property on the same plot.
+::
+::check The city says buildings near an airport can't be taller than 10 floors. A landowner says the government has taken away their property right. Are they correct?
+Not according to slide 4. Rights can be **reduced** in the interest of public **health, safety and welfare**. The owner still has possession, use and disposition within the limit.
+::
 ::key
 - Rights: enforceable, non-revocable, enduring
 - Property rights: possession, enjoyment, disposition
@@ -79,6 +93,12 @@ A height limit reduces what you can do for public safety. It doesn't take the ow
 ::
 
 ## Fixtures | Slides 10-13 | must
+
+A sink in a shop is personal property. Install it in your kitchen and it becomes part of the house. The question is important because **real property is sold with the house and personal property isn't**, so one word can decide who keeps a SAR 20,000 kitchen.
+
+::slide 10 | The definition is starred: real property that **formerly was** personal property. The first two tests are here.
+::
+
 
 A **fixture** is **real property that formerly was personal property**. Four rules decide:
 
@@ -106,6 +126,19 @@ Despite the name, trade fixtures are **personal property**. The tenant takes the
 ::check The seller of a villa removes a chandelier that had replaced the original light. The contract says nothing. Who is likely right?
 The **buyer**. The chandelier is attached, and by custom a light fixture stays with the house, so it passes automatically. The seller should have excluded it in the contract.
 ::
+::slide 11 | The dominant rule. The underlined part is the key: not the private intention, but what an observer who knows local custom would conclude.
+::
+::steps Run the four rules on built-in wardrobes
+A homeowner had wardrobes made to fit one bedroom wall and screwed in.
+**Attachment**: removing them would damage the wall. Points to a fixture.
+**Character**: custom made for this room. Points to a fixture.
+**Intention**: most people would expect fitted wardrobes to stay. Points to a fixture.
+**Relation**: the owner installed them, so no tenant rule applies.
+Result: **fixture**. It goes to the buyer.
+::
+::check The same wardrobes were installed by a tenant in a rented apartment. Does the answer change?
+Yes, by rule 4. The slide lists **items installed by a tenant in a residence** as **personal property**, so the tenant can take them.
+::
 ::key
 - Fixture = was personal, now real property
 - Attachment, adaptation, intention (dominant), relation
@@ -114,18 +147,24 @@ The **buyer**. The chandelier is attached, and by custom a light fixture stays w
 
 ## Estates: interests with possession | Slides 14-17, 25 | must
 
+Now the bundle starts to split. Ask two questions about any interest: **does the holder have exclusive possession?** If yes, it's an estate. **Is there an end date or a notice that ends it?** If not, it's a freehold; if so, it's a leasehold. (A life estate counts as freehold because nobody knows when it will end.)
+
+::slide 15 | The full family tree, with class notes. The top branch is ownership and the bottom branch is renting. The highlighted box, fee simple absolute, is the most complete.
+::
+
+
 An **interest** is any bundle of rights. An **estate** is an interest that includes **exclusive possession**.
 
 ::graph The family of estates | directed
-n E 330 20 Estates *
-n F 160 100 Freehold:\nindefinite length
-n L 500 100 Leasehold:\nlimited time
+n E 360 20 Estates *
+n F 170 100 Freehold:\nindefinite length
+n L 556 100 Leasehold:\nlimited time
 n A 40 210 Fee simple\nabsolute
 n C 160 210 Fee simple\nconditional
-n O 285 210 Life estate:\nordinary or legal
-n T 420 210 Tenancy\nfor years
-n P 530 210 Periodic\ntenancy
-n W 645 210 At will or\nat sufferance
+n O 308 210 Life estate:\nordinary or legal
+n T 448 210 Tenancy\nfor years
+n P 552 210 Periodic\ntenancy
+n W 672 210 At will or\nat sufferance
 e E F
 e E L
 e F A
@@ -156,6 +195,14 @@ The name is about a **fixed period**, not the number of years. A three-month lea
 ::check A will says: "My house goes to my wife for her lifetime, and then to my daughter." Name both interests.
 The wife holds an **ordinary life estate**. The daughter holds the **remainder** and becomes full owner when the wife dies.
 ::
+::slide 25 | The summary table of the chapter. Read each column downwards: the fewer the dots, the smaller the bundle.
+::
+::tip Tenancy at will and at sufferance
+Slide 15 shows them in a dashed box without explaining them. **At will**: the tenant stays with the owner's permission and no fixed term. **At sufferance**: the tenant stays after the lease has ended, without permission.
+::
+::check A student rents a room from 1 September to 31 May. Another student pays month by month with no end date. Name each tenancy.
+The first is a **tenancy for years**, because the period is fixed even though it's under a year. The second is a **periodic tenancy**, which ends with proper notice.
+::
 ::key
 - Estate = interest with exclusive possession
 - Freehold: indefinite. Leasehold: limited time
@@ -164,6 +211,12 @@ The wife holds an **ordinary life estate**. The daughter holds the **remainder**
 ::
 
 ## Easements and licenses | Slides 18-25 | must
+
+Some interests let you **use** land that someone else possesses. You can drive across it or run a pipe under it, but you can't live there or keep others out. To classify one, ask: **does it help a neighboring plot, or a person or company?** A plot means appurtenant. A person or company means in gross.
+
+::slide 21 | Follow the driveway: the parcel at the back crosses the parcel at the front to reach the road. The back parcel benefits, so it's dominant.
+::
+
 
 An **easement** is the right to use land for a **specific and limited purpose**. It gives no possession.
 
@@ -196,6 +249,20 @@ A **license** looks similar but is **permission, not a right**:
 ::check A farmer lets a friend hunt on the farm this winter, then sells the farm. Can the friend keep hunting?
 **No.** It was a **license**, which ends when the land is sold. A recorded hunting easement in gross would have survived.
 ::
+::slide 22 | A long list of examples with two rules at the bottom: no dominant parcel, and the right is transferable separately from the land.
+::
+::slide 24 | A practice picture. Look for power lines, a billboard, driveways that cross other plots and a wildlife preserve, and decide which type each one is.
+::
+::steps Reading slide 24
+**Power lines** across the plots: easement **in gross**, held by the utility company.
+**Billboard** for the café: usually **in gross**, a right to place a sign.
+**Driveways** that cross another plot: **appurtenant**, because one plot benefits.
+**Wildlife preserve**: possibly a **conservation easement**, which slide 22 lists under in gross.
+The slide gives no answer key, so treat this as a reasoned reading.
+::
+::check Plot A has a recorded right to use a driveway across plot B. Both plots are sold to new owners. Can A's new owner still use the driveway?
+**Yes.** It's an **easement appurtenant**, so it **runs with the land**. The right passes to A's buyer, and the duty passes to B's buyer.
+::
 ::key
 - Appurtenant: two parcels, runs with the land
 - In gross: servient parcel only, belongs to a person or company
@@ -203,6 +270,12 @@ A **license** looks similar but is **permission, not a right**:
 ::
 
 ## Restrictive covenants | Slides 26-28 | must
+
+An easement lets someone else do something on your land. A covenant does the opposite: it **stops you** from doing something on your own land. Developers use covenants so that one owner's choices don't lower the value of the whole neighborhood.
+
+::slide 26 | "Created at conveyance" is underlined: the restriction is attached at the moment the land passes to a new owner.
+::
+
 
 A **restrictive covenant** is a private limit on land use, created **when land is conveyed to a new owner**. Examples: setback lines, height limits, minimum floor area, no chain-link fences, no boats in view of the street, architectural review.
 
@@ -228,6 +301,11 @@ Zoning is a rule made by **government**. A restrictive covenant is a rule made b
 ::check For 15 years, owners ignored a rule against fences, and most plots now have one. A new neighbor sues to have a fence removed. What will the court probably do?
 **Refuse.** The rule wasn't enforced for years, so it's treated as **abandoned**.
 ::
+::slide 28 | The enforcement slide is starred. Learn who may enforce, and the three reasons a court may refuse.
+::
+::example Who can sue?
+In a subdivision with a "no commercial use" rule, one owner opens a car workshop at home. A **neighbor in the subdivision**, a **renter** there or a **bank holding a mortgage** there can ask the court for an injunction. Someone who lives in a different district can't, because they aren't a **party at interest**.
+::
 ::key
 - Created by deed (one parcel) or subdivision document (all buyers)
 - Enforced by injunction, by parties at interest only
@@ -235,6 +313,12 @@ Zoning is a rule made by **government**. A restrictive covenant is a rule made b
 ::
 
 ## Liens | Slides 29-30 | must
+
+A lender wants more than a promise. A lien gives them a claim on the **property itself**, so if the borrower doesn't pay, the property can be sold and the debt paid from the money. The owner keeps possession in the meantime, which is why a lien is a **nonpossessory** interest.
+
+::slide 30 | The priority ladder. The first box says "always first priority", and the second says "first in time, first in right".
+::
+
 
 A **lien** is an interest in property as **security for an obligation**, usually a debt. If the debt isn't paid, the property can be sold to pay it.
 
@@ -262,12 +346,21 @@ Second mortgage gets the remaining **150,000** and is short by 150,000.
 ::trap The newest tax beats the oldest mortgage
 Date order applies only inside level 2. Property tax liens come first whatever their date.
 ::
+::check A contractor renovated a villa and was never paid. The owner also lost a court case about a car accident. Name both liens and their type.
+The contractor can claim a **mechanics' lien**, which is **specific** because it comes from work on this property. The accident judgment creates a **general lien**, because the event has nothing to do with the property.
+::
 ::key
 - General = unrelated events; specific = this property
 - Property tax always first, then by date, then other judgments
 ::
 
 ## Co-ownership | Slides 31-36 | must
+
+When several people own one property, two questions decide the form: **what happens when one owner dies, and can one owner sell alone?** Answer those from the story and the name follows.
+
+::slide 31 | The overview. Direct forms are at the top and indirect forms are at the bottom. The cooperative has a question mark because it sits between them.
+::
+
 
 **Indirect co-ownership:** an **entity holds the title** (partnership, LLC, corporation, trust, REIT). You own part of the entity.
 
@@ -291,6 +384,11 @@ Same story as **tenants in common**: Ali's **⅓ goes to his heirs**, and Badr a
 ::trap Equal possession, unequal shares
 A tenant in common with a 10% share still has the right to possess the whole property along with the others.
 ::
+::slide 36 | "Right of survivorship" is the defining feature of joint tenancy. Tenancy by the entirety adds the protection for spouses.
+::
+::check One of two co-owners has debts, and a creditor wants to claim the house. When would the house be protected?
+When it's held as a **tenancy by the entirety** and the debt belongs to **one spouse alone**. In a tenancy in common, the debtor's own share can be reached.
+::
 ::key
 - Tenancy in common: default, unequal shares allowed, heirs inherit
 - Joint tenancy: survivorship
@@ -299,6 +397,14 @@ A tenant in common with a 10% share still has the right to possess the whole pro
 ::
 
 ## Condominium and cooperative | Slides 37-43 | must
+
+Both look the same from the street: a building full of apartments. The difference is on paper. In a **condominium** you hold title to your apartment. In a **cooperative** you hold shares in the company that has the title, plus a lease that lets you live there.
+
+::slide 38 | Condominium: each owner has a fee simple in one unit, and everyone together owns the common elements as tenants in common.
+::
+::slide 43 | Cooperative: the arrows now go through a corporation. Residents hold shares and proprietary leases, not title.
+::
+
 
 | | Condominium | Cooperative |
 | --- | --- | --- |
@@ -319,6 +425,14 @@ In a condominium you own the flat and a share of the lift. In a cooperative you 
 ::
 ::trap A condominium is direct ownership
 You hold title yourself. The cooperative is where the **corporation** holds title, which is why slide 31 puts a question mark next to it.
+::
+::example One neighbor stops paying
+**Condominium**: the neighbor's bank forecloses on the neighbor's unit. Your title isn't touched.
+
+**Cooperative**: the corporation still has to pay the lien on the whole building, so the other residents must cover the missing share.
+::
+::check A buyer needs a mortgage on their own apartment. Which form suits them, and why?
+A **condominium**. The buyer has title to the unit and can mortgage it. In a cooperative, the slide says individual interests **can't be mortgaged**.
 ::
 ::key
 - Condo = fee simple unit + tenancy in common
@@ -392,3 +506,38 @@ Two brothers own a house as joint tenants and one dies. Who owns his share?
 - The state
 - The mortgage lender
 > Joint tenancy has the right of survivorship.
+@mcq 6
+An owner sells the oil below a plot but keeps the surface. What was sold?
++ Part of the real property
+- An item of personal property
+- A license to use the land
+- A lien against the plot
+> Real property includes what lies below the surface, and each layer can be sold separately.
+@mcq 12
+A dentist who rents a clinic installs a dental chair. The lease ends. Who keeps the chair?
++ The dentist, as a trade fixture
+- The landlord, as a fixture
+- The next tenant, by custom
+- The bank, as a lien holder
+> A commercial tenant's trade fixtures stay personal property.
+@mcq 20
+What does "runs with the land" mean for an easement appurtenant?
++ It passes to each new owner
+- It ends when the land is sold
+- It belongs to a utility firm
+- It must be renewed each year
+> Rights and obligations can't be separated from the parcels.
+@mcq 23
+How does a license differ from an easement?
++ It is a revocable permission
+- It always lasts forever
+- It gives exclusive possession
+- It must involve two parcels
+> A license conveys permission, not a right, and can be withdrawn.
+@mcq 42
+A neighbor in your cooperative stops paying. What is the risk to you?
++ You may have to cover their share
+- Your fee simple title is cancelled
+- Your own mortgage rate goes up
+- Your unit becomes a leasehold
+> One lien covers the whole building, so the other residents must make up a missing payment.

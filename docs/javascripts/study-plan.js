@@ -64,6 +64,7 @@
   var FACTOR = [1, 0.55, 0.15, 0.4];
   var DAY_START = 9 * 60,
     DAY_END = 22 * 60,
+    WIND_DOWN = 30,
     BUFFER = 15,
     MAX_SESSION = 120,
     MIN_SESSION = 45,
@@ -285,6 +286,32 @@
   function studyLimits() {
     var x = plan().studyLimits || {};
     return { daily: Number(x.daily) || 10, weekly: Number(x.weekly) || 0 };
+  }
+  // When you like to study (plan.studyHours): start on any day, startHome on
+  // days you don't go to uni, sleep for bedtime. Blank ones use the defaults.
+  function studyHours() {
+    var x = plan().studyHours || {};
+    return {
+      start: x.start || "",
+      startHome: x.startHome || "",
+      sleep: x.sleep || "",
+    };
+  }
+  // The last session ends half an hour before bed. A bedtime before noon
+  // means after midnight; sessions stay on one date, so they stop by 11:45.
+  function endFor(sleep) {
+    if (!sleep) return DAY_END;
+    var m = C.minutes(sleep);
+    if (m < 12 * 60) m += 24 * 60;
+    return Math.min(m - WIND_DOWN, 24 * 60 - 15);
+  }
+  function dayEnd() {
+    return endFor(studyHours().sleep);
+  }
+  function dayStart(day) {
+    var h = studyHours(),
+      t = h.startHome && !uniTrip(day) ? h.startHome : h.start;
+    return t ? C.minutes(t) : Math.min(DAY_START, dayEnd() - MIN_SESSION);
   }
   // Readiness taps save after a short pause so a run of taps is one write.
   function updatePlan(mutate, now, quiet) {
@@ -1151,8 +1178,11 @@
     var now = new Date(),
       nowMin = now.getHours() * 60 + now.getMinutes(),
       today = C.todayKey(),
-      startToday = Math.max(DAY_START, Math.ceil((nowMin + 30) / 15) * 15);
-    return startToday > DAY_END - MIN_SESSION ? C.addDays(today, 1) : today;
+      startToday = Math.max(
+        dayStart(today),
+        Math.ceil((nowMin + 30) / 15) * 15,
+      );
+    return startToday > dayEnd() - MIN_SESSION ? C.addDays(today, 1) : today;
   }
   // Older plans used one commute value for both directions.
   function commute() {
@@ -1295,7 +1325,9 @@
   function freeSlots(day, sid, startMin) {
     var b = busyFor(day, sid);
     if (b.all) return [];
-    var slots = [[startMin, DAY_END]];
+    // startMin only moves the start later (today, from now on).
+    var from = Math.max(startMin, dayStart(day)),
+      slots = from < dayEnd() ? [[from, dayEnd()]] : [];
     b.busy.forEach(function (x) {
       var next = [];
       slots.forEach(function (s) {
@@ -1603,9 +1635,9 @@
     var now = new Date(),
       nowMin = now.getHours() * 60 + now.getMinutes(),
       today = C.todayKey(),
-      startToday = Math.max(DAY_START, Math.ceil((nowMin + 30) / 15) * 15),
-      first = startToday > DAY_END - MIN_SESSION ? C.addDays(today, 1) : today;
-    if (first !== today) startToday = DAY_START;
+      startToday = Math.ceil((nowMin + 30) / 15) * 15,
+      first = firstStudyDay();
+    if (first !== today) startToday = 0;
     var jobs = [],
       skipped = [];
     seasonExams(sid).forEach(function (exam) {
@@ -1629,7 +1661,7 @@
     for (var d = first; d <= lastDay; d = C.addDays(d, 1)) days.push(d);
     var ctx = { slots: {}, dayBase: {}, weekBase: {} };
     days.forEach(function (day, di) {
-      ctx.slots[day] = freeSlots(day, sid, di === 0 ? startToday : DAY_START);
+      ctx.slots[day] = freeSlots(day, sid, di === 0 ? startToday : 0);
     });
     C.items.forEach(function (i) {
       var m = fixedStudyMinutes(i, sid);
@@ -3941,9 +3973,8 @@
   function freeMinutes(day) {
     var today = C.todayKey(),
       now = new Date(),
-      start = DAY_START;
-    if (day === today)
-      start = Math.max(DAY_START, now.getHours() * 60 + now.getMinutes());
+      start = 0;
+    if (day === today) start = now.getHours() * 60 + now.getMinutes();
     return freeSlots(day, "remaining", start).reduce(function (m, sl) {
       return m + (sl[1] - sl[0]);
     }, 0);
@@ -4130,7 +4161,9 @@
     for (var w = weekStart(today); w <= last; w = C.addDays(w, 7))
       weeks.push(w);
     var weekHtml =
-      '<section class="sp-box"><h3>Week by week</h3><p class="sp-muted">Study each week asks for if you start on time, next to your free time (9 AM to 10 PM, after classes, work, events and the drive). A week is tight when it needs close to 3 h of study a day.</p><div class="sp-rem-weeks">' +
+      '<section class="sp-box"><h3>Week by week</h3><p class="sp-muted">Study each week asks for if you start on time, next to your free time (' +
+      esc(hoursLabel()) +
+      ', after classes, work, events and the drive). A week is tight when it needs close to 3 h of study a day.</p><div class="sp-rem-weeks">' +
       weeks
         .map(function (w) {
           var free = 0,
@@ -4345,8 +4378,96 @@
   function weekDone() {
     return Boolean((plan().setup || {}).week) || hasAnyPlan();
   }
+  function hoursLabel() {
+    var h = studyHours(),
+      start = h.start ? C.minutes(h.start) : DAY_START;
+    return (
+      C.timeLabel(C.toTime(start)) +
+      " to " +
+      C.timeLabel(C.toTime(dayEnd())) +
+      (h.startHome
+        ? ", from " + C.timeLabel(h.startHome) + " on days at home"
+        : "")
+    );
+  }
+  function studyHoursHtml() {
+    var h = Object.assign(studyHours(), ui.hoursDraft);
+    function field(name, label) {
+      return (
+        "<label>" +
+        label +
+        '<input type="time" data-sp-hours="' +
+        name +
+        '" value="' +
+        esc(h[name]) +
+        '" /></label>'
+      );
+    }
+    return (
+      '<div class="sp-wk-part sp-study-limits sp-study-hours"><h4>When you study</h4><p class="sp-muted">Nothing is planned before your start time, so you get a break after uni. The last session ends 30 minutes before you sleep.</p><div class="sp-limit-fields">' +
+      field("start", "Start studying at") +
+      field("sleep", "Go to sleep at") +
+      field("startHome", "Start on days at home (optional)") +
+      '</div><p class="sp-muted sp-hours-now">Study can be planned ' +
+      esc(hoursLabel()) +
+      ".</p></div>"
+    );
+  }
+  // Saved once you leave the time fields: a half-typed time shouldn't
+  // rebuild the plan.
+  function commitHours() {
+    var draft = ui.hoursDraft;
+    if (!draft) return;
+    ui.hoursDraft = null;
+    var h = Object.assign(studyHours(), draft),
+      end = endFor(h.sleep),
+      tooLate = [h.start, h.startHome].some(function (t) {
+        return t && C.minutes(t) > end - MIN_SESSION;
+      });
+    if (tooLate) {
+      C.toast(
+        h.sleep
+          ? "Leave more time between starting and going to sleep"
+          : "Add a sleep time too, so there's room to study that late",
+      );
+      // Keep what was typed so the other field can be fixed.
+      ui.hoursDraft = draft;
+      return;
+    }
+    updatePlan(
+      function (p) {
+        p.studyHours = h;
+      },
+      true,
+      true,
+    );
+    refreshAfterUni("Study hours changed");
+  }
+  // For the calendar's other planners (Ask AI, assignment blocks): the
+  // time itself if it's inside your study hours, else a free slot that day,
+  // else null. Unchanged when you haven't set any hours.
+  function fitStudyTime(day, start, minutes) {
+    var h = studyHours(),
+      s = C.minutes(start);
+    if (!h.start && !h.startHome && !h.sleep)
+      return { start: start, end: C.toTime(s + minutes) };
+    var slots = freeSlots(day, "", day === C.todayKey() ? nowMinutes() : 0),
+      fits = slots.some(function (x) {
+        return s >= x[0] && s + minutes <= x[1];
+      });
+    if (!fits) {
+      var slot = slots.find(function (x) {
+        return x[1] - x[0] >= minutes;
+      });
+      if (!slot) return null;
+      s = Math.ceil(slot[0] / 5) * 5;
+      if (s + minutes > slot[1]) s = slot[0];
+    }
+    return { start: C.toTime(s), end: C.toTime(s + minutes) };
+  }
   function weekSummary() {
     var parts = [
+        "Study " + hoursLabel(),
         "Drive to " + commuteTo() + " min · back " + commuteBack() + " min",
       ],
       uni = uniSummary(),
@@ -4357,7 +4478,9 @@
   }
   function weekBodyHtml() {
     return (
-      '<div class="sp-wk"><div class="sp-wk-stack"><div class="sp-wk-part sp-study-limits"><h4>Study time limits</h4><p class="sp-muted">Set your maximum study time. Leave the weekly limit empty for no weekly cap.</p><div class="sp-limit-fields"><label>Hours per day<input type="number" min="1" max="10" step="0.5" data-sp-study-daily value="' +
+      '<div class="sp-wk"><div class="sp-wk-stack">' +
+      studyHoursHtml() +
+      '<div class="sp-wk-part sp-study-limits"><h4>Study time limits</h4><p class="sp-muted">Set your maximum study time. Leave the weekly limit empty for no weekly cap.</p><div class="sp-limit-fields"><label>Hours per day<input type="number" min="1" max="10" step="0.5" data-sp-study-daily value="' +
       studyLimits().daily +
       '" /></label><label>Hours per week<input type="number" min="0.5" max="70" step="0.5" data-sp-study-weekly value="' +
       (studyLimits().weekly || "") +
@@ -4863,10 +4986,7 @@
         next = i.date;
     });
     if (!next) return { moved: 0, from: "" };
-    var start =
-        day === today
-          ? Math.max(DAY_START, Math.ceil((nowMinutes() + 15) / 15) * 15)
-          : DAY_START,
+    var start = day === today ? Math.ceil((nowMinutes() + 15) / 15) * 15 : 0,
       slots = freeSlots(day, "remaining", start).map(function (x) {
         return x.slice();
       });
@@ -5760,10 +5880,7 @@
         slot = null;
       for (var n = 0; n < 14 && !slot; n++) {
         day = C.addDays(day, 1);
-        var start =
-          day === C.todayKey()
-            ? Math.max(DAY_START, nowMinutes() + 15)
-            : DAY_START;
+        var start = day === C.todayKey() ? nowMinutes() + 15 : 0;
         slot =
           freeSlots(day, sess.planSeason, start).find(function (s) {
             return s[1] - s[0] >= length;
@@ -6108,7 +6225,20 @@
         refreshAfterUni();
       }, 200);
     });
+    $("study-plan-root").addEventListener("focusout", function (ev) {
+      if (!ev.target.hasAttribute("data-sp-hours")) return;
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (a && a.hasAttribute("data-sp-hours")) return;
+        commitHours();
+      }, 200);
+    });
     $("study-plan-root").addEventListener("change", function (ev) {
+      if (ev.target.hasAttribute("data-sp-hours")) {
+        ui.hoursDraft = ui.hoursDraft || {};
+        ui.hoursDraft[ev.target.dataset.spHours] = ev.target.value;
+        return;
+      }
       if (
         ev.target.dataset &&
         (ev.target.dataset.spStudyDaily !== undefined ||
@@ -6228,6 +6358,7 @@
     replan: replan,
     overlaps: overlaps,
     examChapters: examChapters,
+    fitStudyTime: fitStudyTime,
     sessionTypeOf: sessionTypeOf,
     deleteAll: deleteAll,
     startOver: startOver,

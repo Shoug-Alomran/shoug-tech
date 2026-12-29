@@ -33,16 +33,22 @@ CMBS | Commercial mortgage-backed security: traded debt backed by commercial mor
 Heterogeneity | Every property is different from every other.
 Indivisibility | A property must usually be bought whole, in one large transaction.
 @map
-3-6 | The three meanings of real estate | MEMORIZE | Classify, and list the rights
+3-6 | The three meanings of real estate | APPLY | Classify, and list the rights
 7-8 | Real estate in the U.S. and Saudi economies | MEMORIZE | Key percentages
-9-12 | Land use, asset values, housing equity | WRITE | LTV and equity calculation
+9-12 | Land use, asset values, housing equity | CALCULATE | LTV and equity calculation
 13 | Three markets determine value | MEMORIZE | Name all three
-14-17 | User (space) market | MEMORIZE | Rents, segmentation
-18-20 | Capital market and the four quadrants | MEMORIZE | Place an investment
-21-22 | Property market | MEMORIZE | Features; integrated vs. segmented
-23 | How value is created | MEMORIZE | Redraw the diagram
+14-17 | User (space) market | EXPLAIN | Rents, segmentation
+18-20 | Capital market and the four quadrants | APPLY | Place an investment
+21-22 | Property market | EXPLAIN | Features; integrated vs. segmented
+23 | How value is created | EXPLAIN | Redraw the diagram
 
 ## Three meanings of real estate | Slides 3-6 | must
+
+When someone says "real estate", they might mean the villa itself, the legal right to live in it, or the career of selling it. The chapter separates these three meanings because value comes mostly from the second one. **You don't really buy bricks. You buy rights to use them.**
+
+::slide 4 | First meaning: the physical asset. Notice "improvements **to** the land" and "improvements **on** the land" as separate items.
+::
+
 
 **1. A tangible asset.** Property is either:
 
@@ -68,6 +74,21 @@ You can touch the building. The lease is a contract that gives rights, so it's a
 ::tip The line worth quoting
 Land is valuable **only to the extent it can be put to a productive use**. Two equal plots can have very different values if only one may be built on.
 ::
+::slide 5 | Second meaning: the bundle of rights. The handwriting beside "use" says you can stay at home or rent it out: both are ways of using the same right.
+::
+::example One villa, three meanings
+**Tangible asset**: the plot, the driveway and the house.
+
+**Bundle of rights**: the owner lives in it, rents out the annex, and can sell it. While the annex is rented, the tenant holds possession of that part for the lease term.
+
+**Industry**: the agent who sold it, the appraiser who valued it and the bank that financed it.
+::
+::check Classify each as tangible real, tangible personal or intangible: a parking lot, office chairs, a mortgage, an apartment building.
+Parking lot: **tangible, real**. Office chairs: **tangible, personal**, because they can be moved. Mortgage: **intangible**, a contract. Apartment building: **tangible, real**.
+::
+::tip Slide numbers on this page
+They follow the **PDF page**. A Saudi data page was inserted after slide 7, so from page 9 on, the number printed on the slide is one lower.
+::
 ::key
 - Tangible asset, bundle of rights, industry and profession
 - To the land = preparation; on the land = structures
@@ -75,6 +96,12 @@ Land is valuable **only to the extent it can be put to a productive use**. Two e
 ::
 
 ## Real estate in the economy | Slides 7-8 | must
+
+Real estate touches the economy in several ways at once: people live in it, firms work in it, governments tax it and builders earn wages from it. That's why a change in property markets spreads so far. The slide gives U.S. figures, and the page after it gives the Saudi ones.
+
+::slide 7 | Four U.S. facts. Housing's 17-18% is **part of** the 25%, not added to it.
+::
+
 
 **United States:**
 
@@ -102,12 +129,24 @@ Growth = (674.74 − 625.90) ÷ 625.90 = 48.84 ÷ 625.90 = **7.80%**.
 ::example White land tax
 The handwritten note on slide 7 links tax to supply: taxing undeveloped ("white") land raises revenue and pushes owners to build homes.
 ::
+::trap Don't add housing to the total
+Real estate generates over 25% of U.S. GDP, and housing's 17-18% is inside that number. Adding them to get 43% is wrong.
+::
+::check Real estate activities grew faster than construction in 2025, yet construction is still larger. Use the table to show both facts.
+Growth: real estate **10.95%** against construction **5.51%**. Size: construction **SAR 381.70bn** against real estate **SAR 293.04bn**. Growth rate and size are different questions.
+::
 ::key
 - U.S.: over 25% of GDP, housing 17-18%, 20% of local revenue
 - Saudi Arabia 2025: real estate 6.12% + construction 7.97% = 14.09% of GDP
 ::
 
 ## Land use and who owns the value | Slides 9-12 | must
+
+Four exhibits answer four questions: how much land is built on, how large real estate is next to other assets, how much of it households really own, and how that share has changed. You don't need every number, but you should be able to **say what each exhibit shows** and redo the calculation in Exhibit 1-3.
+
+::slide 11 | The arrows show where each calculation comes from: LTV uses the mortgage and housing lines, and equity is the difference between them.
+::
+
 
 **Exhibit 1-1:** of 1,944 million acres, only **115 million (about 6%)** is **developed**. It was 73 million (4%) in 1982. Range land, forest and cropland cover far more.
 
@@ -146,6 +185,17 @@ If LTV is 40%, equity is 60% of value. When prices fall, the loan doesn't, so **
 ::trap "Commercial" can include homes
 The slide's handwritten note counts all **rental or income property**, including apartment buildings, as commercial real estate.
 ::
+::slide 12 | The blue line is housing's share of household assets. It climbs to about 31% before the crisis, falls to about 21%, and stays near there.
+::
+::steps What a price fall does to equity
+Home value SAR 1,000,000 and loan SAR 800,000: LTV = **80%**, equity = **SAR 200,000**.
+Prices fall 15%, so the home is worth 850,000. The loan is still 800,000.
+LTV = 800,000 ÷ 850,000 = **94%**. Equity = **SAR 50,000**.
+A **15%** price fall wiped out **75%** of the owner's equity.
+::
+::why Why this example matters
+Borrowing magnifies gains and losses. It's also why the falling house prices in 2007-2009 hurt households so badly: values dropped while the loans stayed the same.
+::
 ::key
 - About 6% of U.S. land is developed
 - LTV = debt ÷ value; equity = value − debt
@@ -153,6 +203,12 @@ The slide's handwritten note counts all **rental or income property**, including
 ::
 
 ## The user (space) market | Slides 13-17 | must
+
+Think of three different deals on one office building. A company **rents** a floor (user market). An investor **buys** the building (property market). A bank and shareholders decide what return they need before **funding** it (capital market). Each deal happens in a different market and sets a different number.
+
+::slide 14 | The sketch on the right shows one area divided into separate plots, a reminder that user markets are local.
+::
+
 
 Values come from **three markets**: **user (space), capital and property**.
 
@@ -171,6 +227,13 @@ If fuel is expensive in one city, trucks bring more. An empty office in one city
 ::check A new rule brings many regional headquarters to Riyadh. What happens to office rents in Riyadh and in Abha?
 Demand for office space rises in **Riyadh**, so rents there rise. **Abha** barely changes, because the space market is **segmented by location**.
 ::
+::slide 16 | The comparison in small print explains segmentation: gasoline and steel can be shipped to where the price is high, but space can't.
+::
+::example Same size, very different rent
+A 100 m² shop in a busy Riyadh mall and a 100 m² shop in a quiet town may have identical walls and floors. Their rents differ because the customers walking past are different, and the quiet shop can't be moved. That's segmentation by **location**.
+
+A 100 m² shop and a 100 m² warehouse on the same street also rent for different amounts. That's segmentation by **property type**.
+::
 ::key
 - User market: right to use space; sets rent
 - Demand = tenants; supply = owners renting space
@@ -178,6 +241,12 @@ Demand for office space rises in **Riyadh**, so rents there rise. **Abha** barel
 ::
 
 ## The capital market | Slides 18-20 | must
+
+An investor with SAR 1 million can choose a government bond, a share or part of a building. They'll only choose the building if its expected return is high enough for its risk. So real estate has to "bid" against everything else, and that competition decides the **required return**.
+
+::slide 18 | The main takeaway is printed at the bottom: real estate discount rates are largely set in the capital markets, not by the property itself.
+::
+
 
 Real estate **competes for funds** with stocks and bonds. Investors choose a mix from **expected return and risk**, and their bidding sets:
 
@@ -208,6 +277,11 @@ Risk-free rate 4%, risk premium for an office building 5%: discount rate = **9%*
 ::check Place these: a bank's mortgage on a mall; shares of a listed REIT; two friends who buy a building; a CMBS bond.
 Bank mortgage: **private debt**. REIT shares: **public equity**. Two friends: **private equity**. CMBS: **public debt**.
 ::
+::slide 19 | Exhibit 1-5. Read down for owners or lenders, and across for private or public.
+::
+::check A property returns 7%. The risk-free rate rises from 3% to 5%, and investors want a 4% premium. Would they still buy at this price?
+Before: required return = 3 + 4 = **7%**, so the property was just acceptable. After: 5 + 4 = **9%**, more than the property gives. They'd refuse unless the **price falls** enough to lift the return to 9%.
+::
 ::key
 - Capital market sets the risk-free rate and risk premium
 - Owners = equity, lenders = debt
@@ -215,6 +289,12 @@ Bank mortgage: **private debt**. REIT shares: **public equity**. Two friends: **
 ::
 
 ## The property market | Slides 21-22 | must
+
+Selling a share of a listed company takes seconds. Selling a building can take months. This lesson explains why, and every reason goes back to two facts: **no two properties are the same, and none of them can move**.
+
+::slide 21 | "Heterogeneity and immobility" is starred. Everything below it on the slide is a consequence of those two words.
+::
+
 
 The **property market** trades **ownership claims** to real estate. Buyers get the right to the **cash flows** from leasing the space.
 
@@ -239,6 +319,14 @@ Its two primary characteristics are **heterogeneity** (every property differs) a
 ::tip Three kinds of surveyor in the class notes
 A land surveyor measures land, a valuer estimates value, and a quantity surveyor works out construction cost.
 ::
+::steps From cause to effect
+**Every property is different**: there's no single price list, so each one must be valued separately.
+**Valuing takes work**: you need surveyors, lawyers and agents, so transaction costs are high.
+**Deals are private and rare**: outsiders don't see prices, so there's little transparency.
+**You buy the whole asset**: few buyers have that much money, so selling is slow and liquidity is low.
+::
+::slide 22 | "Integrated" is underlined. The Manhattan example shows why: the building stays in New York, but the money can come from any country.
+::
 ::key
 - Heterogeneous and immobile
 - Illiquid, private, indivisible, costly to trade
@@ -246,6 +334,12 @@ A land surveyor measures land, a valuer estimates value, and a quantity surveyor
 ::
 
 ## How the three markets create value | Slide 23 | must
+
+This diagram is the whole chapter on one page. The left side is the "real world": tenants and space decide the **rent**. The right side is the "financial world": savers and investments decide the **required return**. The property market sits in the middle and turns both into **value**.
+
+::slide 23 | Exhibit 1-6, starred. Practise drawing the three boxes and the two arrows: property cash flow from the left, required returns from the right.
+::
+
 
 ::graph Exhibit 1-6 in one picture | directed
 n S 90 40 Local user markets\nset rent
@@ -272,6 +366,9 @@ It's a simple way to see the diagram work. Chapter 8 (income approach) covers it
 ::
 ::trap Higher interest rates can lower value even when rents are unchanged
 The cash flow is the same, but investors require more return, so they pay less.
+::
+::check The government raises property tax, and at the same time interest rates fall. What happens to values?
+The tax lowers the owner's **cash flow**, which pushes value **down**. Lower interest rates reduce the **required return**, which pushes value **up**. The result depends on which effect is stronger. Showing both arrows is what earns the marks.
 ::
 ::key
 - Rent comes from the space market, required return from the capital market
@@ -344,3 +441,38 @@ Why is the property market called integrated?
 - Rents are equal in all cities
 - One company owns all the property
 > Capital moves freely between places even though buildings can't.
+@mcq 5
+Which of these is one of the three rights in the bundle?
++ Disposition
+- Appraisal
+- Brokerage
+- Taxation
+> The three rights are possession, use or enjoyment, and disposition.
+@mcq 9
+About what share of U.S. land was developed in 2015?
++ 6%
+- 16%
+- 26%
+- 46%
+> Exhibit 1-1 shows 115 of 1,944 million acres.
+@mcq 18
+The risk-free rate is 4% and the risk premium for a mall is 6%. What is the required return?
++ 10%
+- 2%
+- 6%
+- 24%
+> Required return = 4% + 6%.
+@mcq 21
+What are the two primary characteristics of real estate assets?
++ Heterogeneity and immobility
+- Liquidity and transparency
+- Divisibility and low cost
+- Uniformity and mobility
+> The slide names these two, and the other features follow from them.
+@mcq 23
+Rents stay the same but investors now require a higher return. What happens to property value?
++ It falls
+- It rises
+- It stays the same
+- It becomes zero
+> The same cash flow is divided by a higher rate.

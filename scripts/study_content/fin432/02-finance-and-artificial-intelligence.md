@@ -33,18 +33,24 @@ Algorithmic trading | Executing trades automatically using predefined criteria.
 Robo-advisor | An AI service that builds a personalized investment portfolio.
 Scalability | The ability to handle vast amounts of data and transactions.
 @map
-2-4 | Normative vs. positive; uncertainty; the simple economy | MEMORIZE | Classify a theory; read S0, B0, B1
-5-7 | How AI helps each kind of theory | MEMORIZE | One example per use
-8-9 | Arbitrage pricing, replication, FTAP | MEMORIZE | Explain replication and mispricing
-10-12 | Expected utility: four axioms; A vs. B | WRITE | Expected value and the investor's choice
-13-14 | Mean-variance portfolio theory | MEMORIZE | Two assumptions and the use of history
-15-16 | Sharpe ratio, efficient frontier | WRITE | Calculate and compare Sharpe ratios
-17-18 | CAPM and APT | WRITE | CAPM return; one factor vs. many
-19-23 | AI overview; ML, NLP, RPA | MEMORIZE | Match technology to task
-24-29 | Five applications | MEMORIZE | Name the application in a story
+2-4 | Normative vs. positive; uncertainty; the simple economy | EXPLAIN | Classify a theory; read S0, B0, B1
+5-7 | How AI helps each kind of theory | EXPLAIN | One example per use
+8-9 | Arbitrage pricing, replication, FTAP | EXPLAIN | Explain replication and mispricing
+10-12 | Expected utility: four axioms; A vs. B | CALCULATE | Expected value and the investor's choice
+13-14 | Mean-variance portfolio theory | EXPLAIN | Two assumptions and the use of history
+15-16 | Sharpe ratio, efficient frontier | CALCULATE | Calculate and compare Sharpe ratios
+17-18 | CAPM and APT | CALCULATE | CAPM return; one factor vs. many
+19-23 | AI overview; ML, NLP, RPA | APPLY | Match technology to task
+24-29 | Five applications | APPLY | Name the application in a story
 30-34 | Benefits, challenges, future | MEMORIZE | List with a one-line reason
 
 ## Normative and positive theories | Slides 2, 5-6 | must
+
+A driving manual says how people should drive. A traffic camera shows how they really drive. Finance has both kinds of theory: some start from ideal rules, and some start from what people are seen doing. AI is useful to both, but for different reasons.
+
+::slide 2 | The red text marks the key contrast: how investors **actually** behave against how they **should** behave.
+::
+
 
 | | Normative | Positive |
 | --- | --- | --- |
@@ -64,6 +70,15 @@ It means descriptive: what is, not what ought to be.
 ::check A study tracks 5,000 investors and reports that they sell winners too early. Which kind of theory is this, and how could AI help?
 **Positive**, because it's based on observed behavior. Machine learning could search many more trades for the pattern and show which conditions trigger it.
 ::
+::slide 5 | The class sketch adds what CAPM leaves out, such as political risk and market sentiment. Those are the factors AI can bring in.
+::
+::steps How to answer "How does AI improve this theory?"
+**Claim**: CAPM says expected return depends on beta alone.
+**Weak assumption**: investors care only about mean and variance.
+**What AI adds**: machine learning tests that on real investor behavior and includes factors such as sentiment.
+**Result**: predictions closer to how the market really behaves.
+The same four lines work for every theory in this topic.
+::
 ::key
 - Normative: assumptions, should. Positive: data, does
 - CAPM is normative and criticized as unrealistic
@@ -71,6 +86,12 @@ It means descriptive: what is, not what ought to be.
 ::
 
 ## Uncertainty and the two-date economy | Slides 3-4, 6 | must
+
+Real markets move every second, which is too complicated for a first model. So the slides shrink the world to **two moments and two assets**. If you understand uncertainty here, the bigger models are the same idea with more dates and more assets.
+
+::slide 4 | The numbered list at the bottom defines the stock, the bond and the model M = (N, Ω, P).
+::
+
 
 Finance deals with investment, trading and valuation under **uncertainty and risk**. The slides list these sources: **stock prices, recessions, interest rates set by central banks, exchange rates, and investment returns**.
 
@@ -94,6 +115,15 @@ S0 is known. Only S1, tomorrow's payoff, is uncertain.
 
 How AI reduces uncertainty: predicting market movements from prices, news and social media; improving economic forecasts from GDP, employment and spending data; and adjusting portfolios in real time.
 
+::steps Fill the model with numbers
+Two assets are traded: a stock and a bond, so **N = 2**.
+Two things can happen tomorrow, boom or recession, so **Ω = {boom, recession}**.
+Each has a probability of 50%: that's **P**.
+Prices today: P0 = (S0, B0) = **(10, 10)**.
+If S1 is 14 in a boom and 8 in a recession, the expected payoff is 0.5 × 14 + 0.5 × 8 = **11**.
+Expected stock return = (11 − 10) ÷ 10 = **10%**. The bond's return is **0%**. The difference is the reward for risk.
+The boom and recession payoffs are invented to show how the parts fit.
+::
 ::key
 - Two dates, t = 0 and t = 1, make the model static
 - Stock: certain price, uncertain payoff. Bond: both certain
@@ -101,6 +131,12 @@ How AI reduces uncertainty: predicting market movements from prices, news and so
 ::
 
 ## Arbitrage-free pricing | Slides 7-9 | must
+
+If two things always pay exactly the same amount tomorrow, they should cost the same today. Otherwise everyone would buy the cheap one and sell the expensive one until the prices met. That simple idea lets you price an option: **build something with the same payoff, and see what it costs**.
+
+::slide 8 | Two starred ideas: the replicating portfolio, and the theorem behind it. The handwriting links arbitrage to a payoff, a return and a result.
+::
+
 
 **Arbitrage** is a risk-free profit from a price difference. To find the fair value of a **European call option**, build a **replicating portfolio** from the **stock and a bond** that gives the **same payoff** as the option.
 
@@ -126,6 +162,21 @@ The **Fundamental Theorem of Asset Pricing (FTAP)** says: if markets are free of
 ::trap Two ideas share similar names
 Slide 8 uses the title "Arbitrage Pricing Theory" for pricing options by **replication**. Slide 18's **APT, by Ross**, is a **multi-factor model of returns**. If the question mentions a replicating portfolio or a strike price, it's the first. If it mentions several risk factors, it's the second.
 ::
+::steps Check that the replica really works
+You hold 0.55 shares and owe 5.5.
+Stock goes to **20**: shares are worth 0.55 × 20 = 11. After repaying 5.5 you have **5.5**, the same as the call.
+Stock goes to **10**: shares are worth 5.5. After repaying 5.5 you have **0**, the same as the call.
+Same payoff in both cases, so the price must be the same: **2.75**.
+::
+::steps What if the call sells for 4.00?
+Sell the call and receive **4.00**.
+Build the replica for **2.75**.
+Keep the difference: **1.25** today.
+Tomorrow the replica pays exactly what you owe on the call, whatever happens. That's a risk-free profit, which is what arbitrage means.
+::
+::tip Martingale in one sentence
+Under the risk-neutral probabilities, the best forecast of tomorrow's **discounted** price is today's price. In the example, those probabilities are 50/50, because 0.5 × 20 + 0.5 × 10 = 15, which is today's stock price.
+::
 ::key
 - Replicate the option with the stock and a bond; its cost is the fair price
 - A price gap is an arbitrage opportunity and trading closes it
@@ -133,6 +184,12 @@ Slide 8 uses the title "Arbitrage Pricing Theory" for pricing options by **repli
 ::
 
 ## Expected utility theory | Slides 10-12 | must
+
+Would you rather have SAR 10 for sure, or a coin flip between winning 100 and losing 50? On average the coin flip pays more, yet many people refuse it. Expected utility theory explains why both answers can be rational: people don't value every riyal equally, and they feel risk differently.
+
+::slide 10 | The four axioms, numbered by hand. They describe a person whose choices are consistent.
+::
+
 
 **Von Neumann and Morgenstern** developed it in the 1940s. A rational person ranks uncertain choices by **expected utility**: the probabilities combined with the value they place on each outcome.
 
@@ -157,6 +214,18 @@ A risk-neutral or risk-taking investor picks A. A sufficiently **risk-averse** i
 
 **AI's role:** learn a person's utility function from their past decisions, let **reinforcement learning** adapt to their risk tolerance, and run **scenario analysis** over many possible markets.
 
+::slide 11 | The A or B question. Work out the expected values first, then bring in risk tolerance.
+::
+::steps Why a cautious investor picks B
+Suppose the investor starts with $100 and gets utility equal to the **square root** of their wealth.
+**A**: 0.5 × √200 + 0.5 × √50 = 0.5 × 14.14 + 0.5 × 7.07 = **10.61**.
+**B**: √110 = **10.49**. This investor still picks **A**.
+Now suppose they start with only $51. **A**: 0.5 × √151 + 0.5 × √1 = 6.14 + 0.5 = **6.64**. **B**: √61 = **7.81**. Now they pick **B**.
+Nothing changed except their wealth. Losing $50 hurts much more when you have only $51.
+::
+::check A person prefers stocks to bonds and bonds to gold, but says they prefer gold to stocks. Which axiom is broken?
+**Transitivity.** If stocks beat bonds and bonds beat gold, then stocks should beat gold.
+::
 ::key
 - Four axioms: completeness, transitivity, independence, continuity
 - Expected value of A is $25, of B is $10
@@ -165,6 +234,12 @@ A risk-neutral or risk-taking investor picks A. A sufficiently **risk-averse** i
 
 ## Mean-variance theory and the efficient frontier | Slides 13-14, 16 | must
 
+Markowitz reduced a hard question, "which portfolio is best?", to two numbers: how much you expect to earn and how much it could vary. Any portfolio that loses on **both** counts to another one can be thrown away. What's left is the efficient frontier.
+
+::slide 13 | Read the last paragraph closely. It gives the two assumptions and the two ways to state the goal.
+::
+
+
 **Markowitz, 1952.** Investors look at only two things: **expected return** and **variance** (risk). Both are calculated from **historical data** such as past share prices.
 
 The goal is either **maximum return for a given risk** or **minimum risk for a given return**. The set of portfolios that achieve this is the **efficient frontier**.
@@ -172,7 +247,8 @@ The goal is either **maximum return for a given risk** or **minimum risk for a g
 ::plot Efficient frontier | Risk (standard deviation, %) | Expected return (%) | 30 | 16
 curve - 1 : 8,5 10,7.5 14,9.8 19,11.6 26,13
 dot Inefficient: 19,8
-dot Efficient: 19,11.6
+dot : 19,11.6
+text Efficient: 15.5,13.2
 guide 19,11.6
 ticks x: 10=10 20=20 30=30
 ticks y: 5=5 10=10 15=15
@@ -186,6 +262,12 @@ It uses past returns only, not a company's fundamentals or growth prospects. Tha
 
 **AI's role:** add news sentiment, social media and economic indicators; find **non-linear** relationships between assets with deep learning; and adjust the portfolio dynamically.
 
+::check Portfolio P returns 9% with a risk of 12%. Portfolio Q returns 9% with a risk of 16%. Which one can't be efficient?
+**Q.** It takes more risk for the same return, so P is better. We can't be sure P is efficient either, because a third portfolio might beat it.
+::
+::example What "non-linear" means on slide 16
+Two shares may look unrelated in normal months and then crash together in a crisis. One correlation number averages the two situations and hides the danger. A deep learning model can learn that the relationship **changes** with market conditions.
+::
 ::key
 - Two inputs: expected return and variance, from historical data
 - Efficient = highest return for the risk, or lowest risk for the return
@@ -193,6 +275,12 @@ It uses past returns only, not a company's fundamentals or growth prospects. Tha
 ::
 
 ## The Sharpe ratio | Slide 15 | must
+
+Two funds can't be compared by return alone, because one may have taken far more risk. The Sharpe ratio puts them on the same scale by asking how much **extra** return each one earned for every unit of risk.
+
+::slide 15 | "Risk-adjusted performance" and "excess return" are the two phrases to use when you explain the ratio.
+::
+
 
 ::formula Sharpe ratio (Sharpe, 1966)
 Sharpe = (portfolio return − risk-free rate) ÷ standard deviation
@@ -212,6 +300,9 @@ Put the subtraction in brackets on your calculator. 12 − 3 ÷ 15 gives 11.8, w
 
 **AI's role:** monitor the market continuously, predict **future volatility**, and shift the allocation to keep the ratio as high as possible.
 
+::check Volatility doubles from 10% to 20%, while the fund still returns 9% and the risk-free rate is 3%. What happens to the Sharpe ratio?
+It falls from 6 ÷ 10 = **0.60** to 6 ÷ 20 = **0.30**. The return is the same, but it's now worth half as much per unit of risk. An AI system that predicted the rise in volatility could have reduced the position first.
+::
 ::key
 - Excess return ÷ standard deviation
 - A higher Sharpe ratio means better risk-adjusted performance
@@ -219,6 +310,12 @@ Put the subtraction in brackets on your calculator. 12 − 3 ÷ 15 gives 11.8, w
 ::
 
 ## CAPM and APT | Slides 17-18 | must
+
+Both models explain why one stock is expected to earn more than another. CAPM says there's only **one** reason: how strongly the stock moves with the market. APT says there can be **several** reasons at once.
+
+::slide 17 | CAPM starts from the mean-variance approach and leads to a market equilibrium. The AI example adds earnings, economic indicators and geopolitical events.
+::
+
 
 ::formula CAPM
 E(R) = rf + β × (E(Rm) − rf)
@@ -238,6 +335,14 @@ E(R) = 4 + 1.2 × (10 − 4) = 4 + 7.2 = **11.2%**
 ::check An analyst says returns depend on company size and momentum as well as the market. Which model is this?
 **APT**, because it uses multiple risk factors. CAPM uses the market only.
 ::
+::slide 18 | "Generalizes CAPM" is the phrase that links the two models. The four factors to remember are size, value, volatility and momentum.
+::
+::steps The same stock with two factors
+APT: risk-free rate 4%. Market factor: sensitivity 1.2, premium 6%. Size factor: sensitivity 0.5, premium 2%.
+E(R) = 4 + 1.2 × 6 + 0.5 × 2 = 4 + 7.2 + 1 = **12.2%**.
+CAPM gave **11.2%** in the example above. The extra 1% is the reward for the size risk that CAPM ignores.
+The slide doesn't give this formula. It's here to show what "multiple factors" means.
+::
 ::key
 - CAPM: one factor, the market, measured by beta
 - APT: many factors; it generalizes CAPM
@@ -245,6 +350,12 @@ E(R) = 4 + 1.2 × (10 − 4) = 4 + 7.2 = **11.2%**
 ::
 
 ## The technologies: ML, NLP, RPA | Slides 19-23 | must
+
+To pick the right technology, look at the **task**. Does it need a prediction? Does it involve words? Or is it the same set of clicks repeated all day?
+
+::slide 21 | The machine learning example lists its inputs: credit history, income and spending patterns.
+::
+
 
 | Technology | What it does | Slide example |
 | --- | --- | --- |
@@ -258,12 +369,23 @@ RPA copies fixed steps such as data entry, transaction processing and compliance
 ::mnemonic "Predict, Read, Repeat"
 ML **predicts**. NLP **reads**. RPA **repeats**.
 ::
+::slide 23 | RPA's example is the easiest to remember: claims processed in minutes instead of days.
+::
+::check A bank wants to (a) copy customer details from forms into its system, (b) estimate who will miss a payment, and (c) see whether tweets about it are angry. Which technology fits each?
+(a) **RPA**: routine and repetitive. (b) **Machine learning**: a prediction from data. (c) **NLP**: understanding language.
+::
 ::key
 - ML for predictions, NLP for language, RPA for repetitive tasks
 - RPA frees people for more complex work
 ::
 
 ## Applications of AI in finance | Slides 24-29 | must
+
+These five slides follow one pattern: what AI does, then a bank or fund using it. In an exam story, find **who benefits and what is being decided**, and the application becomes clear.
+
+::slide 26 | Risk management: the bank predicts a default **before** lending and adjusts the interest rate.
+::
+
 
 | Application | What AI does | Clue in a story |
 | --- | --- | --- |
@@ -276,12 +398,26 @@ ML **predicts**. NLP **reads**. RPA **repeats**.
 ::example Same customer, two applications
 A **robo-advisor** builds a portfolio around your risk tolerance and goals: personalized services. A **chatbot** tells you your balance: customer service.
 ::
+::slide 27 | Fraud detection: the system reacts to an **unusual pattern**, alerts the customer and freezes the account.
+::
+::trap Risk management or fraud detection?
+Both look for danger. **Risk management** asks whether an honest borrower may fail to pay **in the future**. **Fraud detection** asks whether **this transaction** is really the customer's.
+::
+::check A system notices a card used in Riyadh and in London within ten minutes, and blocks it. Which application is it, and which type of learning might be behind it?
+**Fraud detection.** If it spots the pattern as unusual without labels, that's **unsupervised** anomaly detection. If it was trained on past labelled frauds, it's **supervised**.
+::
 ::key
 - Five applications: trading, risk, fraud, personalization, customer service
 - Robo-advisor = personalized investing; chatbot = customer service
 ::
 
 ## Benefits, challenges and the future | Slides 30-34 | must
+
+A balanced answer needs both sides. Notice that the same strength often creates the weakness: AI is accurate **because** it uses huge amounts of data, and that's exactly what raises the privacy question.
+
+::slide 30 | Four benefits, starred. Learn the bold word and one reason for each.
+::
+
 
 | Benefit | Why |
 | --- | --- |
@@ -305,6 +441,11 @@ A loan approval system that isn't properly calibrated may favor certain demograp
 
 **The future:** better predictive analytics, autonomous financial systems and stronger cybersecurity, including fully autonomous investment platforms with minimal human involvement.
 
+::slide 31 | Three challenges, each with its cause. Bias comes from the training data, not from a decision to be unfair.
+::
+::check Essay practice: "Should a bank let AI decide on loans without any human involvement?"
+Give both sides and a conclusion. **For**: it's faster and cheaper (efficiency), handles many applications (scalability) and makes fewer manual errors (accuracy). **Against**: it can copy **bias** from past decisions, it uses sensitive **personal data**, and regulators can demand an explanation (**compliance**). **Conclusion**: use AI to score applications, and keep a person responsible for refusals and unusual cases.
+::
 ::key
 - Benefits: efficiency, accuracy, scalability, innovation
 - Challenges: data privacy, bias, regulatory compliance
@@ -375,3 +516,38 @@ A lender's model was trained on past approvals that favored one group, and it no
 - Low scalability
 - Slow execution
 > Models can inherit biases from the data they're trained on.
+@mcq 4
+In the simple economy, which value is uncertain today?
++ The stock's payoff tomorrow
+- The stock's price today
+- The bond's price today
+- The bond's payoff tomorrow
+> S1 is a random variable. S0, B0 and B1 are known.
+@mcq 10
+If A is preferred to B, and B to C, then A is preferred to C. Which axiom is this?
++ Transitivity
+- Completeness
+- Independence
+- Continuity
+> Transitivity keeps the ranking consistent.
+@mcq 17
+The risk-free rate is 3%, the market return is 8% and beta is 0.8. What return does CAPM predict?
++ 7%
+- 4%
+- 11%
+- 9.4%
+> 3 + 0.8 × (8 − 3) = 7%.
+@mcq 18
+What makes APT different from CAPM?
++ It uses several risk factors
+- It uses no risk factors
+- It applies only to bonds
+- It ignores expected return
+> CAPM uses only the market, while APT allows many factors.
+@mcq 28
+An app builds a portfolio from a client's goals and risk tolerance. Which application is it?
++ Personalized services
+- Fraud detection
+- Automated claims
+- Algorithmic trading
+> This is a robo-advisor, the slide's example of personalized services.

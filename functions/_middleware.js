@@ -53,6 +53,10 @@ const STUDY_BAR_TAG =
 // an old copy served by the course-access Worker. iPads call themselves Macs, but
 // no Mac has a touchscreen; a CSS test would also match touchscreen laptops.
 const IPAD_HOME = `<script>if(/iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute("data-ipad","")</script><style>[data-ipad] .shoug-header-nav a[href="/"],[data-ipad] .topbar .apptabs a[href="/"]{display:none!important}</style>`;
+// Arabic for the notes in Annotated Slides (docs/javascripts/annotated-arabic.js).
+// It exits at once on the pages around the decks.
+const NOTES_ARABIC_TAG =
+  '<script defer src="/javascripts/annotated-arabic.js?v=1"></script>';
 // The administrator's "Admin" header tab (docs/javascripts/admin-nav.js).
 const ADMIN_NAV_TAG =
   '<script defer src="/javascripts/admin-nav.js?v=1"></script>';
@@ -88,6 +92,7 @@ function withSiteScripts(response, path) {
     (path.startsWith("/academics/")
       ? STUDY_BAR_TAG + STANDALONE_PROGRESS_TAG
       : "") +
+    (path.includes("/annotated-slides/") ? NOTES_ARABIC_TAG : "") +
     (path.startsWith("/admin")
       ? ADMIN_NAV_TAG
       : ANALYTICS_TAG + ADMIN_NAV_TAG + TIPS_TAG);

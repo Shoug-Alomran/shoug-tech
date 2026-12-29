@@ -29,16 +29,22 @@ Sharpe ratio | Risk premium divided by standard deviation.
 Complete portfolio | The investor's whole mix of the risky portfolio and the risk-free asset.
 Rebalancing | Trading back to the target weights after prices move.
 @map
-2-3 | Asset allocation in two parts; diversification | MEMORIZE | The two steps in order
+2-3 | Asset allocation in two parts; diversification | EXPLAIN | The two steps in order
 4-6 | Advantages of optimization | MEMORIZE | Four advantages with reasons
-7-8 | MPT and mean-variance analysis | WRITE | Mean, variance, volatility
-9-10 | Efficient frontier, CML, CAL | MEMORIZE | Label the graph
-11 | Sharpe ratio | WRITE | Calculate and rank
-12 | Complete portfolio | WRITE | Return and risk with weight y
-13-14 | AI and portfolio optimization | MEMORIZE | Complements, doesn't replace
+7-8 | MPT and mean-variance analysis | CALCULATE | Mean, variance, volatility
+9-10 | Efficient frontier, CML, CAL | EXPLAIN | Label the graph
+11 | Sharpe ratio | CALCULATE | Calculate and rank
+12 | Complete portfolio | CALCULATE | Return and risk with weight y
+13-14 | AI and portfolio optimization | EXPLAIN | Complements, doesn't replace
 15 | Implementation challenges | MEMORIZE | List of five
 
 ## Building a portfolio: the two steps | Slides 2-3 | must
+
+Portfolio optimization starts with a big decision and then makes smaller ones. First you choose how much goes to stocks, bonds, gold or real estate. Only then do you ask which stocks. The order matters because the first choice sets most of the portfolio's risk.
+
+::slide 2 | The two steps are in bold. The last sentence introduces the efficient frontier, which gets its own lesson below.
+::
+
 
 1. **Select asset classes** and decide each class's **weight**. Common classes: equities, bonds, gold, real estate.
 2. **Select assets within each class**: how much of a particular stock or bond to hold.
@@ -51,12 +57,26 @@ First you decide how much of the table goes to mains, salads and desserts: asset
 ::trap Diversification doesn't remove all risk
 It removes the company part only. **Market risk stays**, so a diversified portfolio can still fall in a recession.
 ::
+::example SAR 100,000, step by step
+**Step 1, classes:** 60% equities, 30% bonds, 10% gold: SAR 60,000, 30,000 and 10,000.
+**Step 2, inside equities:** split the 60,000 between a bank, a telecom company and a retailer.
+If the retailer collapses, only part of the 60,000 is hurt, and bonds and gold aren't affected by that company's problem.
+::
+::tip "Non-priced risk" on slide 3
+The market doesn't pay you extra return for risk you could have removed yourself. That's why unsystematic risk is called **non-priced**.
+::
 ::key
 - Step 1: classes and weights. Step 2: assets within each class
 - Diversification removes unsystematic risk only
 ::
 
 ## Advantages of portfolio optimization | Slides 4-6 | know
+
+All four advantages come from replacing guesswork with a measured process. The first one is the main objective. The slide calls it the "first and foremost" one, so lead with it in a written answer.
+
+::slide 4 | Note the full phrase: maximize return **for a given level of risk**. The handwriting adds "associate the level of risk". Leaving that part out makes the answer incomplete.
+::
+
 
 | Advantage | Why |
 | --- | --- |
@@ -70,12 +90,28 @@ The right mix fits the investor's **return expectation, risk tolerance and time 
 ::mnemonic "MORE"
 **M**aximize return, **O**pportunities, **R**isk management, **E**fficient allocation.
 ::
+::check "Portfolio optimization means picking the investments with the highest return." What's wrong with this sentence?
+It leaves out **risk**. The goal is the highest return **for a given level of risk**, or the lowest risk for a given return. The highest-return asset alone may be far too risky for the investor.
+::
 ::key
 - Four advantages: return, opportunities, risk management, efficiency
 - The mix depends on return expectation, risk tolerance and time horizon
 ::
 
 ## Mean-variance analysis | Slides 7-8 | must
+
+Markowitz's insight was that you shouldn't judge an asset alone. What matters is **how it behaves next to the others**. Two risky assets that rise and fall at different times can make a calmer portfolio than either one alone.
+
+::slide 8 | The symbols look hard but say two simple things: wᵀμ is the weighted average return, and wᵀΣw is the variance once every pair of assets is counted.
+::
+
+Reading the symbols:
+
+- **w** is the list of weights, such as 60% and 40%
+- **μ** is the list of expected returns
+- **Σ** (sigma) is the covariance matrix: each asset's variance, plus the covariance of every pair
+- **T** means transposed: the list is turned on its side so the multiplication works
+
 
 **Modern Portfolio Theory**, developed by **Harry Markowitz** in the **1950s**, says diversifying across assets gives the best balance of risk and return.
 
@@ -106,6 +142,17 @@ There are **two objectives** (high mean, low variance), so it's a **multi-object
 ::trap Risk isn't a weighted average
 Return is a weighted average. Volatility isn't, unless the correlation is exactly 1.
 ::
+::steps The same portfolio when the correlation changes
+Same 60/40 mix: the first two terms always add to 0.0144 + 0.0016 = 0.0160.
+Correlation **+1**: covariance 0.02, variance 0.0160 + 0.0096 = 0.0256, volatility **16.0%**.
+Correlation **0.25**: volatility **13.6%** (the example above).
+Correlation **0**: variance 0.0160, volatility **12.6%**.
+Correlation **−1**: covariance −0.02, variance 0.0160 − 0.0096 = 0.0064, volatility **8.0%**.
+The return is **9.6%** in every case. Only the risk changed.
+::
+::tip In Excel
+With weights in A1:A2, returns in B1:B2 and the covariance matrix in D1:E2: return is `=SUMPRODUCT(A1:A2,B1:B2)` and variance is `=MMULT(TRANSPOSE(A1:A2),MMULT(D1:E2,A1:A2))`. In older Excel, confirm the second with Ctrl+Shift+Enter.
+::
 ::key
 - Mean wᵀμ, variance wᵀΣw, volatility √(wᵀΣw)
 - Lower correlation means lower portfolio risk
@@ -114,14 +161,22 @@ Return is a weighted average. Volatility isn't, unless the correlation is exactl
 
 ## The efficient frontier, CAL and CML | Slides 9-10 | must
 
+Plot every possible mix of risky assets on a risk-return graph and you get a cloud of points. Most are pointless to own, because another mix gives more return for the same risk. The **upper-left edge** of the cloud is what's left after removing those. That edge is the efficient frontier.
+
+::slide 9 | The slide's graph has everything: the cloud of portfolios, the curved frontier, and the straight Capital Market Line that starts at the risk-free rate and touches the curve at the market portfolio.
+::
+
+
 Risk (standard deviation) is on the **X-axis**, expected return on the **Y-axis**.
 
 ::plot Frontier, Capital Market Line and market portfolio | Volatility (%) | Expected return (%) | 30 | 18
-curve Frontier 1 : 9,6 10,7.6 12,9.2 15,10.7 20,12.4 26,13.9
+curve - 1 : 9,6 10,7.5 12,9.2 15,10.7 20,12.75 26,14.2
 line CML 2 : 0,4 25,15.17
-dot Market portfolio: 15,10.7
+dot : 15,10.7
+text Market portfolio: 9.5,12.2
 dot Inefficient asset: 20,7
 text Risk-free rate: 4,3
+text Frontier: 27.5,12.6
 ::
 
 There are **two equivalent ways** to find the frontier:
@@ -142,6 +197,14 @@ The **slope** of a CAL is the **Sharpe ratio** of its risky portfolio, so the st
 ::trap Frontier or line?
 The frontier is a **curve** of risky portfolios. The CAL and CML are **straight lines** that start at the risk-free rate.
 ::
+::steps Read the graph like an examiner
+**Inefficient asset**: volatility 20%, return 7%. Go straight **up** at 20%: the frontier earns about 12.8%, so you gain return for the same risk.
+Or go straight **left** at a 7% return: the frontier gets there with a volatility of about 10%, so you halve the risk.
+Both moves prove the asset is **not** efficient, and they match the two ways of building the frontier.
+::
+::check Can a rational investor hold a portfolio above the Capital Market Line?
+No. Nothing available reaches that area. The CML already shows the best return for each level of risk once the risk-free asset is included.
+::
 ::key
 - X = risk, Y = return
 - Inside the frontier = not optimal
@@ -149,6 +212,12 @@ The frontier is a **curve** of risky portfolios. The CAL and CML are **straight 
 ::
 
 ## The Sharpe ratio | Slide 11 | must
+
+A 14% return sounds better than 8%, but how much risk was taken to get it? The Sharpe ratio answers this by dividing the **extra return above the risk-free rate** by the risk. It's the "price" you were paid per unit of volatility.
+
+::slide 11 | The handwriting is the warning to remember: "need to put bracket or it will be wrong".
+::
+
 
 ::formula Sharpe ratio
 Sp = (E(rp) − rf) ÷ σp
@@ -162,6 +231,9 @@ Ranking: **C, A, B**. The lowest return ranks first because it earned the most p
 ::trap The bracket warning on the slide
 In a cell or calculator, type **=(10-4)/12**. Without brackets, 10 − 4 ÷ 12 gives 9.67.
 ::
+::check A portfolio returns 3% when the risk-free rate is 5%. Volatility is 10%. What is the Sharpe ratio, and what does it say?
+(3 − 5) ÷ 10 = **−0.20**. The investor took risk and earned **less** than the risk-free asset. A negative Sharpe ratio means the risk wasn't rewarded.
+::
 ::key
 - Risk premium ÷ standard deviation
 - Higher is better; rank by the ratio, not the return
@@ -169,6 +241,12 @@ In a cell or calculator, type **=(10-4)/12**. Without brackets, 10 − 4 ÷ 12 g
 ::
 
 ## The complete portfolio | Slide 12 | must
+
+You found the best risky portfolio. But a cautious investor and a bold investor don't need different risky portfolios. They hold the **same** one and mix it with different amounts of the risk-free asset. That one decision is the letter **y**.
+
+::slide 12 | Two short formulas. The return has two parts, and the risk has only one, because the risk-free asset adds no risk.
+::
+
 
 An investor puts a share **y** in the risky portfolio and **1 − y** in the risk-free asset.
 
@@ -192,6 +270,13 @@ The risk-free asset has a standard deviation of zero and no covariance with the 
 ::check A more risk-averse investor changes y. In which direction, and what happens to the Sharpe ratio?
 y goes **down**: more in the risk-free asset, so both return and risk fall. The Sharpe ratio **stays the same**, because every mix lies on the same line.
 ::
+::steps What if y is above 1?
+The investor borrows at 4% and puts **125%** into the risky portfolio (12% return, 20% volatility), so y = 1.25.
+Return = 1.25 × 12 + (1 − 1.25) × 4 = 15 − 1 = **14%**.
+Risk = 1.25 × 20 = **25%**.
+Sharpe = (14 − 4) ÷ 25 = **0.40**, still the same.
+The slide doesn't show borrowing, but the formula handles it.
+::
 ::key
 - y = share in the risky portfolio
 - Return is a weighted average; risk is y × σp
@@ -199,6 +284,12 @@ y goes **down**: more in the risk-free asset, so both return and risk fall. The 
 ::
 
 ## AI and portfolio optimization | Slides 13-15 | must
+
+Mean-variance analysis has a weak point: it's only as good as its inputs. Expected returns and covariances are estimated from the past, and they change. AI helps most exactly there, by estimating better inputs, updating them faster and reading data a spreadsheet can't.
+
+::slide 14 | "Complement rather than replace" is the key sentence, followed by the four enhancements.
+::
+
 
 AI-augmented optimization **extends** traditional theory with:
 
@@ -233,6 +324,15 @@ The five implementation challenges:
 
 ::mnemonic Challenges: "DRIMT"
 **D**ata, **R**egulation, **I**nfrastructure, **M**odel interpretability, **T**alent.
+::
+::example What each enhancement looks like in practice
+**Enhanced Markowitz optimization**: better return forecasts go into the same model.
+**Dynamic risk-return analysis**: the mix is reviewed as conditions change, not once a year.
+**Improved covariance estimation**: the model notices that two stocks have started moving together.
+**Transaction cost optimization**: it skips a trade whose cost is larger than its benefit.
+::
+::check A fund's AI model sells all its bank shares, and nobody can tell the clients why. Which challenge is this?
+**Model interpretability.** If the regulator also asks for an explanation, **regulatory compliance** becomes a second problem.
 ::
 ::key
 - AI adds dynamic allocation, patterns, many factors, real-time signals and alternative data
@@ -300,3 +400,38 @@ How does the slide describe AI's relationship with traditional portfolio theory?
 - It contradicts the theory
 - It has no link to the theory
 > AI-augmented approaches complement rather than replace traditional theory.
+@mcq 8
+Two portfolios have the same assets and weights, but the correlation between the assets falls. What happens?
++ Volatility falls and expected return is unchanged
+- Volatility falls and expected return also falls
+- Volatility rises and expected return is unchanged
+- Volatility is unchanged and expected return rises
+> Correlation enters only the variance formula. The return is still a weighted average.
+@mcq 7
+Who developed Modern Portfolio Theory?
++ Harry Markowitz
+- William Sharpe
+- Stephen Ross
+- Eugene Fama
+> The slide credits Markowitz, in the 1950s.
+@mcq 9
+Which line starts at the risk-free rate and touches the frontier at the market portfolio?
++ The Capital Market Line
+- The efficient frontier
+- The regression line
+- The yield curve
+> The CML is the straight line through the market portfolio.
+@mcq 12
+E(rp) = 10%, rf = 2% and y = 0.5. What is the complete portfolio's expected return?
++ 6%
+- 5%
+- 8%
+- 12%
+> 0.5 × 10 + 0.5 × 2 = 6%.
+@mcq 5
+Which three investor characteristics should the asset mix suit?
++ Return expectation, risk tolerance, time horizon
+- Age of the bank, trading volume, tax rate
+- Share price, dividend date, company size
+- Beta, inflation rate, exchange rate
+> Slide 5 lists these three under risk management.

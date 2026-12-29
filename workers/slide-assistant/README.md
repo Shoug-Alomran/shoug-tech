@@ -119,6 +119,11 @@ English originals, persists a lesson-only language preference (`shoug-breakdown-
 translations within the browser session, and keeps English visible with a retry
 message when translation fails. Code and original slide images are preserved.
 
+The notes in Annotated Slides use the same endpoint through
+`docs/javascripts/annotated-arabic.js`, which `functions/_middleware.js` adds to
+every deck. It sends whole sentences with `{1}…{/1}` markers for bold words,
+links and code, and only for slides the student gets near.
+
 Deploy this Worker update **before** publishing the static pages; the old Worker
 does not expose the new endpoint. The static GitHub Pages workflow does not
 deploy this Worker. For local testing, set `window.SHOUG_TRANSLATION_ENDPOINT`

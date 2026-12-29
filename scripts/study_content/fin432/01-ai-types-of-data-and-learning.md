@@ -38,18 +38,24 @@ Precision | Of everything flagged positive, the share that really is positive.
 Recall | Of everything really positive, the share the model caught.
 Cross-validation | Checking a model on several subsets of the data so the result is robust.
 @map
-2-3 | What AI is; machine learning, deep learning, NLP | MEMORIZE | How the terms nest inside each other
-4-7 | Structured, unstructured, semi-structured data | MEMORIZE | Classify the data in a story
-8-14 | Supervised, unsupervised, reinforcement learning | MEMORIZE | Choose the learning type in a story
-15-16 | Preprocessing and data cleaning | MEMORIZE | Impute, remove, flag, z-score
-17-18 | Scaling, encoding, feature engineering | MEMORIZE | Normalize vs. standardize
-19 | Regression and decision trees | MEMORIZE | Which model for which target
-20 | Accuracy, precision, recall, cross-validation | WRITE | Calculate from counts
-21-22 | Overfitting, underfitting, hyperparameters | MEMORIZE | Problem and matching fix
+2-3 | What AI is; machine learning, deep learning, NLP | EXPLAIN | How the terms nest inside each other
+4-7 | Structured, unstructured, semi-structured data | APPLY | Classify the data in a story
+8-14 | Supervised, unsupervised, reinforcement learning | APPLY | Choose the learning type in a story
+15-16 | Preprocessing and data cleaning | EXPLAIN | Impute, remove, flag, z-score
+17-18 | Scaling, encoding, feature engineering | EXPLAIN | Normalize vs. standardize
+19 | Regression and decision trees | APPLY | Which model for which target
+20 | Accuracy, precision, recall, cross-validation | CALCULATE | Calculate from counts
+21-22 | Overfitting, underfitting, hyperparameters | EXPLAIN | Problem and matching fix
 23-25 | Deployment, challenges, ethics | MEMORIZE | Order of the steps
-26-40 | Typed class notes with the exam alert | MEMORIZE | Scenario answers and finance examples
+26-40 | Typed class notes with the exam alert | APPLY | Scenario answers and finance examples
 
 ## The AI family | Slides 2-3 | know
+
+People use "AI", "machine learning" and "deep learning" as if they were the same. They're not: each one sits inside the one before it. Getting this order right matters, because later questions ask which **tool** fits a task, and the tool depends on whether you're dealing with numbers, words or something more complex.
+
+::slide 3 | Three definitions with their applications. The class note at the top says "AI is the parent".
+::
+
 
 **Artificial intelligence** is the simulation of human intelligence processes by machines, especially computer systems. Three processes are named on the slide: **learning, reasoning and self-correction**.
 
@@ -75,6 +81,12 @@ A basic company chatbot answers questions about product features. Bank of Americ
 ::trap Deep learning isn't a synonym for machine learning
 All deep learning is machine learning, but not all machine learning is deep. A linear regression is machine learning with no neural network at all.
 ::
+::example Turning feelings into numbers
+Excel can't read emotions. The class example was to give each one a code: smile = 1, mad = 2, screaming = 3. Once words or faces become numbers, a model can work with them. That's the basic idea behind **sentiment analysis**.
+::
+::tip Don't rely on it 100%
+The lecturer's rule was to argue with the AI and ask "is this answer reasonable?". Humans must check the output, which is called **human oversight**. It's a good closing line for a question about AI's limits.
+::
 ::key
 - AI simulates learning, reasoning and self-correction
 - ML sits inside AI, and deep learning sits inside ML
@@ -82,6 +94,12 @@ All deep learning is machine learning, but not all machine learning is deep. A l
 ::
 
 ## The three types of data | Slides 4-7 | must
+
+A computer can only work with data it can find its way around. A table is easy: go to row 12, column C. A paragraph of news has no rows, so the machine first needs to understand language. That's the whole reason data types matter: **the type decides which tool can analyze it**.
+
+::slide 4 | The class notes put finance next to each type: 20 years of figures and market cap for structured, Bloomberg news and radio for unstructured.
+::
+
 
 Ask one question: **is it numbers or values in neat rows and columns?**
 
@@ -109,6 +127,16 @@ Slide 6 lists emails under unstructured and slide 7 lists them under semi-struct
 ::check A bank collects customers' account balances, recorded phone calls and a JSON feed of card payments. Classify each one.
 Balances: **structured** (rows and columns). Recorded calls: **unstructured** (audio). JSON feed: **semi-structured** (tags and nesting, but no fixed table).
 ::
+::slide 7 | "Contains elements of both" and "has tags or markers" are the two phrases that define semi-structured data.
+::
+::steps See the same fact in three forms
+**Structured**: a table with columns Company, Date, Price and the row "A, 1 March, 42".
+**Unstructured**: a presenter says "Company A closed at forty-two today".
+**Semi-structured**: `{"company": "A", "date": "1 March", "price": 42}`. There's no table, but every value has a tag.
+::
+::example Why combining types helps
+An **efficient frontier** can be built in Excel from past prices, which is structured data only. The class point was that it becomes more accurate when you add **unstructured** data, such as investor opinions read with NLP.
+::
 ::key
 - Structured = rows and columns; Excel and SQL work
 - Unstructured = text, images, audio, video; needs AI such as NLP
@@ -117,6 +145,12 @@ Balances: **structured** (rows and columns). Recorded calls: **unstructured** (a
 ::
 
 ## The three types of learning | Slides 8-14 | must
+
+Forget the definitions for a moment and look at the **question being asked**. "What will the price be?" has a right answer you can check later: supervised. "What kinds of customers do we have?" has no right answer waiting: unsupervised. "What should I do next, and next, and next?" is a chain of decisions: reinforcement.
+
+::slide 8 | The slide with the most class notes. Supervised is linked to predicting outcomes, unsupervised to identifying patterns, and reinforcement to optimizing a decision.
+::
+
 
 | | Supervised | Unsupervised | Reinforcement |
 | --- | --- | --- | --- |
@@ -151,6 +185,21 @@ Linear regression predicts a **continuous** value. **Logistic** regression is fo
 ::check "A bank wants to analyze CEO comments in the news to see how investors feel about a company." Which data and which learning?
 **Unstructured** data (comments are words) and **unsupervised** learning, using **NLP and sentiment analysis**. This is the practice scenario in the class notes. If the comments already came labelled positive or negative, supervised classification would fit instead.
 ::
+::slide 12 | Clustering **groups** similar things, while association finds things that **occur together**. Bread and butter is association.
+::
+::steps A model answer, start to finish
+**Story**: "A bank has a spreadsheet of 5,000 past loans. Each is marked repaid or defaulted. It wants to know whether a new applicant will default."
+**Data**: structured, because it's a spreadsheet with rows and columns.
+**Learning**: supervised, because each past loan is **marked** with the outcome and the bank wants to **predict** it.
+**Method**: classification, for example logistic regression, because the answer is yes or no.
+**Sentence**: "This is structured data and supervised learning, because the spreadsheet contains labelled outcomes and the goal is to predict default for a new applicant."
+::
+::check Now change one detail: the spreadsheet has no "repaid or defaulted" column, and the bank wants to divide borrowers into groups. What changes?
+The data is still **structured**, but the learning becomes **unsupervised**, using **clustering**. Without labels there's no outcome to predict, so the model looks for groups.
+::
+::check "A fund's software trades every hour. After each trade it checks the profit or loss and changes its next move." Which data and which learning?
+**Structured** data (prices, profits and losses) and **reinforcement learning**. The clues are repeated decisions and feedback from the result.
+::
 ::key
 - Supervised = labelled data, predict
 - Unsupervised = unlabelled data, find groups (clustering) or co-occurrence (association)
@@ -159,6 +208,12 @@ Linear regression predicts a **continuous** value. **Logistic** regression is fo
 ::
 
 ## Reinforcement learning in a portfolio | Slides 13-14, 30-31, 35-36 | must
+
+Think of training a pet: it tries something, gets a treat or doesn't, and slowly learns what works. In a portfolio, the treat is profit. Nobody tells the model the right trade in advance. It has to **act, see the result and adjust**, again and again.
+
+::slide 13 | "Maximize cumulative reward" is the goal. The word cumulative matters: a small loss now can be acceptable if the total result is better.
+::
+
 
 The notes say the doctor repeated this part because it's "pretty important". Know the four pieces:
 
@@ -198,6 +253,20 @@ The **P/E ratio** is the second sorter: a **high** P/E suggests a **growth** sto
 ::tip The process is dynamic
 The slide says decisions are **interdependent**: today's state affects future states. That's why you keep monitoring and reallocating instead of deciding once.
 ::
+::steps Two rounds of the loop
+**State**: the market is falling and the portfolio is 70% small caps.
+**Action**: keep holding.
+**Result**: a loss, so a **penalty**. The signal is **sell**.
+**New state**: 30% small caps, 70% blue chips, and the market is still falling.
+**Action**: hold. The loss is now small, so this decision scores better than the first.
+The agent has learned: in a downturn, hold fewer small caps.
+::
+::trap The signal depends on what you already own
+In class, the same downturn gave two answers. An investor **holding** many small caps gets a penalty and should sell. An investor with **no** small caps may see a chance to **buy** them cheaply. Read the portfolio in the story before you give the signal.
+::
+::why Why blue chips are treated differently
+Big, stable companies are hit less by a downturn. If you believe the company will last, you rarely change the position, even though its price still moves.
+::
 ::key
 - State, action, reward or penalty, goal
 - Profit: buy. Loss: sell. Break-even: hold
@@ -206,6 +275,12 @@ The slide says decisions are **interdependent**: today's state affects future st
 ::
 
 ## Preprocessing and data cleaning | Slides 15-16, 32 | must
+
+Downloaded data is messy. The class example was 20 years of prices for more than 200 Tadawul companies: some years are missing, some cells are blank and some stocks show the same price since 2010. If you skip cleaning, the model learns from the mistakes, and its results can look significant when they aren't.
+
+::slide 16 | The cleaning methods. The lecturer's advice for this part was to "capture the keywords": impute, remove, flag, outlier, z-score.
+::
+
 
 **Preprocessing** turns raw data into a format a model can use. It has three steps: **data cleaning, data transformation, feature engineering**. It improves data quality and therefore model performance.
 
@@ -229,6 +304,19 @@ A company was **delisted in 2020**. Filling the years since then with averages w
 ::trap Mean or median?
 An extreme value pulls the **mean** towards it but barely moves the **median**. If the column has outliers, the median is the safer fill.
 ::
+::steps Clean a small column
+Prices: 40, 42, blank, 41, 400, 43.
+**Outlier**: 400 is far from the rest and is probably 40.0 typed wrongly. Check the source first.
+**Fill the blank**: without 400, the values are 40, 41, 42, 43, so the median is **41.5**. The mean is also 41.5.
+**If you had left 400 in**: the mean would be 566 ÷ 5 = **113.2**, a nonsense price. The median would be **42**, which is still reasonable.
+**Flag**: add a note such as "price 3 = median value" so you remember what was changed.
+::
+::trap Don't copy last year's number into a blank
+The class notes reject this shortcut. Impute with the mean, median or mode, or with a predicted value.
+::
+::check Eight cells are missing out of 10,000 rows, and they aren't important. What are your options?
+Removing those rows is acceptable, because the slide allows it when missing data is **minimal and non-critical**. Imputing them also works. In both cases, **flag** what you did.
+::
 ::key
 - Clean, transform, engineer features
 - Impute with mean, median or mode; remove only when minimal and non-critical; flag what you changed
@@ -236,6 +324,12 @@ An extreme value pulls the **mean** towards it but barely moves the **median**. 
 ::
 
 ## Transformation and feature engineering | Slides 17-18 | know
+
+Suppose a model compares two customers by age and income. An age gap of 40 years looks tiny next to an income gap of 5,000, only because the income numbers are bigger. **Scaling** puts both on the same footing. **Feature engineering** goes further and builds new columns that say something more useful than the raw ones.
+
+::slide 17 | Scaling at the top and encoding at the bottom. The fruit example repeats "apple", which is a typo explained below.
+::
+
 
 A feature with big numbers can dominate one with small numbers. Income up to 100,000 would outweigh age up to 100, so we **scale**.
 
@@ -265,6 +359,16 @@ It shows apple (1), orange (2) and **apple** (3). A label must be unique, so the
 - **Dates and times**: day, month, quarter, holiday, days since last purchase
 - **Interaction terms**: such as age combined with income, to capture purchasing power
 
+::steps Standardize the same kind of number
+Exam scores have a mean of 70 and a standard deviation of 8. A student scored 82.
+(82 − 70) ÷ 8 = **1.5**, so the score is 1.5 standard deviations above the mean.
+This is the same formula as the z-score used to find outliers.
+::
+::slide 18 | Four ways to create new features. The handwriting next to them is the return formula: (P1 − P0) ÷ P0.
+::
+::example Features you already use in finance
+A **return**, (P1 − P0) ÷ P0, is a feature made from two prices. The **P/E ratio** is a feature made from price and earnings. Both tell a model more than the raw numbers do.
+::
 ::key
 - Normalize to 0-1; standardize to mean 0, standard deviation 1
 - One-hot makes 0/1 columns; label encoding assigns integers
@@ -272,6 +376,12 @@ It shows apple (1), orange (2) and **apple** (3). A label must be unique, so the
 ::
 
 ## Choosing a model | Slides 19, 36-37 | must
+
+You have clean data and a clear question. Now look at the **target**, the thing you want to predict. If it's a number that can take any value, use linear or multiple regression. If it's one of two outcomes, use logistic regression. If you want rules a person can follow, use a decision tree.
+
+::slide 19 | Linear regression and decision trees with their examples. The sketch at the bottom shows one stock splitting into branches.
+::
+
 
 Choose by **data type and problem type**.
 
@@ -304,6 +414,16 @@ e H B yes
 ::trap A high R² isn't proof of a good model
 In class, a stock price model with **one** variable and R² of 98% was the example no investor would trust: important factors are missing, so it's **underfitted**.
 ::
+::steps Read a regression result in plain words
+Stock price = 20 + 3 × GDP growth − 2 × interest rate. R² = 0.70. p-values: GDP 0.01, interest rate 0.30.
+**GDP**: each extra point of growth goes with a price 3 higher. Its p-value is below 0.05, so it's **significant**.
+**Interest rate**: the sign makes sense, but the p-value of 0.30 is too high, so it's **not significant** here.
+**R²**: the two factors explain **70%** of the movement in the price. The other 30% comes from things outside the model.
+The numbers are invented, and 0.05 is the usual cut-off, not one from the slides.
+::
+::tip Logistic regression needs coding first
+Turn the two outcomes into 0 and 1 before you run it. The class notes used fraud = 0 and not fraud = 1. Either way round works if you state which is which.
+::
 ::key
 - Continuous target: linear or multiple regression. Yes/no target: logistic regression
 - Decision trees do both classification and regression
@@ -311,6 +431,12 @@ In class, a stock price model with **one** variable and R² of 98% was the examp
 ::
 
 ## Overfitting, underfitting and tuning | Slides 21-22, 37-38 | must
+
+Imagine two students preparing for an exam. One reads only the first page: they know too little for any question (**underfitting**). The other memorizes every past answer word for word, including the typos, and fails when the question changes (**overfitting**). A good model learns the pattern, not the noise.
+
+::slide 21 | "Some are irrelevant" is written beside overfitting, and "too simple" beside underfitting. The lecturer said you need to know the interpretations.
+::
+
 
 | | Underfitting | Overfitting |
 | --- | --- | --- |
@@ -335,6 +461,29 @@ The class notes explain overfitting as **irrelevant factors that add noise**. Th
 ::trap "500 trees (overfitting)" on slide 22
 Adding trees to a random forest mainly costs **time and computing power**. It isn't usually what causes overfitting; very **deep** trees are. If asked about the slide's example, give the trade-off it states: better performance against longer training.
 ::
+::plot Too simple, about right, too complex | House size | Price | 10 | 10
+line - 3 : 0.5,4.8 9.5,5.6
+curve - 1 : 0.5,1.6 3,3.9 5,5.5 7,6.7 9.5,7.8
+curve - 5 : 1,1.5 2,3.9 3,3.2 4,5.7 5,4.7 6,7 7,6.1 8,8.1 9,6.9
+dot : 1,1.5
+dot : 2,3.9
+dot : 3,3.2
+dot : 4,5.7
+dot : 5,4.7
+dot : 6,7
+dot : 7,6.1
+dot : 8,8.1
+dot : 9,6.9
+text Too simple: 1.4,5.3
+text About right: 10.7,7.8
+text Too complex: 6.2,3.9
+::
+
+The complex line touches every dot, but it chases random bumps, so it would predict a new house badly. The flat line misses the trend completely.
+
+::check A model scores 99% on the data it was trained on and 58% on new data. Which problem is it, and what fixes it?
+**Overfitting**: it learned the training data, noise included. Use **regularization** for a regression or **pruning** for a decision tree.
+::
 ::key
 - Underfit = too simple, add relevant factors
 - Overfit = too complex, regularize or prune
@@ -342,6 +491,12 @@ Adding trees to a random forest mainly costs **time and computing power**. It is
 ::
 
 ## Evaluating a model | Slides 20, 38-39 | must
+
+"The model is 95% accurate" sounds great, but it doesn't tell you **which** mistakes it makes. Flagging an honest customer as a fraudster and missing a real fraud are different errors with different costs. Precision and recall separate them.
+
+::slide 20 | Three measures with an example each, then cross-validation. The slide writes 30/30+10; it means 30 ÷ (30 + 10).
+::
+
 
 First name the four outcomes for a model that flags spam:
 
@@ -375,6 +530,19 @@ If only 1 of 100 transactions is fraud, a model that says "never fraud" is 99% a
 
 **Cross-validation** splits the data into several subsets and trains and tests the model multiple times, which gives a more robust evaluation. The class notes describe it as re-checking the result with another method, such as a regression and then a decision tree. Both aim for the same thing: a result you can trust.
 
+::steps All three from one table
+A bank checks 1,000 payments. 50 are really fraud. The model flags 60 payments, and 40 of those are fraud.
+TP = **40**. FP = 60 − 40 = **20**. FN = 50 − 40 = **10**. TN = 1,000 − 40 − 20 − 10 = **930**.
+Accuracy = (40 + 930) ÷ 1,000 = **97%**.
+Precision = 40 ÷ 60 = **66.7%**. One alarm in three is false.
+Recall = 40 ÷ 50 = **80%**. The model misses one fraud in five.
+::
+::check A bank says: "Missing a real fraud costs us far more than checking an honest customer." Which measure should it improve?
+**Recall**, because missed cases (false negatives) are the expensive error. It will probably accept lower precision, meaning more false alarms.
+::
+::check Fraud data is collected at 9 a.m., so cases reported later that day are missing. Which measure did the lecturer link this to?
+**Recall**, because recall is about the real cases you **missed**.
+::
 ::key
 - Accuracy = correct ÷ all; precision = TP ÷ (TP + FP); recall = TP ÷ (TP + FN)
 - Precision worries about false alarms; recall worries about missed cases
@@ -382,6 +550,12 @@ If only 1 of 100 transactions is fraud, a model that says "never fraud" is 99% a
 ::
 
 ## Deployment, challenges and ethics | Slides 23-25, 39 | know
+
+Deploying means putting the model into real use, where its mistakes affect real customers. That's why it comes last. The class rule was strict: you can only deploy **after every check passes**.
+
+::slide 23 | Three steps and two tools. The class notes add matching, tuning and cross-validation around them.
+::
+
 
 **Slide 23's three steps:** model **training** on training data, model **testing** on test data, then **deployment** into a production environment.
 
@@ -402,6 +576,17 @@ The future: **ethical AI** and ongoing improvements in capability.
 
 ::analogy Docker and Kubernetes
 Docker packs each application into a standard shipping container. Kubernetes is the port that decides where every container goes and replaces any that fail.
+::
+::steps The six steps with one example
+**Match** the model to the data: a buy, sell or hold system needs structured data, so check that first.
+**Set hyperparameters** consistently: use the same 20 years for every variable.
+**Train** the model on the training data.
+**Test** it on data it hasn't seen.
+**Cross-validate**: confirm the result another way.
+**Deploy** it, and keep monitoring.
+::
+::check A team has inflation data for 20 years but interest rates for only 5. Can they continue?
+Not yet. The settings must be **consistent**, so they need the same period for both variables before training.
 ::
 ::key
 - Train, test, deploy, with tuning and cross-validation before launch
@@ -476,3 +661,38 @@ A model flags 50 payments as fraud and 40 of them really are. What is 80%?
 - Its accuracy
 - Its learning rate
 > Precision is true positives over everything flagged: 40 ÷ 50 = 80%.
+@mcq 6
+A bank wants to analyze recorded customer calls. What type of data are they?
++ Unstructured
+- Structured
+- Semi-structured
+- Labelled
+> Audio has no predefined model, rows or tags.
+@mcq 12
+An algorithm groups 1,000 customers by spending habits without being given any categories. Which method is it?
++ Clustering
+- Classification
+- Regression
+- Pruning
+> Grouping similar unlabelled points is clustering, which is unsupervised.
+@mcq 16
+A column contains one extreme value. Which fill is least affected by it?
++ The median
+- The mean
+- The maximum
+- The range
+> The median depends on the middle position, not on the size of extremes.
+@mcq 21
+Which method reduces overfitting in a decision tree?
++ Pruning
+- Imputation
+- One-hot encoding
+- Clustering
+> Pruning removes branches that add little predictive power.
+@mcq 20
+A test finds 45 of the 50 patients who really have a disease. What is its recall?
++ 90%
+- 45%
+- 50%
+- 95%
+> Recall = 45 ÷ 50 = 90%.

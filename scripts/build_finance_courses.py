@@ -162,6 +162,38 @@ class FinanceCourse(bcs.Course):
         self.bank = importlib.import_module("finance_quizzes." + c["code"].lower())
         self.exam_notes = {e[0]: e[3] for e in c["study_exams"]}
 
+    def breakdown_page(self, i, deck):
+        spread, bcs.spread = bcs.spread, lambda items, count: spread(items, 10 if count == 8 else count)
+        try:
+            page = super().breakdown_page(i, deck)
+        finally:
+            bcs.spread = spread
+        return self.slide_images(page, deck)
+
+    def slide_images(self, page, deck):
+        """Small webp copies of the slides that ::slide blocks show. The breakdown keeps its own copies because
+        the annotated-slides figures move to R2 at deploy."""
+        from PIL import Image
+        import io
+        figures = os.path.join(self.out, "annotated-slides", deck["slug"], "figures")
+        folder = os.path.join(self.out, "slide-breakdowns", self.folder("breakdown", deck), "slides")
+        os.makedirs(folder, exist_ok=True)
+        used = sorted({int(n) for n in re.findall(r'<img src="slides/slide-(\d+)\.webp"', page)})
+        for n in used:
+            source = os.path.join(figures, "slide-%02d.jpg" % n)
+            if not os.path.isfile(source):
+                pdf = os.path.join(self.out, "slides", deck["slug"], deck["slug"] + ".pdf")
+                source = io.BytesIO(subprocess.run(["pdftoppm", "-f", str(n), "-l", str(n), "-scale-to-x", "1440", "-scale-to-y", "-1",
+                                                    "-png", pdf], capture_output=True, check=True).stdout)
+            img = Image.open(source).convert("RGB")
+            img = img.resize((1200, round(img.height * 1200 / img.width)), Image.LANCZOS)
+            name = "slide-%02d.webp" % n
+            img.save(os.path.join(folder, name), quality=80, method=6)
+            page = page.replace('<img src="slides/%s"' % name, '<img src="slides/%s" width="%d" height="%d"' % (name, *img.size))
+        for old in set(os.listdir(folder)) - {"slide-%02d.webp" % n for n in used}:
+            os.remove(os.path.join(folder, old))
+        return page
+
     def quiz_page(self, i, deck):
         folder = self.folder("quiz", deck)
         return quiz_page(self.c, self.item_title("quiz", deck), deck["head"], self.bank.QUIZZES[deck["slug"]], folder,

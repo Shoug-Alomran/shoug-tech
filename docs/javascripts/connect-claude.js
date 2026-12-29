@@ -51,16 +51,21 @@
     deny: ["Cancel", "إلغاء"],
     how: ["How to connect", "طريقة الربط"],
     s1: [
-      "In Claude, open Customize, then Connectors, and add a custom connector.",
-      "في Claude، افتحي Customize ثم Connectors وأضيفي موصلًا مخصصًا (custom connector).",
+      "Press Connect Claude below. Claude opens with everything filled in.",
+      "اضغطي ربط Claude أدناه، وسيفتح Claude والبيانات معبأة.",
     ],
     s2: [
-      "Name it SHOUG.TECH and paste this address:",
-      "سميه SHOUG.TECH والصقي هذا العنوان:",
+      "Add the connector in Claude, then press Connect.",
+      "أضيفي الموصل في Claude ثم اضغطي Connect.",
     ],
     s3: [
-      "Press Connect. You'll come back here to approve it.",
-      "اضغطي Connect، وستعودين إلى هنا للموافقة.",
+      "You'll come back here. Press Allow.",
+      "ستعودين إلى هنا، فاضغطي سماح.",
+    ],
+    manual: ["Button not working?", "الزر لا يعمل؟"],
+    manualText: [
+      "In Claude, open Customize, then Connectors, add a custom connector and paste this address. On a Team or Enterprise plan, an owner has to add it first.",
+      "في Claude، افتحي Customize ثم Connectors، وأضيفي موصلًا مخصصًا والصقي هذا العنوان. في خطط Team وEnterprise يجب أن يضيفه المالك أولًا.",
     ],
     free: [
       "Works on every Claude plan. Free accounts can add one custom connector.",

@@ -1179,7 +1179,10 @@
       function (a) {
         return (
           "يشمل: " +
-          a.replace(/\bCh /g, "الفصل ").replace(/\bLecture /g, "المحاضرة ")
+          a
+            .replace(/\bCh /g, "الفصل ")
+            .replace(/\bLecture /g, "المحاضرة ")
+            .replace(/\bTopic /g, "الموضوع ")
         );
       },
     ],
