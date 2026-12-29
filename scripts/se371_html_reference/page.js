@@ -7,6 +7,7 @@
     "dialog{position:static;margin:0}.none{color:#666;font:italic 14px system-ui}" +
     ".win{border:1px solid #bbb;border-radius:6px;overflow:hidden;font-family:'Times New Roman',serif}.win .bar{background:#dee1e6;padding:6px 8px 0;font:12px system-ui}" +
     ".win .tab{display:inline-block;max-width:170px;background:#fff;padding:5px 12px;border-radius:6px 6px 0 0}.win .tab img{vertical-align:-2px}.win .pg{padding:10px;min-height:36px}.win .pg>*{margin:0}";
+  var PDF = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="18"><path fill="#c22" d="M1 0h10l4 4v14H1z"/><text x="2" y="13" font-size="6" font-family="Arial" fill="#fff">PDF</text></svg>');
   var toastEl = document.querySelector(".toast"), timer;
   function toast(t) { toastEl.textContent = t; clearTimeout(timer); timer = setTimeout(function () { toastEl.textContent = ""; }, 1800); }
   function copy(t) {
@@ -17,12 +18,25 @@
   // Each preview is the code next to it, in its own shadow root so the page's styles stay out.
   $$(".pv").forEach(function (box) {
     var row = box.closest(".row"), said = row.querySelector(".said");
-    var src = box.dataset.pv || row.querySelector("code").textContent;
+    var css = row.querySelector(".css code"), htm = row.querySelector(".htm code");
+    var src = box.dataset.pv || (css || htm ? "<style>" + (box.dataset.helper || "") + (css ? css.textContent : "") + "</style>" + (htm ? htm.textContent : "") : row.querySelector("code").textContent);
+    src = src.replace(/url\(pdf_icon\.svg\)/g, "url(\"data:image/svg+xml," + PDF + "\")");
+    // Window-dependent examples: a small page of each width, where vw and @media work for real.
+    if (box.dataset.frames) {
+      box.dataset.frames.split(" ").forEach(function (w) {
+        var cap = document.createElement("small"), f = document.createElement("iframe");
+        cap.textContent = "Window " + w + "px wide"; f.title = cap.textContent; f.style.width = w + "px"; f.sandbox = "allow-same-origin";
+        f.onload = function () { f.style.height = f.contentDocument.documentElement.offsetHeight + 2 + "px"; };
+        f.srcdoc = "<!doctype html><style>body{margin:0;padding:6px;font:16px/1.4 'Times New Roman',serif}body>:first-child,style+*{margin-top:0}</style>" + src.replace(/"logo\.png"/g, '"/assets/icon-192.png"');
+        box.append(cap, f);
+      });
+      return;
+    }
     var root = box.attachShadow({ mode: "open" });
     var outline = (box.dataset.box || "").split(" ").filter(Boolean).map(function (t) {
       return t + "{display:block;border:1px dashed #a34fd0;padding:4px 8px}" + t + "::before{content:'<" + t + ">';display:block;font:11px ui-monospace,Consolas,monospace;color:#7d1bb0}";
     }).join("");
-    root.innerHTML = "<style>" + BASE + outline + "</style>" + src
+    root.innerHTML = "<style>" + BASE + outline + "</style>" + src.replace(/:root/g, ":host")
       .replace(/(src|srcset)="(\.\/)?(logo|big)\.png"/g, '$1="/assets/icon-192.png"').replace(/ (src|poster)="(song\.mp3|clip\.mp4|cover\.png)"/g, "")
       .replace(/<source src="clip[^>]*>/g, "").replace('src="missing.png"', 'src="data:,"');
     if (box.hasAttribute("data-run")) $$("script", root).forEach(function (s) { new Function("document", s.textContent)(root); });
@@ -48,7 +62,7 @@
     if (s) copy(s.dataset.copy);
   });
 
-  var input = document.getElementById("q"), empty = document.querySelector(".empty"), glance = document.querySelector(".glance"), old = document.getElementById("old");
+  var input = document.getElementById("q"), empty = document.querySelector(".empty"), glance = document.querySelector(".glance");
   function words(s) { return " " + (s || "").toLowerCase().replace(/[^\p{L}\p{N}#*&]+/gu, " ") + " "; }
   var items = $$(".row[data-find],.sym").map(function (el) {
     var g = el.querySelector(".g:not(.blank)");
@@ -68,12 +82,11 @@
     if (!found.length) found = run("more");
     var hits = found.length;
     items.forEach(function (i) { i.el.hidden = found.indexOf(i) < 0; });
-    old.hidden = !!q && old.textContent.toLowerCase().indexOf(q) < 0;
     glance.hidden = !!q;
     $$(".sub").forEach(function (g) { g.hidden = !g.querySelector(".sym:not([hidden])"); });
     $$(".sub .row").forEach(function (r) { r.hidden = !!q; });
     $$("section[data-s]").forEach(function (s) { s.hidden = !s.querySelector(".row[data-find]:not([hidden]),.sym:not([hidden])"); });
-    empty.hidden = !!hits || !old.hidden;
+    empty.hidden = !!hits;
   }
   input.addEventListener("input", function () { filter(); window.scrollTo(0, 0); });
   document.addEventListener("keydown", function (e) {

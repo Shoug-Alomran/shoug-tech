@@ -7,20 +7,17 @@ Writes the page and its site wrapper (copied from the Final Roadmap wrapper).
 Previews are rendered in the browser from the code on the page.
 """
 import re
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 
-from se371_html_reference.symbols import groups
-from se371_html_reference.tags import OLD, SECTIONS, STANDARD
+from se371_html_reference.symbols import CODE, ITEMS
+from se371_html_reference.tags import SECTIONS, SLIDES
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(__file__).resolve().parent / "se371_html_reference"
 COURSE = ROOT / "docs/academics/software-engineering/se371"
-OUT = COURSE / "extra-resources/html-tags-and-symbols"
-URL = "/academics/software-engineering/se371/extra-resources/html-tags-and-symbols/"
-WORDS_FOR = {"sym-math": "math maths", "sym-greek": "greek", "sym-latin": "accent accented letter", "sym-money": "money currency unit", "sym-space": "space invisible"}
 NAME = "HTML Tags and Symbols"
-DESC = "Every HTML tag, input type and symbol for SE371, each with a short explanation, example code and a live preview. Searchable."
+DESC = "The HTML tags, input types and symbols from the SE371 slides, each with a short explanation, example code and a live preview. Searchable."
 
 TOKEN = re.compile(r"(<!--.*?-->)|(<!?/?[A-Za-z][\w-]*)((?:[^<>\"]|\"[^\"]*\")*)(>)|(&#?\w+;)", re.S)
 
@@ -41,13 +38,6 @@ def paint(code):
     return "".join(out) + escape(code[at:], quote=False)
 
 
-def in_chapter_2():
-    """Tags written as code in the Chapter 2 annotated slides or breakdown."""
-    text = "".join(p.read_text(encoding="utf-8") for d in ("annotated-slides/02-html-2", "slide-breakdowns/02-html") for p in (COURSE / d).glob("*.html"))
-    assert text
-    return set(re.findall(r"&lt;/?(!DOCTYPE|[a-z][a-z0-9]*)", text))
-
-
 def names_of(row):
     if row["name"] == "h1 – h6":
         return [f"h{n}" for n in range(1, 7)]
@@ -65,64 +55,52 @@ def example(row):
             f'<div class="see"><div class="pv"{data}></div><p class="said" aria-live="polite" hidden></p>{note}</div>')
 
 
-def render_row(sec, row, ch2):
+def render_row(sec, row):
     is_tag = sec not in ("syntax", "inputs", "attributes")
     title = " ".join(f"&lt;{n}&gt;" for n in row["name"].split("  ")) if is_tag and row["name"][0] != "<" and "–" not in row["name"] else escape(row["name"])
     kinds = []
     if is_tag:
         kinds += [t for k, t in (("b", "Own line"), ("i", "Inside the line"), ("v", "No closing tag"), ("h", "Not shown on the page")) if k in row["kind"]]
-        if sec == "tables" and "v" in row["kind"]:
-            kinds = ["<col> has no closing tag"]
-        if ch2 & {n.lstrip("<") for n in names_of(row)}:
-            kinds.append("!")
-    kinds = " · ".join('<span class="ch">In Chapter 2</span>' if k == "!" else escape(k) for k in kinds)
+    kinds.append('<a class="ch" target="_top" href="/academics/software-engineering/se371/slides/{}/">Chapter {}, slide {}</a>')
+    chapter, slide = SLIDES[sec][row["name"]]
+    folder = next((COURSE / "slides").glob(f"chapter-{chapter:02d}-*")).name
+    kinds = " · ".join(kinds).format(folder, chapter, slide)
     find = " ".join((row["name"], row["does"], row["words"]))
     names = " ".join(names_of(row)) + (" " + " ".join(re.findall(r'"([\w-]+)"', row["name"])) if sec == "inputs" else "")
     return (f'<article class="row" id="{slug(sec, row)}" data-name="{escape(names)}" data-find="{escape(find)}" data-more="{escape(row["how"])}">\n<div class="about"><h3 translate="no">{title}</h3>'
-            f'<p class="does">{escape(row["does"])}</p><p class="how">{escape(row["how"])}</p>{f"<p class=kinds>{kinds}</p>" if kinds else ""}</div>\n{example(row)}\n</article>')
+            f'<p class="does">{escape(row["does"])}</p><p class="how">{escape(row["how"])}</p><p class="kinds">{kinds}</p></div>\n{example(row)}\n</article>')
 
 
 def render_symbols():
-    out = []
-    for g in groups():
-        cells = "".join(
-            f'<button type="button" class="sym" data-name="{i["name"]}" data-copy="&amp;{i["name"]};" data-find="{escape(i["name"] + " " + i["word"] + " #" + str(i["num"]) + (" arrow " if i["name"].lower().endswith("arr") else " ") + WORDS_FOR.get(g["id"], "") + " " + ("" if i["blank"] else i["ch"]))}">'
-            f'<span class="g{" blank" if i["blank"] else ""}" translate="no">{"blank" if i["blank"] else escape(i["ch"])}</span><code translate="no">&amp;{i["name"]};</code>'
-            f'<small translate="no">&amp;#{i["num"]};</small><small>{escape(i["word"])}</small></button>' for i in g["items"])
-        intro = f'<p class="intro">{escape(g["intro"])}</p>' if g["intro"] else ""
-        out.append(f'<div class="sub" id="{g["id"]}"><h3>{g["title"]}</h3>{intro}<div class="row">{example(g)}</div><div class="syms">{cells}</div></div>')
-    return "\n".join(out)
+    cells = ""
+    for name, num, word in ITEMS:
+        ch = unescape(f"&{name};")
+        assert ord(ch) == num, name
+        blank = name == "nbsp"
+        find = escape(f"{name} {word} #{num} symbol {'' if blank else ch}")
+        cells += (f'<button type="button" class="sym" data-name="{name}" data-copy="&amp;{name};" data-find="{find}">'
+                  f'<span class="g{" blank" if blank else ""}" translate="no">{"blank" if blank else escape(ch)}</span><code translate="no">&amp;{name};</code>'
+                  f'<small translate="no">&amp;#{num};</small><small>{word}</small></button>')
+    return f'<div class="sub"><div class="row">{example(dict(code=CODE))}</div><div class="syms">{cells}</div></div>'
 
 
-def build():
-    ch2 = in_chapter_2()
-    covered = {n for sec in SECTIONS for r in sec[3] for n in names_of(r)}
-    assert not set(STANDARD) - covered, f"missing tags: {set(STANDARD) - covered}"
-    ids = [slug(s[0], r) for s in SECTIONS for r in s[3]]
-    assert len(ids) == len(set(ids)), "duplicate row ids"
-    glance, body = [], []
-    for sid, title, intro, rows in SECTIONS:
-        chips = "".join(f'<a href="#{slug(sid, r)}">{escape(re.sub("  +", " ", r["name"]).replace("type=", "").replace(chr(34), "") if sid == "inputs" else re.sub("  +", " ", r["name"]))}</a>' for r in rows)
-        glance.append(f'<div><b>{title}</b><p translate="no">{chips}</p></div>')
-        body.append(f'<section id="{sid}" data-s>\n<h2>{title}</h2>\n{f"<p class=intro>{escape(intro)}</p>" if intro else ""}\n' + "\n".join(render_row(sid, r, ch2) for r in rows) + "\n</section>")
-    gs = groups()
-    glance.append("<div><b>Symbols</b><p>" + "".join(f'<a href="#{g["id"]}">{g["title"]}</a>' for g in gs) + "</p></div>")
-    total = sum(len(g["items"]) for g in gs)
-    tabs = "".join(f'<a href="#{s[0]}">{s[1]}</a>' for s in SECTIONS) + '<a href="#symbols">Symbols</a>'
-    old = "".join(f'<tr><td translate="no">{escape(", ".join(f"<{x}>" for x in n.split(", ")))}</td><td>{escape(d)}</td><td>{escape(u)}</td></tr>' for n, d, u in OLD)
-    full = f"https://shoug-tech.com{URL}"
+def write_page(slug, name, desc, lang, rest, hint, lead, nothing, tabs, glance, body):
+    """Write the page and its site wrapper. Shared with build_se371_css_reference.py."""
+    out = COURSE / "extra-resources" / slug
+    url = f"/academics/software-engineering/se371/extra-resources/{slug}/"
+    full = f"https://shoug-tech.com{url}"
     html = f"""<!doctype html>
 <html lang="en" data-sg-styled>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SE371 | {NAME}</title>
-<meta name="description" content="{DESC}" />
+<title>SE371 | {name}</title>
+<meta name="description" content="{desc}" />
 <link rel="canonical" href="{full}" />
 <link rel="icon" type="image/png" sizes="256x256" href="/assets/shoug-favicon-v4.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/shoug-apple-touch-icon-v4.png" />
-<meta property="og:title" content="SE371 | {NAME}" />
-<meta property="og:description" content="{DESC}" />
+<meta property="og:title" content="SE371 | {name}" />
+<meta property="og:description" content="{desc}" />
 <meta property="og:url" content="{full}" />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="https://shoug-tech.com/assets/og-banner.png" />
@@ -135,28 +113,18 @@ def build():
 </head>
 <body>
 <header class="bar">
-<div class="wrap bar-row"><a class="brand" href="#top">HTML <span>tags and symbols</span></a>
-<div class="find"><input id="q" type="search" placeholder="Search: table, bold, &amp;copy;, arrow" aria-label="Search tags and symbols" autocomplete="off" spellcheck="false" /></div>
+<div class="wrap bar-row"><a class="brand" href="#top">{lang} <span>{rest}</span></a>
+<div class="find"><input id="q" type="search" placeholder="{hint}" aria-label="Search {rest}" autocomplete="off" spellcheck="false" /></div>
 <button class="btn" type="button" onclick="toggleTheme()"><span data-theme-label>Dark</span></button></div>
 <nav class="wrap tabs" aria-label="Sections">{tabs}</nav>
 </header>
 <main class="wrap" id="top">
-<h1>HTML tags and symbols</h1>
-<p class="lead">Each row shows what a tag does, the code, and what the browser makes of it. The previews are live, so you can click and type in them. <b>In Chapter 2</b> marks the tags your SE371 HTML slides use.</p>
-<div class="glance">{"".join(glance)}</div>
-{chr(10).join(body)}
-<section id="symbols" data-s>
-<h2>Symbols</h2>
-<p class="intro">Type the code and the browser shows the character. Click a symbol to copy its code. Names are case-sensitive and end with a semicolon. These are the {total} you are likely to need; for any other character, use its number: &amp;#128512; gives &#128512;.</p>
-{render_symbols()}
-</section>
-<section id="old">
-<h2>Old tags to avoid</h2>
-<p class="intro">Removed from HTML. You may still see them in old pages.</p>
-<table class="old"><thead><tr><th>Tag</th><th>What it did</th><th>Use now</th></tr></thead><tbody>{old}</tbody></table>
-</section>
-<p class="empty" hidden>Nothing found. Try the tag's name or what it does, such as "list" or "bold".</p>
-<footer class="end">Covers every tag in the current HTML standard. Shoug Alomran.</footer>
+<h1>{lang} {rest}</h1>
+<p class="lead">{lead}</p>
+<div class="glance">{glance}</div>
+{body}
+<p class="empty" hidden>{nothing}</p>
+<footer class="end">Covers the {lang} in the SE371 slides. Shoug Alomran.</footer>
 </main>
 <div class="toast" role="status"></div>
 <script>
@@ -164,19 +132,42 @@ def build():
 </body>
 </html>
 """
-    OUT.mkdir(exist_ok=True)
-    (OUT / "html-tags-and-symbols.html").write_text(html, encoding="utf-8", newline="\n")
+    out.mkdir(exist_ok=True)
+    (out / f"{slug}.html").write_text(html, encoding="utf-8", newline="\n")
 
     w = (COURSE / "extra-resources/final-roadmap/index.html").read_text(encoding="utf-8")
-    w = w.replace("ROADMAP // STUDY MATERIAL", "CHEAT SHEET // STUDY MATERIAL").replace("final-roadmap", "html-tags-and-symbols").replace("Final Roadmap", NAME)
-    w = re.sub(r'(<meta\s+(?:name|property)="(?:og:|twitter:)?description"\s+content=")[^"]*', lambda m: m[1] + DESC, w)
-    w = re.sub(r'("description":\s*")[^"]*', lambda m: m[1] + DESC, w)
+    w = w.replace("ROADMAP // STUDY MATERIAL", "CHEAT SHEET // STUDY MATERIAL").replace("final-roadmap", slug).replace("Final Roadmap", name)
+    w = re.sub(r'(<meta\s+(?:name|property)="(?:og:|twitter:)?description"\s+content=")[^"]*', lambda m: m[1] + desc, w)
+    w = re.sub(r'("description":\s*")[^"]*', lambda m: m[1] + desc, w)
     w = re.sub(r'(class="btn btn-secondary"\s+href=")[^"]*', r"\1/academics/software-engineering/se371/extra-resources/cheat-sheet-for-html/", w)
     left = re.findall(r".{0,60}[Rr]oadmap.{0,40}", w)
     if left:
         print("check wrapper:", left)
-    (OUT / "index.html").write_text(w, encoding="utf-8", newline="\n")
-    print(f"{len(ids)} rows, {total} symbols, {len(html) // 1024} KB")
+    (out / "index.html").write_text(w, encoding="utf-8", newline="\n")
+    return len(html) // 1024
+
+
+def build():
+    for sid, _, _, rows in SECTIONS:
+        assert {r["name"] for r in rows} == set(SLIDES[sid]), f"{sid}: rows and SLIDES differ"
+    ids = [slug(s[0], r) for s in SECTIONS for r in s[3]]
+    assert len(ids) == len(set(ids)), "duplicate row ids"
+    glance, body = [], []
+    for sid, title, intro, rows in SECTIONS:
+        chips = "".join(f'<a href="#{slug(sid, r)}">{escape(re.sub("  +", " ", r["name"]).replace("type=", "").replace(chr(34), "") if sid == "inputs" else re.sub("  +", " ", r["name"]))}</a>' for r in rows)
+        glance.append(f'<div><b>{title}</b><p translate="no">{chips}</p></div>')
+        body.append(f'<section id="{sid}" data-s>\n<h2>{title}</h2>\n{f"<p class=intro>{escape(intro)}</p>" if intro else ""}\n' + "\n".join(render_row(sid, r) for r in rows) + "\n</section>")
+    glance.append('<div><b>Symbols</b><p translate="no">' + "".join(f'<a href="#symbols">&amp;{n};</a>' for n, _, _ in ITEMS) + "</p></div>")
+    tabs = "".join(f'<a href="#{s[0]}">{s[1]}</a>' for s in SECTIONS) + '<a href="#symbols">Symbols</a>'
+    body.append(f"""<section id="symbols" data-s>
+<h2>Symbols</h2>
+<p class="intro">Type the name or the number and the browser shows the character. Click one to copy its code. Chapter 2, slide 28.</p>
+{render_symbols()}
+</section>""")
+    size = write_page("html-tags-and-symbols", NAME, DESC, "HTML", "tags and symbols", "Search: table, bold, &amp;copy;",
+                      "Each row shows what a tag does, the code, and what the browser makes of it. The previews are live, so you can click and type in them. Everything here is in the SE371 slides, and each row says which slide.",
+                      'Nothing found. Try the tag\'s name or what it does, such as "list" or "bold".', tabs, "".join(glance), "\n".join(body))
+    print(f"{len(ids)} rows, {len(ITEMS)} symbols, {size} KB")
 
 
 if __name__ == "__main__":
