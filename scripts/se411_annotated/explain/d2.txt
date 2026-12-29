@@ -1,0 +1,337 @@
+@1 Generics and Lambda Expressions
+@2
+@3
+@4
+E: A lambda is a method written as a value: parameters, an arrow, then what to do. You can hand it to another method without creating a class for it.
+X: `numbers.forEach(n -> System.out.println(n));` reads as "for each number n, print n".
+Q: Which part of a lambda comes before the `->`?
+= The parameters | Parameters on the left, body on the right. A lambda has no name, and its return type is worked out from the interface.
+- The method name
+- The return type
+- The class name
+@5 Storing a lambda in a variable
+E: `Calculator` has exactly one abstract method, so Java knows which method the lambda is filling in. Calling `add.calculate(5, 3)` runs the lambda's body.
+X: One interface can hold many behaviours: `Calculator mul = (a, b) -> a * b;` and then `mul.calculate(5, 3)` gives 15.
+*: Three things must match: one abstract method, the same number of parameters, a compatible return type.
+@6 Why it works: the button example
+E: `setOnAction` asks for an `EventHandler`, an interface whose only abstract method is `handle(T event)`. Your lambda `e -> {...}` becomes that `handle` method.
+X: When the user clicks, JavaFX calls `handler.handle(event)`. It neither knows nor cares that a lambda is behind it.
+@7 The same code in Java 7 or less
+E: Before Java 8 you wrote an anonymous class: a class with no name, created on the spot. The lambda keeps only the part that differs, which is the body.
+X: Six lines with `new EventHandler<ActionEvent>() { @Override ... }` shrink to `event -> new AlertBox().display(...)`.
+Q: What does the lambda version leave out compared with the anonymous class?
+= The interface and method names | Java infers both from the parameter type of setOnAction. The action itself still has to be written.
+- The code that runs on a click
+- The button that is being clicked
+- The object that receives the event
+@8 Exercise 1: complete the greeting lambda
+E: Look at the interface first. `sayHello` takes one String and returns nothing, so the lambda needs one parameter and a body that only does something.
+@9 Solution: Exercise 1
+E: With a single parameter you may drop the parentheses, and with a single statement you may drop the braces.
+X: These are the same: `name -> System.out.println("Hello " + name)` and `(String name) -> { System.out.println("Hello " + name); }`.
+@10 Exercise 2: complete the even-number lambda
+E: `check` returns a boolean, so the lambda's body has to produce true or false. No `if` is needed.
+@11 Solution: Exercise 2
+E: `number % 2 == 0` is already a boolean. Without braces its value is returned automatically.
+X: The program prints `true` for 10 and `false` for 7.
+!: Once you add braces you must also write `return`: `number -> { return number % 2 == 0; }`.
+Q: Which lambda does **not** compile for `boolean check(int number)`?
+= `n -> { n % 2 == 0; }` | With braces the body is a block, so it needs a return statement. The other three all return a boolean.
+- `n -> n % 2 == 0`
+- `(int n) -> n > 0`
+- `n -> { return n > 9; }`
+@12
+E: You write the code once with a placeholder such as `T`, and the caller decides what `T` stands for. The compiler then holds every use to that choice.
+X: `ArrayList<E>` was written once. `ArrayList<String>` and `ArrayList<Invoice>` both use the same source.
+@13
+E: In `Box<Integer>`, every `T` becomes Integer. So `set("Hello")` is refused while you are typing, before the program ever runs.
+X: `int n = intbox.get();` needs no cast, because the compiler already knows the type.
+!: The slide writes `intbox` and `Box<>` loosely; in real code remember the parentheses: `new Box<>()`.
+Q: When is the mistake `intbox.set("Hello")` caught?
+= While compiling the program | That is the main gain of generics: type errors move from run time to compile time.
+- While the program is running
+- When `get()` is called later
+- When the box is printed out
+@14
+E: The old list held `Object`, so it accepted anything and gave back `Object`. You cast on the way out and simply hoped the cast was right.
+X: Put a `File` in by accident, and the crash (`ClassCastException`) comes later, on a different line, when someone casts it to `String`.
+@15
+E: On the left (before Java 5), one collection happily takes "Riyadh" and 100. On the right, `Collection<String>` accepts only strings.
+X: `names.add(100)` on the right does not compile. On the left it compiles, and the trouble shows up later.
+Q: What was the main reason Java added generics?
+= To make the Collections Framework type-safe | The slide names collections as the main motivation. Speed and primitives were not the goal.
+- To make the programs start up more quickly
+- To let the collections store primitive values
+- To replace interfaces with abstract classes
+@16
+E: `Node<T>` and `LList<T>` share the same `T`, so a list of products is made of product nodes. One linked list serves every type.
+X: `head = new Node<T>(x, head)` puts the new item at the front: add A, then B, and the list is B → A.
+@17
+E: `Pair<T>` uses one type for both fields. Choosing `Pair<String>` makes the constructor, getters and setters all work with String.
+X: `Pair<String> name = new Pair<>("Sara", "Ali"); String s = name.getFirst();`
+!: `new Pair<>("Age", 25)` can't be a `Pair<String>`, because both values must have the same type. That is why the next exercise exists.
+@18
+E: Two independent types need two placeholders. The letters are free to choose, and `T` and `S` are only a habit.
+X: `Map<K, V>` in Java does the same thing: one type for keys, another for values.
+@19
+E: `first` uses `T` and `second` uses `S`, all the way through the constructor, getters and setters.
+X: `Pair2<String, Integer> age = new Pair2<>("Age", 25);`. The two types may also be the same: `Pair2<String, String>`.
+Q: In `Pair2<T, S>`, what must the return type of `getSecond()` be?
+= `S` | The second field is declared with S, so its getter returns S. Returning Object would bring the casts back.
+- `T`
+- `Object`
+- `Pair2<T, S>`
+@20
+E: A method can have its own type parameter, even inside a normal class. The `<T>` before the return type declares it, and Java works out `T` from the arguments.
+X: `ArrayAlg.count(10, 20, 30)` prints 3, and `ArrayAlg.getFirst("Ali", "Sara", "Omar")` prints Ali.
+!: `public static T getFirst(T... a)` without `<T>` does not compile, because T was never declared.
+Q: In `public static <T> T getFirst(T... a)`, what is the first `<T>` for?
+= It declares the type parameter | The second T is the return type and T... is the argument list. Without the first one, T is unknown.
+- It states the type to return
+- It limits T to numbers only
+- It makes the array optional
+@21
+E: An Integer is an Object, but a **list of Integers is not a list of Objects**. If Java allowed it, `printList` could add a String to your Integer list.
+X: Suppose it were legal: inside the method, `myList.add("oops")` is fine for `List<Object>`, and your `List<Integer>` now holds text.
+@22
+E: `List<?>` means "a list of some type, I don't know which". Any list may be passed, and you can read the items only as `Object`.
+X: `printList(new ArrayList<Integer>())` and `printList(new ArrayList<String>())` both compile.
+!: Because the type is unknown, you can't add anything to a `List<?>` except `null`.
+@23
+E: `? extends Button` sets a ceiling: Button itself or anything below it. `CancelButton` is below it, but `Dialog` is on another branch of the tree.
+X: The gain is that inside the method you may call Button's methods on each item, which plain `?` would not allow.
+Q: Which argument does `void paint(List<? extends Shape> s)` reject, if Circle and Square extend Shape?
+= `List<Object>` | Object is above Shape, not below it. The bound accepts Shape and its subclasses only.
+- `List<Shape>`
+- `List<Circle>`
+- `List<Square>`
+@24
+E: Turning old code into lambdas is a pattern job, so assistants do it well. What they can lose is behaviour at the edges and readability.
+X: The old loop skipped null names. The new `names.stream().map(String::trim)` throws on the first null. Same look, different behaviour.
+Q: An assistant rewrites your loop as one long stream chain. What should you check first?
+= That null and empty inputs still behave the same | The slide's first check is preserved semantics. Shorter is not automatically better.
+- That it uses fewer characters than the old loop
+- That every variable in it has a one-letter name
+- That it no longer needs any generic type at all
+@25 Generic collections
+@26
+E: The framework separates *what* a collection can do (interfaces such as List) from *how* it does it (classes such as LinkedList).
+X: Code written against `List` keeps working when you switch from `ArrayList` to `LinkedList`.
+@27 The main collection interfaces
+E: Choose by two questions. Do duplicates matter? Set forbids them and List allows them. Do you look things up by key? Then use a Map.
+X: Student IDs in a course: Set. Exam attempts in order: List. ID → name: Map. People waiting to print: Queue.
+!: The table's own warning: `Map` does **not** derive from `Collection`.
+Q: You need to look up a student's name by ID, and each ID appears once. Which interface fits?
+= Map | A Map links each unique key to a value. The other three hold single elements, not key-value pairs.
+- Set
+- List
+- Queue
+@28 The framework's interface tree
+E: Read the arrows as "extends". List, Set and Queue come from Collection. Map and Iterator stand on their own.
+X: A method with a `Collection<String>` parameter accepts a List, a Set or a Queue, but not a Map.
+@29
+E: An iterator walks through a collection one item at a time without telling you how the items are stored. The three methods to know are `hasNext()`, `next()` and `remove()`.
+X: `while (it.hasNext()) { System.out.println(it.next()); }` works for a list, a set or a queue.
+!: Call `next()` once per turn. Calling it twice in the loop body skips every second item.
+@30
+E: All four are Lists, so they share the same methods. `ArrayList` is the everyday choice; `Stack` and `Vector` are older.
+X: `ArrayList` jumps to item 500 at once. `LinkedList` must walk there, but it adds and removes at the ends cheaply.
+@31
+E: The variable's type is the interface `List`; the object's type is the class. Only the right-hand side knows which implementation you picked.
+X: Change `new ArrayList<>()` to `new LinkedList<>()` and no other line changes.
+Q: Why declare `List<String> names` instead of `ArrayList<String> names`?
+= You can change the implementation in one place | The rest of the code depends only on List, so swapping the class touches a single line.
+- It makes the list store its items without duplicates
+- It allows the list to hold primitive values such as int
+- It stops the other classes from reading the same list
+@32
+E: `get` and `set` use an index, while `add` goes to the end. `clear` and `removeAll` differ in more than speed: `removeAll(c)` removes the items found in another collection.
+X: With `[A, B, C, B]`, `removeAll(List.of("B"))` leaves `[A, C]`. `clear()` leaves an empty list.
+!: The table says removeAll "removes all the elements". That is only true if you pass the list itself.
+@33
+E: The program adds 1, 2, 3, reads index 2 and removes index 1. Indexes start at 0, so index 2 is the value 3.
+X: Output: `List: [1, 2, 3]`, then `Accessed Element: 3`, then `Removed Element: 2`.
+!: In a `List<Integer>`, `remove(1)` removes the item at **index** 1. To remove the value 1, write `remove(Integer.valueOf(1))`.
+Q: `List<Integer> n` holds [5, 8, 1]. What is left after `n.remove(1)`?
+= [5, 1] | An int argument is an index. Index 1 holds 8, so 8 goes. The value 1 is untouched.
+- [5, 8]
+- [8, 1]
+- [5, 8, 1]
+@34
+E: The same program with `LinkedList`, plus `indexOf`. Only the import and the constructor changed, which is the point of the example.
+X: `indexOf(2)` returns 1, because the value 2 sits at position 1. It returns -1 when the value is missing.
+@35 Good practice: use the framework
+E: The library classes were tested by millions of programs. A list you write yourself starts with zero testing and has to be maintained by you.
+X: Before you write a "remove duplicates" loop, try `new HashSet<>(list)`.
+@36 Collection example, part 1: filling the list
+E: An array of colours is copied into an `ArrayList`. The variable has the interface type `List<String>`, as slide 31 advised.
+@37 Collection example, part 2: the second list
+E: A second list holds the colours to delete. `list.size()` and `list.get(count)` replace the array's `length` and `[count]`.
+@38 Collection example, part 3: calling removeColors
+E: The method changes the list you pass in. Java passes a copy of the reference, so both names point at the same list.
+@39 Collection example, part 4: removing with an iterator
+E: `iterator.remove()` deletes the item that `next()` just returned. It is the safe way to delete while looping.
+X: MAGENTA, RED, WHITE, BLUE, CYAN minus RED, WHITE, BLUE leaves MAGENTA and CYAN, as the output shows.
+!: Calling `collection1.remove(x)` inside a for-each loop usually throws `ConcurrentModificationException`.
+Q: While looping over a list with an iterator, how do you safely delete the current item?
+= Call `iterator.remove()` | The iterator then knows about the change. Changing the list directly breaks the loop's bookkeeping.
+- Call `list.remove(item)`
+- Set the item to `null`
+- Call `iterator.next()` twice
+@40 Why the example uses interface types
+E: `removeColors` takes `Collection`, the most general type it needs. That is why it would also work with a Set or a Queue.
+X: Ask for the least you need: if you only loop, take `Collection`; if you need positions, take `List`.
+@41 Collections methods (1)
+E: These are static helpers in the class `Collections` (with an s). `binarySearch` needs a sorted list, otherwise its answer is meaningless.
+X: `List<int>` is refused, so use the wrapper `List<Integer>`. Java converts between `int` and `Integer` for you (autoboxing).
+!: `Collection` is an interface; `Collections` is a class of utility methods.
+@42 Collections methods (2)
+E: `frequency` counts how often a value appears, and `disjoint` returns true when two collections share **nothing**.
+X: `Collections.frequency(votes, "Sara")` counts Sara's votes. `disjoint([1,2], [3,4])` is true.
+Q: `Collections.disjoint(a, b)` returns false. What do you know?
+= They share at least one element | Disjoint means "nothing in common". False therefore means that there is something in common.
+- They have no element in common
+- They contain the same elements
+- They have two different sizes
+@43 Sorting a list
+E: `Collections.sort(list)` changes the list itself and returns nothing. Strings are put in alphabetical order.
+X: Hearts, Diamonds, Clubs, Spades becomes Clubs, Diamonds, Hearts, Spades.
+@44 Sorting in descending order
+E: The second argument is a **Comparator**, an object that decides which of two items comes first. `reverseOrder()` flips the natural order.
+X: A Comparator has one abstract method, so a lambda fits: `Collections.sort(list, (a, b) -> a.length() - b.length())` sorts by length.
+@45 Generic Classes and Methods: A Deeper Look
+@46 Three overloaded printArray methods (1)
+E: One `main` prints an Integer array, a Double array and a Character array. Java picks a different `printArray` for each, based on the argument.
+@47 Three overloaded printArray methods (2)
+E: Compare the two methods line by line. Only the element type differs, so this is duplicated code.
+X: A bug in the format string would have to be fixed three times.
+@48 Three overloaded printArray methods (3)
+E: The third copy completes the pattern. When methods differ only in a type, that type should become a parameter.
+Q: What is the sign that these three methods should become one generic method?
+= They are identical except for the type | The logic is the same, so the type can become a parameter T. Otherwise overloading would be right.
+- They are called from the same main method
+- They print their output to the same console
+- They each use a loop to visit every element
+@49 One generic printArray (1)
+E: `main` hasn't changed at all. The caller can't tell whether there are three methods or one.
+@50 One generic printArray (2)
+E: `<T>` declares the type parameter and `T[]` uses it. One method replaces three, and it also works for types you have not written yet.
+X: `printArray(new String[]{"a", "b"})` now works with no extra code.
+!: `printArray(new int[]{1, 2})` does not compile. T must be an object type, and `int[]` is not an array of objects.
+Q: Which call fails with `static <T> void printArray(T[] a)`?
+= Passing an `int[]` | T can't be a primitive, so an int[] does not match T[]. The three wrapper or object arrays are fine.
+- Passing a `String[]`
+- Passing an `Integer[]`
+- Passing a `Character[]`
+@51 A generic Stack: the class (1)
+E: `Stack<E>` stores its items in an `ArrayList<E>`. The no-argument constructor calls the other one with 10, so the set-up code exists once.
+X: `capacity > 0 ? capacity : 10` protects against a silly size: `new Stack<>(-3)` quietly gets 10.
+@52 A generic Stack: the class (2)
+E: Push adds at the end and pop removes from the end, so the last one in is the first one out (LIFO).
+X: Push 1, 2, 3, then pop gives 3. Popping an empty stack throws `NoSuchElementException` instead of returning null.
+Q: You push A, B and C, pop once, then push D. What does the next pop return?
+= D | After the first pop removes C, D goes on top. The last item pushed is always the first to leave.
+- A
+- B
+- C
+@53 Testing the Stack (1)
+E: One class, two stacks: `Stack<Double>` and `Stack<Integer>`. Neither will accept the other's values.
+@54 Testing the Stack (2): push doubles
+E: `value` is a primitive `double`, yet the stack stores `Double`. Java boxes it automatically.
+@55 Testing the Stack (3): pop doubles
+E: `while (true)` looks endless, but it ends when `pop` throws on the empty stack.
+!: This is only a demonstration. In real code check `isEmpty()`; an exception should not be your normal way out of a loop.
+@56 Testing the Stack (4): push integers
+E: The same method again with `Integer` in place of `Double`. The duplication is back, this time in the test class.
+@57 Testing the Stack (5): pop integers
+E: The only difference from slide 55 is the type and the format (`%d` for whole numbers, `%.1f` for decimals).
+@58 Testing the Stack (6): the output
+E: Doubles go in 1.1 to 5.5 and come out reversed. The stack trace that follows is expected: it is the pop on an empty stack.
+@59 Generic test methods (1)
+E: The arrays are now `Double[]` and `Integer[]` instead of `double[]` and `int[]`, because a generic method needs object types.
+@60 Generic test methods (2): testPush
+E: `<E>` links the two parameters: a `Stack<E>` must come with an `E[]` of the same type.
+X: `testPush("s", integerStack, doubleElements)` does not compile, because E can't be Integer and Double at once.
+@61 Generic test methods (3): testPop
+E: `E popValue` holds whatever type the stack has. The format is `%s`, which prints any object.
+Q: Why does the generic `testPop` print with `%s` instead of `%d`?
+= The element may be of any type | The method doesn't know whether E is a number. %s works for every object, while %d needs a whole number.
+- The stack only stores strings
+- `%d` prints the stack in reverse
+- `%s` removes the popped element
+@62 Generic test methods (4): the output
+E: The output matches slide 58, but two test methods did the work of four. Same behaviour with less code is successful refactoring.
+@63
+E: An ADT says what operations exist, not how they work. That is why you write the interface first and the array version second.
+X: The bag {apple, apple, orange} has size 3. As a Set it would have size 2.
+Q: Which behaviour separates a Bag from a Set?
+= It accepts the same element twice | Both ignore order. A Set refuses duplicates and a Bag keeps them.
+- It ignores the order of elements
+- It can be implemented in Java
+- It can tell you its current size
+@64
+E: The interface promises that bad arguments cause exceptions, and that `remove` compares with `==` while `removeAll` compares with `.equals`.
+X: `==` asks "is it the very same object?", while `.equals` asks "does it have the same content?". Two separate `new String("a")` are equal but not `==`.
+@65
+E: Check this code against the exercise, because it has two faults. It rejects an element that already exists, although a bag allows duplicates. And the final `throw` has no `else`, so `add` throws even after a successful add.
+X: A correct version: `if (element == null) throw new IllegalArgumentException("..."); elements.add(element);`
+!: Never memorise a sample solution without running it. A single test, `add("a")`, exposes the second fault.
+@66
+E: `remove` stops after the first match because of `break`. `removeAll` has no `break`, so it continues to the end. Both delete through the iterator, which is the safe way.
+!: The final `throw` has the same missing `else` as slide 65, so both methods throw even when they worked.
+Q: Which line makes `remove` delete one item while `removeAll` deletes every match?
+= `break;` after `it.remove();` | Leaving the loop after the first match is the difference in how many go. The iterator code is the same in both.
+- `it.remove();` inside the `if`
+- `while (it.hasNext())` as the loop
+- `T current = it.next();` at the top
+@67
+E: `isEmpty` and `size` just pass the question on to the inner list. This is called delegation.
+X: `exists` needs `==` to be true, so a different object with the same content is reported as missing.
+@68
+E: The iterator shuffles a list of positions once, then follows it. Each loop over the bag may give a different order, which fits "without order".
+X: The class inside `iterator()` has no name: it is an anonymous class, like the button handler on slide 7.
+@69 Wildcard example (1): a list of Integers
+E: The example will add up three lists with different element types, using a single `sum` method.
+@70 Wildcard example (2): a list of Doubles
+E: `sum(integerList)` and `sum(doubleList)` call the same method. With a `List<Number>` parameter neither call would compile.
+@71 Wildcard example (3): a mixed list of Numbers
+E: A `List<Number>` may hold both Integers and Doubles, because each is a Number. The list types are not related, but the items are.
+@72 Wildcard example (4): the sum method
+E: `List<? extends Number>` accepts a list of any Number type. Because every item is at least a Number, `element.doubleValue()` is always available.
+X: 1 + 2.4 + 3 + 4.1 = 10.5, which matches the last line of the output.
+@73 Exercises
+@74
+E: You have seen this class on slide 13. Try it from memory: one private field of type `T`, a setter and a getter.
+X: `Box<Double> price = new Box<>(); price.set(9.5); double p = price.get();`
+@75
+E: Swapping changes the order of the types too. `Pair<U, T>` comes back from a `Pair<T, U>`, so ("Age", 25) becomes (25, "Age").
+X: `Pair<Integer, String> r = new Pair<>("Age", 25).swap();`
+Q: `p` is a `Pair<String, Integer>`. What type does `p.swap()` return?
+= `Pair<Integer, String>` | The values change places, so their types do too.
+- `Pair<String, Integer>`
+- `Pair<Object, Object>`
+- `Pair<Integer, Integer>`
+@76 Solution: the swap method
+E: `swap()` builds a **new** pair and leaves the original as it was. `main` stores the result in a variable with the types reversed.
+@77
+E: An interface can be generic too. `KeyValue<K, V>` passes its own two types on to `Pair<K, V>`.
+X: `pair.getKey() + " = " + pair.getValue()` prints `1 = One`.
+Q: Which declaration correctly implements `interface Store<T>` for any type?
+= `class Shop<T> implements Store<T>` | The class must declare T before it can pass it on. Without `<T>` after the class name, T is unknown.
+- `class Shop implements Store<T>`
+- `class Shop<T> extends Store<T>`
+- `class Shop implements <T> Store`
+@78
+E: The method `performOperation` knows *when* to run the operation but not *which* one. The caller supplies it as a lambda.
+X: Pass `(a, b) -> a * b` instead and the same method returns 15.
+!: `@FunctionalInterface` is optional. It asks the compiler to complain if someone adds a second abstract method.
+@79
+E: A method can return behaviour as well as data. `Function<Integer, Integer>` means "takes an Integer, returns an Integer", and `apply` runs it.
+X: `square.apply(5)` gives 25.
+Q: `Function<String, Integer> f = s -> s.length();` What does `f.apply("exam")` return?
+= 4 | The first type is the input and the second the output. "exam" has four letters.
+- 5
+- "exam"
+- "exam4"
+@80
+E: Check yourself without the slides: write a lambda for an interface you invent, write a generic class with two types, and explain why `List<Integer>` is not a `List<Object>`.

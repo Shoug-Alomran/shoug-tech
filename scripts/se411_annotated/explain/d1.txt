@@ -1,0 +1,279 @@
+@1 Introduction to Software Construction
+@2 What this chapter covers
+E: The four parts follow one idea: code is read by two audiences. People need it simple (part 2) and machines need it parseable (part 3). Git and JUnit (part 4) keep it safe while it changes.
+@3 Part 1: The construction landscape
+@4
+E: Construction is the hands-on part of building software: you write it, check it, fix it and join the pieces. A team may skip a formal design document, but it can never skip writing the code.
+X: On a 10-month project, expect 5 to 8 months of construction. Improving how you code therefore pays back more than improving any other single phase.
+!: The four activities are coding, verifying, debugging and integration. Requirements gathering is the usual odd one out in exam options, because it happens *before* construction.
+@5 Where construction sits in the project
+E: The picture places construction in the middle of the lifecycle. It overlaps its neighbours (detailed design on one side, integration and testing on the other), so the borders are not sharp.
+X: Choosing the class names for a small feature is detailed design, yet you usually do it while coding. That is the overlap.
+@6
+E: This list is longer than "typing code". Planning how you will test, naming variables, reviewing a teammate's code and tuning are all construction tasks.
+X: Renaming `d` to `daysUntilDue` and formatting the file is "polishing code", so it counts as construction work.
+@7
+E: An assistant can help with every activity, but it predicts likely text. It does not check that the text is right, so you still have to.
+X: Ask for "a method that sorts by date" and you may get one that sorts dates as strings, so 10/2 lands before 9/2. It looks fine until you test it.
+@8
+E: When typing gets cheap, judgment becomes the scarce skill. You describe what you want precisely, then read and test what comes back.
+X: "Copilot wrote it" is not a defence if the submitted method leaks a file handle. Your name is on the commit.
+Q: A teammate asks an agentic tool to add a feature across six files. What makes it "agentic" compared with inline completion?
+= It carries out several steps across files | Agentic tools plan and edit in multiple steps. Inline completion only suggests text where your cursor is.
+- It answers questions in a separate chat box
+- It suggests the next line where you are typing
+- It guarantees that the finished code is correct
+@9 Part 2: Managing complexity
+@10
+E: Most projects don't fail because someone forgot a semicolon. They fail because nobody can hold the code in their head any more, so every fix breaks something else.
+X: A 900-line `checkout()` method works today. Six months later a new tax rule arrives and no one dares to touch it: that is uncontrolled complexity.
+Q: Which of these is the clearest sign of uncontrolled complexity?
+= A small fix keeps breaking unrelated features | When parts are tangled, nobody can predict what a change affects. The other three are ordinary, manageable situations.
+- The compiler reports a missing semicolon
+- The project depends on two outside libraries
+- The team has written more tests than classes
+@11
+E: Some complexity comes from the problem itself and you can't remove it. What you control is how much *extra* complexity your own code adds.
+X: Payroll has 40 tax rules by law. Putting all 40 in one nested `if` is your choice; putting each rule in its own small class is a better one.
+@12
+E: Your brain can juggle only a few things at once. Splitting a problem lets you finish one piece, trust it, and forget its details while you do the next.
+X: Build a shop as catalog, cart and payment. While writing the cart you only need to know that `payment.charge(total)` works, not how.
+Q: What do all software-design techniques have in common, according to this slide?
+= They split a hard problem into simple pieces | Classes, layers and methods are all ways to divide a problem so each part can be understood alone.
+- They remove the need to test each component
+- They reduce the number of files in a project
+- They let the requirements stay fixed for longer
+@13
+E: KISS asks for the plainest code that does the job. Code is simple when the next person can change it without asking you.
+X: `return age >= 18;` beats a five-line `if/else` that sets a flag and returns it. Same behaviour, less to read.
+@14
+E: Three changes do the work here. A guard clause (`if (data == null) return;`) removes one level of nesting, a for-each loop removes the index, and `isValid` gives the condition a name.
+X: To answer the slide's question: one place. If "valid" becomes "greater than 20", you edit only `isValid`. In the old version you hunt for every `> 10`.
+*: Look for the three smells in exam code: deep nesting, magic numbers, repeated conditions. The fixes are guard clause, named constant, extracted method.
+@15
+E: Software lives for years after its first release, and most of its cost is changing it. Maintainable code makes each change cheap.
+X: Adding a "student discount" takes ten minutes if prices are computed in one method, and a week if the formula is copied into nine screens.
+@16
+E: Two of these rules pull in opposite directions: divide into small blocks, but keep as few classes and methods as possible. The balance is that every block must earn its place.
+X: The same email check pasted in Register and EditProfile is duplication. Move it to `EmailValidator.isValid()` and call it twice.
+@17
+E: Each extra level of nesting is one more condition you must remember to know when a line runs. At five levels, almost nobody gets it right on the first read.
+X: Turn `if (user != null) { if (user.isActive()) { ... } }` into two early exits: `if (user == null || !user.isActive()) return;`.
+Q: Which change flattens deeply nested `if` blocks without changing behaviour?
+= Return early when a condition is not met | A guard clause handles the bad case first and leaves, so the main path needs no indentation.
+- Write a comment above every nested block
+- Replace each condition with a magic number
+- Move all of the variables to the class level
+@18
+E: The first five benefits cause the last two. If people understand code quickly they review, debug and change it quickly, and that shortens the schedule and improves what users see.
+X: A reviewer spots a missing null check in a clear 10-line method within seconds. In a 200-line one, it ships.
+!: Readability does **not** make the program run faster. "Execution speed" is the classic wrong item in a list of its benefits.
+@19
+E: The compiler is happy with any names and any layout. People are not, and code is read far more often than it is written.
+X: `if(a>b){c=a-b;}` and a well-spaced `if (paid > price) { change = paid - price; }` compile to the same thing. Only one explains itself.
+@20
+E: A name should answer "what is this for?" on its own. Verbs suit methods because they do something, nouns suit classes because they are something, and yes/no questions suit booleans.
+X: `boolean flag` tells you nothing. `boolean isPaid` makes `if (isPaid)` read like a sentence.
+@21
+E: The code already says what happens. A comment is worth writing only when it adds something the code can't say, such as the reason.
+X: Useless: `// add 1 to retries`. Useful: `// The bank API drops the first call after midnight, so try once more.`
+Q: Which comment is worth keeping?
+= `// Rounded down: the tax office requires it` | It gives a reason that a reader could never work out from the code. The others repeat the code itself.
+- `// Loop through the list of all the invoices`
+- `// Set the total variable to the value zero`
+- `// Call the method that prints the full report`
+@22
+E: Getting code is now cheap, but understanding it still costs the same. More code arriving faster means simplifying it matters more.
+X: You ask for a CSV reader and get an interface, a factory and three classes. If you read one file once, a single method is the right answer, so cut it down.
+Q: "The AI's code compiles and runs, so it is ready to merge." What is the best reply?
+= Running does not show it is simple or maintainable | Working today is only part of quality. You still check that a human can read and change it.
+- Compiling already proves that the design is right
+- AI code should be merged before people can edit it
+- Only code with more abstraction is ready to be merged
+@23 Part 3: Compilers and parsers
+@24
+E: Source code is just text to a computer. A parser groups that text by the grammar rules and builds a tree that shows what belongs to what.
+X: For `2 + 3 * 4` the tree has `+` at the top, with `2` on the left and the `3 * 4` node on the right. That shape is why the answer is 14 and not 20.
+Q: What does a parser produce from source text?
+= A tree that shows the code's structure | The parse tree or AST holds the structure. Producing machine code is a later step, done by the compiler.
+- A binary file that the processor can run
+- A report that lists which tests have failed
+- A copy of the text without the comments
+@25
+E: Compilation translates the whole program **before** it runs: parse the source, then turn the tree into machine code. You then run the result, and the source is no longer needed.
+X: Compile a C program once and send the `.exe` to a friend. They can run it without the source or the compiler.
+@26
+E: An interpreter reads your program and carries it out directly. No separate executable file is produced, so you need the interpreter every time you run it.
+X: `python app.py` runs the text file straight away. Change a line and run again, with no build step.
+!: Java uses both ideas: `javac` compiles to bytecode, then the JVM executes that bytecode.
+Q: Which statement separates an interpreter from a compiler?
+= It executes the program instead of building a file | A compiler outputs a translated file to run later. An interpreter works out the meaning and performs it now.
+- It skips parsing because the source is only text
+- It accepts source code written in Python and nothing else
+- It converts the binary code back into readable source code
+@27
+E: Writing a parser by hand is slow and easy to get wrong. With a parser generator you describe the language's grammar and the tool writes the parser for you.
+X: Give ANTLR a grammar with a rule like `expr : expr '*' expr | expr '+' expr | INT ;` and it generates Java classes that parse arithmetic.
+@28 Part 4: Tools (Git and JUnit)
+@29
+E: Without version control, history lives in file names and teammates overwrite each other. Git keeps every version, who made it and why, and lets work happen in parallel.
+X: `report_final.doc`, `report_final2.doc`, `report_FINAL_real.doc`: that is the "versions nightmare" in the figure.
+!: Git is the tool that runs on your computer. GitHub is a website that hosts Git repositories. You can use Git with no GitHub at all.
+@30 What is version control?
+E: It manages source code, not people or deadlines. That is what "not project management" means here.
+X: Customers still use version 1 while you build version 2. Version control lets you fix a bug in 1 without shipping half of 2.
+@31
+E: Get and commit exist everywhere: take the current files, then give your changes back. Check-out and check-in add a lock around those two steps, so only one person edits at a time.
+X: Check-out is like borrowing the only copy of a library book. Nobody else can write in it until you return it.
+Q: In a locking system, what does check-in do?
+= Commits your changes and releases the lock | Check-in is commit plus unlock. Check-out is the opposite pair: lock plus get.
+- Locks the files and gets their latest version
+- Downloads all the files without locking them
+- Merges two versions that were edited in parallel
+@32 Philosophy A: lock, edit, unlock (1)
+E: Ayman checks out `fileA.java` and gets the lock. Salah tries to do the same and is refused, so he has to wait.
+X: If Ayman goes on holiday with the file checked out, Salah is stuck. That is the main weakness of locking.
+@33 Philosophy A: lock, edit, unlock (2)
+E: Ayman writes his version back and the lock is released. Now Salah can lock the file and starts from Ayman's updated copy, so there is nothing to merge.
+Q: What does the locking approach avoid, and what does it cost?
+= It avoids merge conflicts but makes others wait | Only one person edits at a time, so changes never collide. The price is that nobody else can work on that file.
+- It avoids waiting but creates more merge conflicts
+- It avoids using a server but it loses the old versions
+- It avoids commits but makes every file read-only
+@34 Philosophy B: copy, modify, merge (1)
+E: Nobody locks anything. Ayman and Salah both copy the file and edit at the same time.
+X: This is how Git works, which is why ten people can edit one project on the same evening.
+@35 Philosophy B: copy, modify, merge (2)
+E: The work of combining moves to the end. Whoever commits second must first get the newest version and merge it with their own.
+X: Ayman changed line 5 and Salah changed line 40, so the tool joins them by itself. If both changed line 5, a person has to choose. That is a conflict.
+Q: Ayman commits first. What must Salah do before committing the same file?
+= Get the latest version and merge his changes | Otherwise his copy would overwrite Ayman's work. That is the "merge" step of this approach.
+- Lock the file and wait for Ayman to unlock it
+- Delete his copy and type all his changes again
+- Ask Ayman to undo the commit he already made
+@36
+E: In a distributed system every clone holds the full history, not just the latest files. You can commit, branch and look at old versions with no internet.
+X: On a plane you make three commits. When you land, one `git push` sends all three.
+@37 Git commands to know
+E: Split them by where they work. `add`, `commit`, `status`, `branch` and `merge` are local. `clone`, `push`, `pull` and `fetch` talk to the remote.
+X: A normal session: `git pull`, edit, `git add .`, `git commit -m "Add login check"`, `git push`.
+!: **pull = fetch + merge**. `fetch` downloads but leaves your files alone, and `pull` also merges into your branch.
+@38
+E: Two people start from identical copies and each commits a different change to the same file. For now both changes exist only on their own computers.
+X: At this moment the remote knows nothing about either commit. If A's laptop breaks, A's change is lost.
+@39
+E: User A pushes first and it works. User B's push is refused because the remote now has a commit that B has never seen.
+X: Git says something like "Updates were rejected because the remote contains work that you do not have locally". It is protecting A's work, not reporting a crash.
+Q: Why does User B's push fail?
+= The remote holds a commit that B does not have | Accepting it would drop User A's work, so Git refuses until B has merged that commit.
+- User B edited the same file that User A was editing
+- User A has locked the file while pushing the changes
+- User B wrote a commit message that User A already used
+@40
+E: B pulls, which brings in A's commit and merges it with B's own. After that B's history contains both, so the push is accepted.
+X: "Automatic with some exceptions": if A and B changed the same line, Git marks the spot with `<<<<<<<` and waits for a person to pick.
+@41
+E: The slide says User B pulls here, but B already has everything after merging. It is User A who still lacks B's change, so A is the one who needs to pull.
+*: The whole four-slide story in one line: commit, push fails, pull (merge), push works, the other person pulls.
+@42
+E: A branch is a separate line of work. You can commit unfinished ideas on it, and `main` stays exactly as it was until you merge.
+X: On `feature/dark-mode` you break the layout twice. Users on `main` never notice, and once it works you merge.
+@43
+E: Keep `main` always ready to release. Daily work goes to `dev`, and `dev` is merged into `main` only when a cycle is finished.
+X: Version 2 is live from `main` while the team builds version 3 on `dev`. A demo can be given from `main` at any time.
+@44
+E: GitFlow gives each kind of work its own branch: features, releases and urgent fixes. A mistake in one branch does not touch the others.
+X: Three developers use `feature/search`, `feature/cart` and `hotfix/login`. The hotfix can go live today without waiting for the other two.
+@45
+E: Git saves in two steps so that you can choose what belongs together. `git add` picks the changes and `git commit` records them as one version.
+X: You fixed a bug and also tried an experiment. Add only the bug-fix file and commit it; the experiment stays out of the history.
+@46
+E: A commit is still only on your computer. Push is the step that shares it.
+X: "I committed it, why can't you see it?" Because you didn't push.
+Q: You committed a fix, but your teammate can't find it on GitHub. What is the most likely reason?
+= The commit has not been pushed yet | Commits are local until you push them. Your teammate then pulls to receive it.
+- The commit was not merged to `dev`
+- The file was not locked before editing
+- The repository was cloned only once
+@47
+E: Push and pull are mirror images. Your push updates GitHub, and it changes nobody's computer until they pull.
+X: Start each day with `git pull`. The longer you wait, the more there is to merge.
+@48
+E: GitHub adds teamwork on top of Git: a shared copy in the cloud, pull requests, reviews and issue lists.
+X: The course's own code is at github.com/skanderturki/se411, so you can clone it and run the examples.
+@49
+E: A second reader sees what you stopped seeing. Reviews are also how knowledge spreads, because at least two people now know that code.
+X: On GitHub this happens in a **pull request**: you propose the merge, a teammate comments on the diff, you fix it, then it is merged.
+@50
+E: Small commits are easy to check and easy to undo. A secret in a commit stays in the history even after you delete the line, so it must never go in.
+X: A `.env` file with your database password goes in `.gitignore` before the first `git add .`, not after.
+!: If a key was already pushed, deleting it is not enough. Replace the key, because the old commit still shows it.
+@51 Verification with JUnit
+@52
+E: You write a second class whose methods call the first and check the results. The **test runner** finds those methods, runs them and reports which passed.
+X: For `BankAccount` you write `BankAccountTest`. By convention the name is the class name plus `Test`.
+Q: You need to test a class called `Invoice`. What is the test class called by convention?
+= `InvoiceTest` | The convention on the slide is the class name followed by Test, as in A and ATest.
+- `TestRunner`
+- `InvoiceMain`
+- `JUnitInvoice`
+@53
+E: Red, green, refactor. You write a test that fails, write just enough code to pass it, then clean up while the test guards you.
+X: Red: `assertEquals(0, cart.total())` fails because `Cart` doesn't exist. Green: write a `Cart` that returns 0. Refactor, then write the next test.
+*: If the test passes the first time you run it, be suspicious. You never saw it fail, so you don't know that it can.
+@54
+E: `@Test` marks a method that the runner should execute. `@Before` marks a method that runs before **each** test, so every test starts from a fresh state.
+X: With 3 tests and one `@Before setUp()`, `setUp` runs 3 times, not once.
+!: `@Before` and `org.junit.Assert` are JUnit 4. In JUnit 5 it is `@BeforeEach` and `org.junit.jupiter.api.Assertions`, as on slide 57.
+Q: A JUnit 4 class has four `@Test` methods and one `@Before` method. How many times does the `@Before` method run?
+= Four times | It runs before each test, so tests cannot affect each other through leftover data.
+- Only once
+- Five times
+- Eight times
+@55
+E: Maven compiles the project, runs the tests and reports the result. `clean` deletes the old output first, so you never test stale files.
+X: The same thing from a terminal is `mvn clean verify`. If one test fails, the build fails.
+@56
+E: `assertEquals(expected, actual)` compares two values and `assertTrue(condition)` checks a condition. The expected value comes first.
+X: In `testDeletion` the list holds A, B and C, then B is removed, so the expected size is 2.
+!: If you swap the arguments the test still passes or fails correctly, but the failure message lies about which value was expected.
+@57
+E: The JUnit 5 version. `@BeforeEach` creates a new `Util`, `@DisplayName` gives the report a readable title and `@RepeatedTest(2)` runs the method twice.
+X: The third argument of `assertEquals` is the message shown on failure: `assertEquals(20, calculator.multiply(4,5), "Regular multiplication should work")`.
+@58
+E: If the same assistant writes the code and the tests, both can share one misunderstanding. The tests then agree with the bug.
+X: The AI thinks "adult" means over 18, so it writes `age > 18` and tests only 17 and 25. Everything passes, and 18-year-olds are rejected.
+Q: Why does "AI tests pass on AI code" prove so little?
+= Both may contain the same wrong assumption | The test then checks the misunderstanding, not the requirement. You need tests written from the specification.
+- AI tests are never executed by the test runner
+- AI code can't be compiled together with JUnit
+- Tests are useful only after the code is released
+@59
+E: The requirement says "10 or more", but the code says `> 10`. Only the value 10 itself can reveal the difference, so test the boundary.
+X: For a limit of 10, test 9, 10 and 11. Here also use 8 and 12, because the number must be even.
+*: `>` versus `>=` is the most common planted bug. When you see a limit, try the limit itself first.
+@60
+E: The rule is "50 or more passes". Test one below, exactly on, and one above the limit, then run them to see which fails.
+X: Marks 49, 50 and 51. If the generated code uses `mark > 50`, only the test for 50 fails.
+@61 Solution: Exercise 1
+E: 49 must fail and 50 and 51 must pass. The fix is a single character: `return mark >= 50;`.
+X: Notice the test names: `boundary50IsValid` tells you what broke without opening the file.
+@62
+E: The regular expression `[a-zA-Z]+` means "one or more letters", so it already rejects the empty string, digits and spaces. The hole is `null`.
+X: `isValidUsername(null)` calls `.matches` on nothing and throws a `NullPointerException` instead of returning false.
+Q: Which of the five test values makes the AI's version crash rather than give a wrong answer?
+= `null` | Calling a method on null throws NullPointerException. The other three are handled by the regular expression.
+- `""`
+- `"Asma123"`
+- `"Asma Sattar"`
+@63 Solution: the five tests
+E: One test per rule. If something breaks later, the failing test's name points at the broken rule.
+X: One big test with five asserts would stop at the first failure and hide the other four results.
+@64 Solution: the corrected code
+E: Check for `null` **before** calling any method on the variable. `||` stops at the first true part, so `username.isEmpty()` is never reached when `username` is null.
+!: Swap the order to `username.isEmpty() || username == null` and it crashes again.
+Q: In `username == null || username.isEmpty()`, why is `isEmpty()` safe when `username` is null?
+= Java stops as soon as the left side is true | This is short-circuit evaluation. The right side is only evaluated when the left side is false.
+- The method `isEmpty()` returns true for null
+- Java evaluates the right-hand side before the left
+- The compiler replaces null with an empty string

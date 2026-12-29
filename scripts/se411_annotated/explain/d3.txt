@@ -1,0 +1,419 @@
+@1
+@2
+@3
+@4 Learning Outcomes (2)
+@5 Part 1: Dependency Management
+@6
+E: A **dependency** is code your project needs but you didn't write, such as JUnit or a database driver. Managing it means everyone gets the same version without copying files around.
+X: "It works on my machine": you have library version 2.1 and your teammate has 1.9, where the method you call doesn't exist.
+Q: Which situation is a dependency-management problem?
+= Two teammates build with different library versions | Keeping library versions the same for everyone is exactly what these tools solve. The others are design, coding and planning issues.
+- Two classes in the project repeat the same method
+- A loop in the project reads past the end of an array
+- The customer asks for a new feature close to the deadline
+@7 Introduction to Dependency Management (2)
+E: **Declarative** means you state *what* you need and the tool works out *how* to get it. You never write download steps yourself.
+X: You write "JUnit 5.10" in a file. Maven finds it, downloads it, downloads what JUnit itself needs, and puts it all on the classpath.
+@8
+E: Maven is more than a downloader. From one file, the POM, it can compile, test, package and document the project in the same way on every computer.
+X: A new teammate clones the repository and runs `mvn package`. No setup guide needed.
+Q: What does POM stand for in Maven?
+= Project Object Model | The POM is the pom.xml file that describes the project, its dependencies and its build.
+- Package Order Manager
+- Plugin Output Module
+- Program Object Mapping
+@9
+E: Two of these words are easy to mix up. A **phase** is a step in the build, such as test. A **goal** is a task a plugin performs, and goals are attached to phases.
+X: In the `test` phase, the Surefire plugin's `test` goal is what actually runs your JUnit classes.
+@10
+E: A dependency is identified by three values: `groupId` (who made it), `artifactId` (which library) and `version`. Together they are the library's full address.
+X: `${javafx.version}` reads the value from `<properties>`. If five JavaFX modules use it, you upgrade all five by editing one line.
+@11
+E: A lifecycle is an ordered list of phases. Maven has three, and they do separate jobs: build the project, clean up, make the documentation site.
+X: `mvn clean package` uses two of them: the clean lifecycle first, then the default one up to package.
+Q: Which Maven lifecycle compiles, packages and deploys the project?
+= default | The clean lifecycle deletes old output and the site lifecycle creates documentation.
+- clean
+- site
+- build
+@12
+E: Asking for one phase runs **every phase before it** as well. You name the last step you want.
+X: `mvn package` runs validate, compile and test, then package. If a test fails, no JAR is made.
+!: `install` copies the archive to your own computer's repository. `deploy` sends it to a shared remote one.
+*: Order: **V**alidate, **C**ompile, **T**est, **P**ackage, **V**erify, **I**nstall, **D**eploy.
+@13
+E: Clean removes the `target` folder, where Maven puts everything it generates. Your source code is never touched.
+X: You rename a class, but the old `.class` file is still in `target` and hides the mistake. `mvn clean` gets rid of it.
+@14
+E: This lifecycle turns the details in your POM into a small website, and `site-deploy` puts that website on a server.
+Q: Which command would create the project's documentation pages on your own computer?
+= `mvn site` | It runs the site lifecycle up to the site phase. `site-deploy` would also upload the result to a server.
+- `mvn deploy`
+- `mvn verify`
+- `mvn install`
+@15 Maven with Eclipse (1): new project
+E: Eclipse already includes Maven support, so the project type is all you need to choose.
+@16 Maven with Eclipse (2): simple project or archetype
+E: An **archetype** is a project template with folders and sample files already in place. "Simple project" skips it and gives you the bare structure.
+@17 Maven with Eclipse (3): the GAV
+E: GAV stands for **G**roup Id, **A**rtifact Id, **V**ersion. It is your project's own address, in the same form you use to name a dependency.
+X: `edu.psu.se411` : `bank-app` : `0.0.1-SNAPSHOT`. SNAPSHOT marks a version that is still being worked on.
+Q: What do the three letters of a project's GAV identify?
+= Group, artifact and version | These three values name a project or library uniquely, for your project and for its dependencies.
+- Goal, archive and validation
+- Gradle, Apache and variables
+- Git, author and visibility
+@18 Maven with Eclipse (4): update the project
+E: After editing the POM, Eclipse may still use the old settings. Update Project makes it read the file again.
+X: You added a dependency but the import is still red. Update Project usually fixes it.
+@19 Maven with Eclipse (5): run the build
+E: "Maven build..." with the dots lets you type the goals yourself. The entries above it run fixed ones.
+@20 Maven with Eclipse (6): clean verify
+E: `clean verify` in the Goals box is a safe full check: delete old output, compile, test, package and verify.
+@21 Maven with Eclipse (7): convert a project
+E: Configure → Convert to Maven Project adds a `pom.xml` to an existing project. You still have to declare its libraries yourself.
+@22
+E: The POM can also hold facts about the project: licence, organization and developers. The site plugin prints them as web pages.
+@23
+E: These pages were generated from the XML on the previous slide. Nobody wrote any HTML.
+@24
+E: A normal JAR contains only your classes, so it fails on a computer without the libraries. The **shade** goal packs the libraries inside, giving one "fat" JAR.
+X: Read the plugin from the outside in: which plugin (`maven-shade-plugin`), when (`phase: package`), what (`goal: shade`).
+@25
+E: The key benefit is repeatability. The same POM gives the same libraries on every computer, including the server.
+X: A shop project may have the modules `shop-core`, `shop-web` and `shop-admin`. All three share versions set in one parent POM.
+@26
+E: These are practical reasons: you can learn it quickly, find answers online and use it inside your IDE.
+Q: The Maven advantages list "multi-module projects". What does that let a team do?
+= Manage one large application as several parts | Each module has its own POM and responsibility, and Maven builds them together.
+- Store several versions of the code in one branch
+- Run one module in Java and convert it to Python
+- Work on one large project without using plugins
+@27 Part 2: Exception Handling
+@28
+E: An exception is both an event and an object. Something goes wrong, Java creates an object that describes it, and that object travels up until someone handles it.
+X: `Integer.parseInt("abc")` creates a `NumberFormatException` whose message contains "abc".
+@29
+E: You can't stop every failure, but you can decide what happens next: carry on, try again, or close down cleanly.
+X: A photo app can't reach the server. Without handling, it crashes. With handling, it shows "You are offline" and keeps your draft.
+@30
+E: Connect each name to its cause: bad maths, a missing object, text that isn't a number, a position that doesn't exist.
+X: `10 / 0`, `name.length()` when name is null, `Integer.parseInt("12a")`, `arr[5]` when the array has 5 items.
+!: With an array of length 5 the last index is 4, so `arr[5]` already fails. Also, `10.0 / 0` gives Infinity and no exception, because only integer division throws.
+Q: Which exception does `Integer.parseInt("12a")` throw?
+= NumberFormatException | The text can't be read as a number. There is no null, no division and no index here.
+- ArithmeticException
+- NullPointerException
+- ArrayIndexOutOfBoundsException
+@31
+E: When you can see the problem coming, a plain `if` is the simplest fix. Test the divisor before you divide.
+X: In the first version, input `8 0` ends the program with an ArithmeticException. In the second, the user sees "Divisor cannot be zero".
+@32
+E: An `if` works only for problems you can check in advance. Nothing you check now guarantees that the network will still be up a second later.
+X: `if (file.exists())` can be true, and the file may be deleted before the next line opens it.
+Q: For which problem is an `if` check alone **not** enough?
+= The database connection drops during a query | You can't test for that beforehand. The other three can be checked right before the operation.
+- The divisor typed in by the user could be zero
+- The variable that holds the name could be null
+- The index could be larger than the array's length
+@33
+E: The loop repeats until `continueInput` becomes false. That line comes **after** `nextInt()`, so a wrong input jumps over it to the catch block and the loop goes round again.
+X: Type `abc`: catch prints "Try again". Type `7`: it prints the number and the loop ends.
+!: Without `input.nextLine()` in the catch, the bad text stays in the scanner and the loop never ends.
+@34
+E: The path splits at "is it handled?". If yes, the program carries on after the catch. If no, the JVM prints the stack trace and stops the program.
+X: The stack trace is a list of method calls. Read the first line that mentions your own class: that is where to look.
+@35
+E: Everything throwable descends from `Throwable`, which has two children: `Error` and `Exception`. `RuntimeException` is a branch inside `Exception`.
+X: `NullPointerException` is a RuntimeException, which is an Exception, which is a Throwable. So `catch (Exception e)` catches it too.
+*: Learn the tree once and you can tell checked from unchecked by asking whether the class sits under RuntimeException or Error.
+@36
+E: Errors come from the JVM itself being in trouble. Your code usually can't repair them, so you don't catch them.
+X: `OutOfMemoryError` and `StackOverflowError` (endless recursion) are the two you will actually meet.
+@37
+E: These come from your code or the outside world, and a program can reasonably recover from them.
+X: A missing file is an `IOException`: ask the user for another file name.
+@38
+E: RuntimeExceptions usually mean the programmer made a mistake. The right response is to fix the code, not to wrap it in a try-catch.
+X: `(String) someInteger` throws ClassCastException. Correct the cast instead of catching it.
+Q: A method calls itself forever and the program dies. Which part of the tree does that problem belong to?
+= Error and its subclasses | Endless recursion gives StackOverflowError, which is under Error through VirtualMachineError.
+- IOException
+- RuntimeException
+- ClassNotFoundException
+@39
+E: The question is whether the **compiler** checks that you dealt with it. Checked: handle or declare it, or the code won't compile. Unchecked: the compiler says nothing.
+X: `new FileReader("a.txt")` with no try or throws is a compile error. `arr[99]` compiles without complaint and fails when run.
+!: "Checked at runtime" on the slide means that it only shows up at run time. No tool is checking it for you.
+@40 Checked Exceptions
+E: The Eclipse pop-up shows the two legal answers: "Add throws declaration" or "Surround with try/catch".
+!: The second bullet says "try-catch **and** throws". One of the two is enough, as the last bullet says.
+@41
+E: They could occur on almost any line, so forcing you to catch them would fill the code with try blocks. Java trusts you to prevent them instead.
+X: Every use of a dot, such as `user.getName()`, could throw a NullPointerException.
+@42
+E: One rule covers everything: under `RuntimeException` or `Error` means unchecked, and everything else is checked.
+X: Checked: IOException, SQLException, ClassNotFoundException. Unchecked: NullPointerException, IllegalArgumentException, StackOverflowError.
+@43
+E: The marked branches are the unchecked ones. `Exception` itself is checked, even though one of its children is not.
+Q: You write `class BookingException extends Exception`. What must callers do with a method that throws it?
+= Catch it or declare it with throws | It extends Exception and not RuntimeException, so it is checked and the compiler insists.
+- Nothing, because custom types are unchecked
+- Catch it, because declaring is not permitted
+- Restart the program after it has been thrown
+@44
+E: `try` marks the risky code, `catch` says what to do for a given problem, `finally` runs either way. A try needs at least one of the other two.
+X: `try { ... } finally { connection.close(); }` is legal without any catch.
+Q: Which combination does **not** compile?
+= A try block with neither catch nor finally | A plain try needs at least one of them. All the other combinations are allowed.
+- A try block with a finally block but no catch
+- A try block with a catch block but no finally
+- A try block with three catch blocks after it
+@45
+E: `throw` is an action: it throws one object, now. `throws` is a warning in the method's header: this method *might* throw these types.
+X: `void pay() throws PaymentException { throw new PaymentException("Card declined"); }` uses both.
+*: throw**s** has an s because it can list **s**everal types.
+@46 Example: throw
+E: Compare the two. `checkAge` creates and throws an exception itself. `readFile` throws nothing directly; it passes on what `FileReader` may throw, and the caller catches it.
+X: `checkAge(15)` stops at the throw, so "You can enter." is never printed.
+@47
+E: Follow the order: `riskyMethod` throws, the catch prints the message, the catch throws a new exception, `finally` still runs, and only then does the program end with the RuntimeException.
+X: Output: "Caught exception: Exception from riskyMethod", then "Finally block executed.", then the stack trace.
+Q: In this program, what is printed right before the RuntimeException leaves `main`?
+= Finally block executed. | Finally runs before control leaves the method, even when the catch block throws.
+- Caught exception: null
+- Nothing is printed at all
+- Exception re-thrown from main
+@48
+E: The three roles: `method2` **declares** (throws) and **throws** (throw new), and `method1` **catches**. The one who notices the problem is often not the one who can solve it.
+X: `withdraw()` notices that the balance is too low. The screen that called it knows how to tell the user.
+@49
+E: The `throws` list is part of the method's contract, so callers know what can go wrong. Only checked types must be listed.
+X: `public Report load(String path) throws IOException, ParseException`.
+@50
+E: Both forms do the same thing. The one-line version is normal; keeping a variable is useful only if you do something with the object first.
+X: Always give a message: `throw new IllegalArgumentException("Amount must be positive: " + amount);`.
+!: Creating an exception doesn't throw it. `new SomeException();` alone does nothing.
+@51
+E: The method checks its argument before changing anything, so an invalid radius never gets stored.
+X: `setRadius(-3)` throws and the old radius stays as it was.
+!: `throws IllegalArgumentException` is optional here because the type is unchecked. It only informs the reader.
+@52
+E: Java tries the catch blocks from top to bottom and uses the **first** one that fits. The rest are skipped.
+X: Put `FileNotFoundException` before `IOException`. In the other order the first block takes everything, and Java refuses to compile the second.
+Q: In which order should catch blocks for `Exception` and `IOException` be written?
+= IOException first, then Exception | Specific before general. With Exception first, the IOException block could never be reached and the compiler rejects it.
+- Exception first, then IOException
+- Any order, since Java sorts them
+- Only one catch block is allowed
+@53
+E: When `method3` throws, Java looks for a matching catch there, then in `method2`, then `method1`, then `main`. Each method without one is left at once.
+X: If nobody catches it, the exception falls out of `main` and the program stops with a stack trace.
+@54
+E: `p2` creates a checked exception and lets it out, so the compiler requires `throws IOException` in its header.
+@55 Catching or Declaring Checked Exceptions
+E: The caller has the same two choices again. Either deal with it here or pass the responsibility on.
+X: Data-access methods usually declare. The screen or controller at the top usually catches.
+@56 Catching or Declaring Checked Exceptions (2)
+E: (a) handles the problem inside `p1`. (b) lets `p1` fail too and hands the problem to whoever called it.
+X: Pick (a) if `p1` can do something useful, such as trying a second file. If it can't, choose (b).
+Q: `p2()` declares `throws IOException`. Which version of `p1` compiles?
+= `void p1() throws IOException { p2(); }` | It passes the checked exception on. A finally block doesn't handle anything, and IOException is not a RuntimeException.
+- `void p1() { p2(); }`
+- `void p1() { try { p2(); } finally { } }`
+- `void p1() throws RuntimeException { p2(); }`
+@57
+E: For an unchecked type, `throws` in the header is only information. The caller compiles with no try-catch.
+X: `caller()` compiles, but it still crashes if `p2` throws. "Valid" means that it compiles, not that it is safe.
+@58
+E: The constructor calls `setRadius`, so the check is written once and protects both ways of setting a radius.
+X: `new CircleWithException(-5)` throws inside the constructor, so no object is created and `numberOfObjects` isn't increased.
+Q: Why does the constructor call `setRadius` instead of assigning the field?
+= To reuse the check for negative values | With a direct assignment, `new CircleWithException(-5)` would create an invalid circle.
+- To count how many objects are created
+- To make the constructor run faster
+- To avoid writing the throws keyword
+@59
+E: Sometimes a method can do part of the job, such as logging or cleaning up, but can't solve the problem. It does its part and passes the same exception on.
+X: The database class logs the SQL error and rethrows it. The web layer then shows the user a friendly page.
+@60
+E: The order of output is "Logging the error..." then "Handled in main". Without `throw ex;`, `main` would never learn that anything went wrong.
+Q: What does the program print if you delete `throw ex;` from `method2`?
+= Only "Logging the error..." | The exception would then count as handled inside method2, so the catch in main never runs.
+- Only "Handled in main"
+- Both lines, in the same order
+- Neither line, since it crashes
+@61 The finally clause
+E: `finally` holds the clean-up that must happen however the try block ends: normally, with a caught exception or with an uncaught one.
+X: Closing a file, returning a database connection or unlocking a lock.
+!: `System.exit()` is the one everyday way to skip it.
+@62 Trace 1a: no exception
+E: Nothing goes wrong, so all the statements in `try` run and the catch block is skipped.
+@63 Trace 1b: finally runs
+E: Even though there was no exception, `finally` runs. It isn't an "error block".
+@64 Trace 1c: the next statement
+E: The path without an exception is: try, finally, next statement.
+@65 Trace 2a: exception in statement2
+E: `statement2` throws, so `statement3` is skipped for good. Java doesn't come back to the try block after the catch.
+@66 Trace 2b: the exception is handled
+E: The type matches `Exception1`, so this catch block runs.
+@67 Trace 2c: finally runs
+E: `finally` comes after the catch block, before anything that follows the whole structure.
+@68 Trace 2d: the next statement
+E: Because the exception was handled, the method continues normally: statement1, catch, finally, next statement.
+Q: `statement2` throws an exception that a catch block handles. Which statement never runs?
+= statement3, the next line in the try block | Control jumps from statement2 to the catch and never returns to the try block. Finally and the next statement both run.
+- The code in the catch block
+- The code in the finally block
+- The statement after the finally block
+@69 Trace 3a: a second exception type
+E: This time `statement2` throws `Exception2`. The first catch doesn't match, so Java moves on to the second.
+@70 Trace 3b: handled, then rethrown
+E: The second catch does its work and then reaches `throw ex;`. The exception is on its way out again.
+@71 Trace 3c: finally before leaving
+E: Before the rethrown exception leaves the method, `finally` runs.
+@72 Trace 3d: control goes to the caller
+E: The next statement is **not** reached, because the method ended with an exception.
+*: Handled without a rethrow: next statement runs. Rethrown or not matched: finally runs, next statement doesn't.
+Q: A catch block ends with `throw ex;`. What happens to `finally` and to the statement after it?
+= Finally runs, the next statement does not | Finally always gets its turn. The rethrown exception then leaves the method, so the following code is skipped.
+- Finally is skipped, the next statement runs
+- Both of them run before the method is left
+- Both of them are skipped by the rethrow
+@73
+E: Exceptions keep the main path easy to read, but creating one is slow compared with an `if`. Use them for unusual cases, not everyday ones.
+X: Checking a login with `if (user == null)` is cheap. Throwing an exception for each wrong password on a busy site is not.
+@74
+E: Ask who knows what to do. If this method can fix the problem, it should. If only the caller can, throw.
+X: `parseAge("abc")` can't know whether to ask again or use a default, so it throws and the caller decides.
+@75
+E: Here a null reference is an ordinary possibility, not a surprise. Using try-catch for it hides a simple check behind a slow mechanism.
+!: It also catches too much: a NullPointerException from *inside* `toString()` would be reported as "refVar is null".
+@76
+E: The `if` states the real question directly, runs faster and can't hide other bugs.
+Q: Which case deserves a try-catch rather than an `if`?
+= The printer stops answering while printing | It is unexpected and outside your control. The other three are ordinary values you can test first.
+- The shopping cart has no items in it
+- The user left the phone number blank
+- The search returned a null reference
+@77
+E: Create your own type only when no existing one says what happened, or when you need to carry extra data. What you extend decides whether it is checked.
+X: `extends Exception` makes callers handle it. `extends RuntimeException` doesn't.
+@78
+E: A message is text for people. If the handler needs the actual value, the exception object has to carry it in a field.
+@79
+E: Three parts make a good custom exception: extend the right class, pass a message to `super(...)`, and store useful data with a getter.
+X: The handler can now write `ex.getRadius()` and use the number, rather than cutting it out of the message text.
+!: If you forget `super(message)`, `getMessage()` returns null.
+@80
+E: `setRadius` declares a **checked** exception, so the constructor has to catch or declare it. Here it catches it.
+!: That is a weak design. `new Circle(-5)` prints a stack trace but still gives you a circle with radius 0. Declaring `throws InvalidRadiusException` on the constructor would stop the bad object from existing.
+Q: With this code, what does `new Circle(-5)` give the caller?
+= A circle whose radius is 0 | The constructor swallows the exception, so the object is still created with the field's default value.
+- A circle whose radius is -5
+- An InvalidRadiusException to catch
+- A compile error in the calling code
+@81 Testing the custom exception
+E: The first circle is valid. `setRadius(-10)` throws, and the catch prints both the message and the stored radius.
+X: Output ends with "Invalid radius: -10.0" and "Number of objects: 1", because only one circle was made.
+@82
+E: The worst habit is the empty catch block. The program carries on with wrong data and nobody ever finds out why.
+X: Bad: `catch (Exception e) { }`. Better: `catch (FileNotFoundException e) { logger.warn("Missing file {}", path); useDefaults(); }`.
+*: To spot anti-patterns in exam code, look for: empty catch, `catch (Exception e)`, `printStackTrace()` only, a resource that is never closed.
+@83
+E: An assertion is a note to yourself that the computer checks: "at this point, this must be true". If it isn't, there is a bug in your own logic.
+X: After sorting: `assert isSorted(list);`.
+@84
+E: The part after the colon is optional and appears in the error, so use it to show the value that surprised you.
+X: `assert total >= 0 : "total was " + total;`.
+@85
+E: A false assertion throws `AssertionError`, which is an Error and not an Exception. That is deliberate: a logic bug should stop the program, not be handled quietly.
+X: `catch (Exception e)` won't catch it, because AssertionError isn't under Exception.
+Q: `assert x > 0;` is false and assertions are enabled. What is thrown?
+= AssertionError | It is a subclass of Error, so ordinary catch blocks for Exception don't stop it.
+- AssertionException
+- IllegalStateException
+- IllegalArgumentException
+@86
+E: `assert condition;` gives an error without details. `assert condition : value;` passes the value on as the message.
+@87
+E: The loop ends when `i` reaches 10, and 0 + 1 + … + 9 = 45. Both assertions are therefore true and nothing is printed.
+X: Change `i < 10` to `i <= 10` and `i` ends at 11, so the first assertion fails and exposes the off-by-one.
+@88
+E: Assertions are **off** unless you ask for them. In Eclipse, `-ea` goes in the VM arguments, not the program arguments.
+X: `java AssertionDemo` ignores every assert. `java -ea AssertionDemo` checks them.
+!: Never put needed work inside an assert, such as `assert list.remove(x);`. With assertions off, the item is never removed.
+Q: A false assertion is reached in `java App`, run with no switches. What happens?
+= Nothing, the assertion is not checked | Assertions are disabled by default. You need -ea to turn them on.
+- The program ends with an AssertionError
+- The program prints a warning and goes on
+- The compiler refuses to build the program
+@89
+E: You can switch assertions on for the part you are investigating and off elsewhere. `-ea:` turns on and `-da:` turns off.
+X: `java -ea:billing... App` enables them in the package `billing` and its subpackages.
+@90
+E: **Robustness** means coping with problems from outside. **Correctness** means that the program's own logic is right. Exceptions serve the first and assertions the second.
+X: The user types a negative amount: exception. Your own tax method returns a negative tax: assertion.
+*: Outside world → exception. My own bug → assertion.
+@91
+E: With assertions off, `assert newRadius >= 0;` disappears and a negative radius gets in. The rules of a public method have to hold every time.
+X: Rewrite: `if (newRadius < 0) throw new IllegalArgumentException("Radius cannot be negative"); radius = newRadius;`.
+@92
+E: Look for comments that begin "at this point it should…". Each one can be an assertion, which is checked instead of merely believed.
+X: Replace `// i is always even here` with `assert i % 2 == 0;`.
+@93 Using Exception Handling or Assertions (cont.)
+E: The `default` should never be reached, so reaching it means there is a bug. `assert false` says "this is impossible".
+!: The slide says "without a default case", but the example adds a `default` for the assertion. The idea is that the switch has no *meaningful* default.
+Q: What does `assert false : "Invalid month";` do in a default case?
+= Reports a bug if that line is ever reached | The condition is always false, so with assertions on it fails whenever control gets there.
+- Skips the switch when the month is not valid
+- Changes the month to false before continuing
+- Prints the message without ending the program
+@94 Part 3: Logging
+@95
+E: Logging is the program keeping a diary: what it did, when, and what went wrong. On a server nobody is watching the screen, so the log is your only witness.
+X: "Orders failed at 3 a.m." The log shows `03:02 ERROR Payment service timed out`, and you know where to start.
+@96
+E: The level says how serious the message is, and it lets you filter. If you set the level to WARNING, you see WARNING and SEVERE and nothing below.
+X: "Payment service is down" is SEVERE. "Disk 85% full" is WARNING. "User logged in" is INFO.
+!: The slide mixes two sets of names. SEVERE belongs to java.util.logging, while DEBUG and TRACE belong to SLF4J and Log4j, where the top level is ERROR.
+@97
+E: The logger is `private static final` and named after its class, so each line in the output shows where it came from.
+X: The screenshot shows a date, the class, the level and the message for each line. `System.out.println` gives you only the message.
+Q: What does a logger give you that `System.out.println` does not?
+= A level and a time for each message | It also lets you filter and send output to files. Println only writes plain text to the console.
+- The ability to print a text message
+- A message that appears on the screen
+- The value of a variable while running
+@98
+E: SLF4J isn't a logging tool itself. It is a common set of methods that sits in front of the real one.
+X: Think of a universal remote: you press the same buttons whichever television is behind it.
+@99
+E: **Facade** is a design pattern: one simple interface in front of something more complicated. Your classes know only SLF4J.
+X: To move from Log4j to Logback you change dependencies in the POM. No Java file changes.
+@100
+E: Your call goes to SLF4J, which passes it to whichever backend is on the classpath. The backend writes the line.
+!: With only `slf4j-api` and no backend, you get a warning and your messages are not written.
+Q: Your code uses only SLF4J, and you want to replace Log4j with Logback. What do you change?
+= The dependencies in the POM | The code calls the SLF4J API, which stays the same. Only the backend behind it is swapped.
+- Every logging call in the code
+- The level used in each message
+- The name of each logger object
+@101
+E: Both are backends that do the actual writing. Logback is newer, written by SLF4J's author, and is the usual choice with it.
+X: Spring Boot uses SLF4J with Logback by default.
+@102
+E: Two dependencies for two jobs: `slf4j-api` is what you call, and `logback-classic` is what writes.
+@103
+E: Import `Logger` from `org.slf4j`, not from `java.util.logging`. Both classes have the same name, and picking the wrong one is a common mistake.
+X: With Logback's default settings all four lines appear, because its default level is DEBUG.
+Q: SLF4J has no `severe()` method. Which one records a serious failure?
+= `logger.error()` | SLF4J's levels are trace, debug, info, warn and error. SEVERE exists in java.util.logging.
+- `logger.warn()`
+- `logger.info()`
+- `logger.debug()`
+@104
+E: Logs are read by many people and kept for a long time, so treat them as public inside the company. A structured log can be searched by field.
+X: Bad: `logger.info("Login " + user + " / " + password)`. Good: `logger.info("Login user={}", userId)`.
+@105
+E: Test yourself: explain what `mvn package` runs, trace a try-catch-finally with a rethrow, and say when to use an assertion instead of an exception.

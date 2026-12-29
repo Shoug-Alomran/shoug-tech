@@ -1,0 +1,412 @@
+@1 REST APIs and Spring Boot
+@2
+@3
+E: The client (a browser, a phone app) asks and the server answers. HTTP is the agreed way of asking, so both sides can be written by different people in different languages.
+X: Your phone's weather app doesn't store the weather. It sends a request, and the server replies with today's numbers.
+@4
+E: A **framework** is a ready skeleton that you fill with your own code. Spring covers almost every need, but you have to assemble and configure the parts yourself.
+X: For a web shop you would use Spring MVC for the requests, Spring Data for the orders and Spring Security for the login.
+Q: Which Spring module handles login and permissions?
+= Spring Security | It covers authentication, authorization and protection. MVC is for web requests and Data is for storage.
+- Spring MVC
+- Spring Data
+- Spring Initializr
+@5
+E: "Opinionated" means that Spring Boot has already chosen sensible settings. You change only what you disagree with.
+X: Because the web server is embedded, `java -jar shop.jar` starts the whole site. You don't install Tomcat first.
+Q: What does "opinionated" mean when it describes Spring Boot?
+= It comes with ready-made default choices | You start from working defaults and override only what you need to.
+- It rejects any code written in another style
+- It supports only one kind of database server
+- It can't be configured after it has started
+@6
+E: Normally your code calls a library. With IoC the framework calls **your** code. Dependency injection is one form of it: you don't create the objects you need, they are handed to you.
+X: You write `findById`, but you never call it. Spring calls it when a request arrives.
+*: The "Hollywood principle": don't call us, we'll call you.
+@7
+E: `Greeter` depends only on the interface and receives the object through its constructor. It never says `new`, so it works with any greeting service.
+X: `new Greeter(new HelloService()).say()` prints Hello. Swap in `SelemService` and it prints Selem, with no change in `Greeter`.
+Q: Which line would break dependency injection in `Greeter`?
+= `service = new HelloService();` | Creating the dependency inside the class ties Greeter to one implementation. It should be given from outside.
+- `this.service = service;`
+- `private final GreetingService service;`
+- `public Greeter(GreetingService service) {`
+@8
+E: The container builds the objects and connects them. Which object it picks can come from a configuration file, so the code stays the same everywhere.
+X: H2 on your laptop, MySQL on the live server. Only `application.properties` differs.
+@9
+E: At start.spring.io you choose Java, Maven and the dependencies, then download a project that already runs.
+X: For this chapter's API: Spring Web, Spring Data JDBC and H2 Database.
+@10
+E: Before writing code, the two sides have to agree on the questions listed here. The most forgotten one is the last: what happens when something goes wrong?
+X: If the app team expects 404 for a missing product and the API sends 200 with an empty body, the app shows a blank page.
+@11
+E: A contract states the URI, the method, the body, and the response for **every** case, not only success.
+X: Read the example: `GET /cashcards/99` gives 200 with the card, 401 if you aren't logged in, 404 if there is no such card.
+!: The slide uses 401 for "unauthenticated or unauthorized". Strictly, logged in but not allowed is **403**, as slide 31 says.
+Q: What do the provider and the consumer of an API have to share?
+= The same API contract | They can use different languages, databases and servers, as long as both follow the contract.
+- The same programming language
+- The same database server
+- The same source code files
+@12
+E: JSON writes an object as `"name": value` pairs inside braces, and lists inside square brackets. It is plain text, so every language can read it.
+X: `{ "id": 7, "tags": ["new", "sale"], "inStock": true }`
+!: Keys need double quotes, and there is no comma after the last item.
+@13
+E: A **resource** is a thing your API manages, such as a product. The client never touches the real object: it receives and sends a *representation* of its current values.
+X: The product is a row in a database. What travels is `{"id": 52, "price": 120.5}`.
+!: HTTP is the protocol and REST is a style of using it. They aren't two names for one thing.
+@14 Example of a single resource representation
+E: The template shows two kinds of property: simple values, and **reference** properties that point to other resources.
+X: `{ "order": { "id": 9, "total": 80, "customerId": 34 } }`: here `customerId` is the reference.
+@15 Example representation: a country
+E: Spot the types: text in quotes, numbers without them, and a list in square brackets.
+Q: In the France example, what type of JSON value is `"languages"`?
+= An array | Square brackets mark an array, even when it holds a single item. Objects use curly braces.
+- An object
+- A string
+- A number
+@16 Example representation: an app's settings
+E: Objects can sit inside objects, so one document can describe a whole configuration in groups.
+X: To reach the port you follow the path: `appConfig` → `server` → `port`, or `server.port` for short.
+!: The example shows a password in plain text. Real passwords don't belong in files or responses that others can read.
+@17
+E: Four things you can do to data, four methods: Create = POST, Read = GET, Update = PUT, Delete = DELETE.
+X: A request has a method, a URI and sometimes a body. A response has a status code and sometimes a body.
+Q: Which part appears in an HTTP response but not in a request?
+= The status code | Method and URI belong to the request. Both may carry a body.
+- The method
+- The URI
+- The body
+@18
+E: The path stays the same for a resource, and the method says what to do with it. Only Create has no id in the path, because the id doesn't exist yet.
+X: `POST /v1/products` creates. `GET`, `PUT` and `DELETE` use `/v1/products/52`.
+*: Exam table to remember: POST 201, GET 200, PUT 204, DELETE 204.
+@19
+E: The body carries the data. Create and Update need one, because the server must know the new values. Read and Delete need only the id in the path.
+X: `PUT /v1/products/123` with the body `{ "name": "Lamp", "price": 30 }`.
+Q: Which request normally carries a body?
+= PUT /v1/products/7 | An update has to send the new values. GET and DELETE identify the resource by the URI alone.
+- GET /v1/products/7
+- DELETE /v1/products/7
+- GET /v1/products
+@20
+E: 200 says that it worked, and the body holds the product as JSON. The client reads the code first and then decides whether to read the body.
+@21
+E: REST isn't a library or a language. It is a set of six rules, and an API that follows them is called RESTful.
+@22 REST API principles: (1) Uniform Interface
+E: One thing, one address. Whoever asks, and from wherever, product 34 is always at the same URI.
+X: Not good: the same product at `/products/34` for the website and at `/mobile/items/34` for the app.
+@23 REST API principles: (2) Client-server decoupling
+E: The client knows the URI and nothing about the server's insides. Either side can be rewritten while the other keeps working.
+X: The team replaces MySQL with another database, and no phone app needs an update.
+@24
+E: The server doesn't remember your last request. Each one must bring everything needed to answer it.
+X: "Give me the next page" can't be answered. `GET /products?page=3` can.
+Q: Which request breaks statelessness?
+= "Show me the same list as before" | The server would have to remember an earlier request. The others are complete on their own.
+- "Show me the product with id 34"
+- "Show me page 2, ten per page"
+- "Delete the product with id 15"
+@25 REST API principles: (4) Cacheability
+E: A cache keeps a copy nearby so the same answer doesn't have to be worked out twice. The price is that the copy may be old.
+X: Good to cache: a list of countries. Bad to cache for long: seats left on a flight.
+Q: What is the main risk of caching a response?
+= The client may see outdated data | The copy doesn't change when the original does, which also confuses debugging.
+- The client may see no data at all
+- The server has to work much harder
+- The database will delete old records
+@26 REST API principles: (5) Layered system architecture
+E: Between client and server there may be a load balancer, a cache or a security gateway. Neither end should need to know.
+X: You add a load balancer in front of three servers, and the client's code doesn't change.
+@27 REST API principles: (6) Code on demand (optional)
+E: The only **optional** rule. Usually the server sends data, but it may also send code that the client runs.
+X: Today that is JavaScript sent to a browser. Java applets, the slide's example, are no longer supported by browsers.
+@28
+E: Accept JSON, send JSON, and say so in the `Content-Type` header, so the client knows how to read the body.
+X: `Content-Type: application/json`. Spring Boot sets it for you when you return an object.
+@29 Best practice: nouns, not verbs, in endpoint paths
+E: The method is already the verb, so the path only names the thing.
+X: `GET /getArticles/56` says "get" twice. `GET /articles/56` is right.
+Q: Which endpoint follows the naming rule for deleting article 56?
+= `DELETE /articles/56` | The HTTP method is the verb and the path is a noun with the id.
+- `GET /articles/delete/56`
+- `POST /deleteArticle/56`
+- `DELETE /deleteArticles/56`
+@30 Best practice: logical nesting on endpoints
+E: If one thing belongs to another, show it in the path: parent, parent's id, child.
+X: `GET /articles/12/comments` lists the comments of article 12. `POST` on the same path adds one.
+!: Don't go deeper than about two levels. `/users/3/orders/9/items/4/reviews` is hard to use.
+@31 Best practice: handle errors with standard codes
+E: 4xx means that the client did something wrong. 5xx means that the server failed. The code tells the caller whether changing the request could help.
+X: Negative price: 400. Not logged in: 401. Logged in but not an admin: 403. No product 999: 404.
+*: 401 = "Who are you?" 403 = "I know who you are, and no."
+Q: A logged-in student tries to delete another student's record. Which status code fits?
+= 403 Forbidden | The user is known but lacks permission. 401 would mean that the user isn't logged in.
+- 401 Unauthorized
+- 404 Not Found
+- 400 Bad Request
+@32 Best practice: filtering, sorting and pagination
+E: Everything after the `?` narrows or orders the list. The path still names the resource.
+X: `/v1/employees?department=marketing&page=3&sort=age`: filter, page and sort in one URI.
+@33
+E: Once others use your API, a change can break their apps. Put the changed version at a new address and leave the old one running for a while.
+X: `/v1/employees` returns `name`. `/v2/employees` splits it into `firstName` and `lastName`. Old apps keep working.
+Q: Which change to a public API needs a new version?
+= Renaming a field in the response | Existing clients look for the old name and would break. The others don't affect how clients call it.
+- Making a query in the server faster
+- Moving the server to a new machine
+- Fixing a typo in a code comment
+@34
+E: Idempotent means that doing it twice leaves the server in the same state as doing it once. It makes retrying safe.
+X: `PUT` price = 50 sent three times: the price is 50. `POST` a new order sent three times: three orders.
+!: It is about the **effect**, not the reply. The first DELETE may give 204 and the second 404, yet DELETE is idempotent: the record is gone either way.
+@35 Summary: six principles and six best practices
+E: Keep the two lists apart, because exams ask for one or the other. The left list defines REST. The right list is good manners.
+!: "Use versioning" is a best practice, not a principle. "Statelessness" is a principle, not a best practice.
+@36
+E: A **bean** is an object that Spring creates and keeps for you. The annotation is a label that says "Spring, please manage this class".
+X: At start-up Spring scans your packages, finds `@RestController` on `ProductController` and creates one instance. You never write `new ProductController()`.
+@37
+E: Annotations start with `@` and do nothing by themselves. Spring reads them and acts on them.
+@38
+E: Core annotations set up the application. The others deal with requests. For an API you will mostly write `@RestController`, the mappings, `@PathVariable` and `@RequestBody`.
+X: `@PathVariable` reads from the path, `@RequestParam` from after the `?`, `@RequestBody` from the body.
+Q: Which annotation reads `page` from `/products?page=2`?
+= `@RequestParam` | Values after the question mark are request parameters. PathVariable is for parts of the path itself.
+- `@PathVariable`
+- `@RequestBody`
+- `@GetMapping`
+@39
+E: The wheel groups Spring's annotations by area. This course uses the core, web, boot and data groups.
+@40
+E: `@SpringBootApplication` marks the starting class. `SpringApplication.run` starts the container, the scan and the embedded web server.
+!: Spring scans this class's package **and the ones below it**. A controller in an unrelated package is never found, and you get 404.
+@41
+@42
+E: Three layers, three jobs. The controller speaks HTTP, the service holds the business rules, the repository talks to the database.
+X: "A member may borrow at most 5 books" goes in the service. The controller only turns the answer into 201 or 400.
+Q: Where should the rule "orders over 500 SAR ship for free" be written?
+= In the service class | It is business logic. The controller handles HTTP, the repository handles data and the model holds values.
+- In the controller class
+- In the repository interface
+- In the `application.properties` file
+@43
+E: Follow the picture: a request comes in, Spring looks at the method and path, picks the matching controller method, calls it, and sends its result back as JSON.
+X: `GET /v1/products/42` ends up as `findById(42)`.
+@44 Spring Initializr
+@45
+E: `@GetMapping` links a URI pattern to a method. The part in braces is a placeholder that takes whatever value is in the request.
+X: `GET /v1/products/23` matches the pattern with `requestedId` = 23.
+@46
+E: The product may not exist, so `findById` returns an `Optional`: a box that is either full or empty. Check it before you open it.
+X: Shorter version: `return productRepository.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());`
+Q: Which status does this handler return when no product has the requested id?
+= 404 Not Found | isPresent() is false, so the else branch builds a notFound() response.
+- 200 OK with an empty body
+- 204 No Content
+- 500 Internal Server Error
+@47
+E: `@PathVariable` tells Spring to take the argument from the URI. The names must match so that Spring knows which part to use.
+X: If the names differ, say so: `@PathVariable("requestedId") Long id`.
+@48
+E: Returning a plain `Product` gives you 200 and nothing else to control. `ResponseEntity` lets you set the code, the headers and the body.
+X: `ResponseEntity.ok(p)` is 200, `.notFound().build()` is 404, `.noContent().build()` is 204.
+Q: Why does `ResponseEntity.notFound()` end with `.build()` while `ok(product)` does not?
+= A 404 has no body, so you finish the builder | ok(product) already receives its body and returns the finished response.
+- A 404 has to be compiled before it can be sent
+- The build() call saves the error in the database
+- The product must be created before it is returned
+@49
+E: The full handler: a mapped method, a path variable, a database lookup, a response.
+!: It calls `product.get()` without checking. If the id doesn't exist, that throws and the client gets a 500 instead of a 404. Slide 46 shows the safe version.
+@50
+E: All of this code only holds two values. Because the fields are `final` and there are no setters, the object can't change after it is created.
+@51
+E: One line replaces the class on the previous slide: constructor, getters, `equals`, `hashCode` and `toString`.
+X: Read a value with `person.name()`, not `person.getName()`. Record getters have no "get".
+!: The slide says Java 14, where records were a preview feature. They became final in Java 16.
+@52 The record keyword in Java (3)
+E: A **DTO** is an object whose only job is to carry data, for example from the controller to the client. Records suit it because nobody can change them on the way.
+X: `public record ProductDto(Integer id, String name, double price) { }`
+Q: `public record Point(int x, int y) { }` What happens with `p.x = 5;`?
+= It does not compile | Record fields are private and final. To "change" one, you create a new Point.
+- It changes the value of x
+- It changes a copy of the point
+- It throws an exception when run
+@53 Repositories and Spring Data
+E: Each layer has one concern. The repository is the only one that knows there is a database.
+X: Changing from H2 to MySQL then touches configuration and SQL scripts, but no controller.
+@54
+E: An in-memory database starts with your program and disappears with it. That is ideal for tests, because every run begins clean.
+X: H2 is a dependency in the POM. There is nothing to install.
+@55
+E: A persistent database stores data on disk, so it survives restarts. JDBC is how Java talks to it and SQL is what it says.
+Q: Why are in-memory databases useful for testing?
+= Each run starts from a clean, known state | Data disappears when the program stops, so tests never see leftovers from earlier runs.
+- They keep the test data safe for many years
+- They can store far more data than disks can
+- They let you test without writing any SQL at all
+@56
+E: You write an interface with no methods and still get `save`, `findById`, `findAll` and `delete`. The two types are the entity and the type of its id.
+X: For employees with a Long id: `interface EmployeeRepository extends CrudRepository<Employee, Long> {}`.
+!: `findById` returns an `Optional<Product>`, not a `Product`, so the last line on the slide is simplified.
+@57
+E: Spring creates the class behind your interface when the application starts and stores it as a bean. That is why you can inject it without ever writing it.
+Q: Who writes the code behind `ProductRepository.findById`?
+= Spring Data, when the application starts | It generates the implementation from the interface and registers it as a bean.
+- The developer, in a class next to the interface
+- The database server, when a table is created
+- The Java compiler, when the project is built
+@58
+E: Two dependencies: one lets Spring Data use JDBC, the other is the database itself. Spring Boot sees H2 and sets up the connection for you.
+!: The group id for `spring-boot-starter-data-jdbc` is `org.springframework.boot`, as slide 92 shows for MySQL.
+@59
+E: `schema.sql` in the resources folder runs at start-up and creates the tables. The database numbers each new row by itself.
+X: `NOT NULL` on the name means that a product without a name is refused by the database, even if your code forgets to check.
+@60
+E: `data.sql` runs after `schema.sql` and fills the tables with sample rows. `default` lets the database choose the id.
+X: Start the application and send `GET /v1/products/1`: you get the 3d printer.
+@61
+E: This repeats slide 34, because the next slides implement POST, the method where duplicates hurt.
+X: A phone loses its signal after sending "Pay 100". Did it arrive? If the request is idempotent, the phone can simply send it again.
+@62
+E: PATCH depends on what you send. "Set the price to 50" gives the same result each time. "Add 5 to the price" doesn't.
+Q: Which PATCH request is **not** idempotent?
+= Increase the stock count by 10 | Each repeat adds another 10. The others set a fixed value, so repeating them changes nothing.
+- Set the stock count to 10
+- Set the status to "closed"
+- Set the price to 25.00
+@63
+E: Three decisions before coding: who makes the id (usually the database), which method (POST) and which success code (201, more exact than 200).
+X: Country codes such as 966 already exist outside your system, so there the client supplies the id.
+@64
+E: `@RequestBody` turns the JSON into a `Product`. `save` stores it, and the response says 201 and where to find the new product.
+X: Four steps you can write from memory: receive, save, build the location, return `created(location).build()`.
+@65 Save the new item to the database
+E: `save` **returns** the stored object, and only that one has the id. The object you passed in still has none.
+!: With an immutable record this matters: use `newProduct.id()`, not `newProductRequest.id()`.
+Q: Why does the handler use `newProduct` rather than `newProductRequest` to build the URI?
+= Only the saved object has the new id | The database creates the id during save, and the returned object contains it.
+- The request object has been deleted
+- The saved object has a shorter name
+- The request object is a JSON string
+@66
+E: `ucb` starts with the server's address, `path` adds the pattern, and `buildAndExpand` puts the id in the braces.
+X: The result is a header: `Location: http://localhost:8080/v1/products/7`.
+@67
+E: A browser's address bar can only send GET, so you need a tool such as Postman for POST. Check two things: the 201 and the `Location` header.
+@68
+E: Following the returned address proves that the product was really saved, not only that the server said so.
+@69
+E: `save` does two jobs. Without an id it inserts. With an id it assumes that the row exists and updates it, and here there is no row 20.
+Q: You POST a product with id 20 to an empty table and get an error. Why?
+= Save treats an object with an id as an update | It looks for row 20 to change and can't find it. Leave the id out and it inserts.
+- Save accepts only ids that are smaller than 10
+- The id has to be sent as text inside of quotes
+- The table must hold 19 products before number 20
+@70
+E: Without the try-catch, a failed save becomes an ugly 500. The handler now answers 422: "I understood you, but I can't process this data."
+!: `catch (Exception ex)` returns 422 even when the database is down, and that isn't the client's fault. Catch specific types where you can.
+@71
+E: The same path without an id means the whole collection. `findAll` returns every row.
+!: With a million products this is a real problem. The next slides fix it with pages.
+@72
+E: Send the list in slices. Sorting is required, because without a fixed order the same product may turn up on two pages.
+X: 45 products, 10 per page: pages 0 to 4, and the last one has 5 items.
+Q: 95 products, page size 20. How many items does the last page hold?
+= 15 | Four full pages hold 80 products, so 15 remain for the fifth page, index 4.
+- 20
+- 5
+- 19
+@73
+E: `PageRequest.of(page, size, sort)` describes the slice you want. Page numbers start at **0**.
+X: `PageRequest.of(1, 10, ...)` gives items 11 to 20.
+@74
+E: The client chooses the page through query parameters, and leaving them out gives the defaults.
+X: `/v1/products?page=0&size=5&sort=name,asc` gives the first five products from A to Z.
+Q: Which URI asks for the **third** page of ten products?
+= `/v1/products?page=2&size=10` | Pages count from 0, so the third page has index 2.
+- `/v1/products?page=3&size=10`
+- `/v1/products?page=10&size=3`
+- `/v1/products/3?size=10`
+@75
+E: Spring reads `page`, `size` and `sort` from the URI into the `Pageable` object. The handler refuses sizes above 100, so nobody can ask for everything at once.
+X: `getSortOr` uses the client's order if there is one, and otherwise price from high to low.
+@76
+E: The result holds five products from most to least expensive, as asked: `page=0&size=5&sort=price,desc`.
+@77 Implementing PUT (update)
+E: An update needs both: the id in the path (which one) and the JSON body (the new values).
+!: PUT replaces the **whole** object. If you leave out the description, it becomes null. Use PATCH to change one field.
+Q: You want to change only an employee's salary and leave the rest. Which method fits best?
+= PATCH | It is made for partial updates. PUT expects the complete object.
+- PUT
+- POST
+- GET
+@78
+E: 204 means "done, and I have nothing to tell you". The client already has the new values, because it just sent them.
+X: Success: 204. Unknown id: 404. Database down: 500.
+@79
+E: The two annotations read from two places: `@PathVariable` takes the id from the path and `@RequestBody` takes the product from the body.
+@80
+E: Find it first. If it is there, build a new product with the **old id and the new values**, save it and answer 204. If not, answer 404.
+X: The id comes from the stored product, not from the body, so a client can't change it by accident.
+Q: Why does the handler build a new `Product` instead of changing the one it found?
+= The product is an immutable record | It has no setters, so an update means a new object with the same id.
+- The old product was already deleted
+- The database needs a new id each time
+- The body contains a finished product
+@81
+E: Product 78 doesn't exist, so the answer is 404 with an empty body.
+@82
+E: Product 18 exists, so the answer is 204 and 0 bytes. An empty reply here is success, not an error.
+@83
+E: DELETE needs only the id, so both bodies are empty.
+@84
+E: Hard delete removes the row. Soft delete keeps it and marks it, so it can be restored, but every query must then skip the marked rows.
+X: `UPDATE product SET is_deleted = true WHERE id = 7`, and reads use `WHERE is_deleted = false`.
+@85
+E: Businesses often have to prove what happened to data. The three options: move it elsewhere, add columns to the row, or keep a separate list of events.
+X: "Who deleted this invoice, and when?" can be answered only if you stored it at the time.
+@86
+E: Audit fields remember the **last** change. An audit trail remembers **all** of them.
+X: A price went 10 → 12 → 9. The field shows only the last change, and the trail shows all three values.
+Q: A bank must show every change ever made to an account. What does it need?
+= An audit trail | It records each event. Audit fields on the row keep only the latest one.
+- A soft-delete column
+- A hard delete with a backup
+- A pair of audit fields
+@87
+E: The same shape as PUT: look it up, act or answer 404, return 204, and use 500 for the unexpected.
+@88
+E: Three edits move the project from H2 to MySQL: the SQL scripts, the driver in the POM, and the connection settings. No controller changes.
+*: Exam list: dialect, dependency, configuration.
+@89
+E: Your code speaks JDBC and MySQL has its own network language. The driver translates between them.
+X: Without the driver on the classpath, the application stops at start-up because it finds no suitable driver.
+@90 MySQL's SQL dialect and case sensitivity
+E: On Windows `Product` and `product` are the same table; on Linux they aren't. Lower case everywhere avoids "works on my laptop, fails on the server".
+@91
+E: The same table in two dialects. H2 starts empty each time, while MySQL keeps its data, so the script drops the old table first.
+!: MySQL spells it `AUTO_INCREMENT`, with an underscore. Written with a hyphen, as on the slide, it is a syntax error.
+Q: Why does only the MySQL script start with `DROP TABLE IF EXISTS`?
+= MySQL still has the table from the last run | H2 is in memory and starts empty, so there is nothing to drop.
+- MySQL can't store more than a single table
+- H2 has no command that deletes a table
+- MySQL needs an empty table to begin a run
+@92
+E: Replace one dependency. The Spring Data one stays, because it works with any JDBC database.
+@93
+E: Aiven hosts MySQL for you, so the whole team can use the same database. The page gives you the host, port, user and password for the next step.
+@94
+E: Four settings: where the database is, who you are, your password, and whether to run the SQL scripts at start-up.
+X: Keep the secret out of the file: `spring.datasource.password=${DB_PASSWORD}` reads it from an environment variable.
+!: The slide types the password in to show how the setting works. In your own project, never commit a real one.
+Q: Where should the live database password be kept?
+= In an environment variable on the server | It stays out of Git, so it isn't shared with everyone who can read the code.
+- In `application.properties` on GitHub
+- In a comment above the repository class
+- In the `data.sql` file with the mock data
+@95
+@96 End

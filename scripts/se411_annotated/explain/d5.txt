@@ -1,0 +1,329 @@
+@1 Multithreading and Concurrency
+@2
+@3
+@4
+E: A program normally follows one path, line by line. A thread is one such path, and a program can have several running at the same time.
+X: A video player uses one thread to show the picture, one for the sound and one to download the next minutes.
+!: The slide calls threads independent. An uncaught exception ends only its own thread, but the threads still share memory, so one can corrupt data that another uses.
+@5
+E: Threads A1 and A2 sit in the same box and see the same shared data. To reach process B, data has to go through the operating system (IPC).
+X: Chrome puts tabs in separate processes, so one crashed tab doesn't close the others.
+*: Each thread has its **own** stack and registers. Heap and static data are **shared**.
+@6 Threads inside processes
+E: The operating system runs the processes P1, P2 and P3, and the threads t1 to t3 live inside P1. A thread can't exist outside a process.
+@7 Thread vs process: the comparison
+E: The rows all follow from the memory row. Sharing memory makes threads light and quick to talk to each other, and also less protected.
+X: Objects you create with `new` are on the heap, so any thread with a reference can change them. A local `int i` is on the thread's own stack.
+Q: Which of these does every thread have to itself?
+= The stack | Local variables and method calls live on each thread's own stack. The other three are shared by all threads of the process.
+- The heap
+- The static data
+- The open files
+@8
+E: These programs have to do many things at once, or serve many people at once.
+X: A web server gives each visitor's request to a thread. With a single thread, the second visitor would wait for the first page to finish.
+@9
+E: Two reasons to use threads: some jobs are easier to write as separate straight-line tasks, and modern computers have many cores that one thread can't fill.
+X: On an 8-core computer a single-threaded program can use at most about one eighth of the processor.
+@10
+E: **Parallelism**: tasks run at the same instant on different CPUs. **Concurrency**: tasks take turns on one CPU so quickly that they seem simultaneous.
+X: Two cooks at two stoves are parallel. One cook stirring two pots in turn is concurrent.
+Q: Four threads share a single CPU core. What is happening?
+= Concurrency without parallelism | One core runs one thread at a time and switches between them. Parallelism needs more than one core.
+- Parallelism without concurrency
+- Both of them at the same moment
+- Neither, as one core has one thread
+@11
+E: Separate *what to do* (the task, a `Runnable` with a `run()` method) from *who does it* (the `Thread`).
+X: Three steps: write `class TaskClass implements Runnable`, create `new Thread(task)`, then call `thread.start()`.
+@12
+E: After `start()`, two paths run: `main` goes on printing while the worker counts. Nobody promises who prints first.
+X: "Main thread finished." can appear before, between or after the worker's lines. All of these outputs are correct.
+Q: Can "Main thread finished." be printed before "Worker : 1"?
+= Yes, because the order is not guaranteed | start() returns immediately and the scheduler decides who runs. Neither thread waits for the other.
+- No, because the worker was started first
+- No, because main waits for the worker
+- Yes, but only if run() was called directly
+@13
+E: `start()` asks the JVM for a new thread. `task.run()` is an ordinary method call, so the code runs in `main`'s own thread and `main` waits for it.
+X: The names give it away: with `start()` you see "Worker : 1", and with `run()` you see "main : 1".
+!: Calling `run()` instead of `start()` is the classic exam trap. No new thread is created.
+@14
+E: The class creates its own thread and starts it from the constructor. In `Thread[Admin Thread,5,main]` you see the name, the priority and the thread group.
+!: The output shown leaves out "Inside run function", which the new thread prints as well.
+Q: In `Thread[Admin Thread,5,main]`, what is the 5?
+= The thread's priority | The format is name, priority, group. 5 is NORM_PRIORITY, the default.
+- The thread's id number
+- The number of threads
+- The delay in seconds
+@15
+E: Frequency means times per second, so 20 Hz is one count every 50 ms and 10 Hz is one every 100 ms.
+X: After one second the first thread has counted to about 20 and the second to about 10.
+@16
+E: `run()` loops forever: count, print, sleep. Sleeping for `1000 / frequency` ms sets the speed.
+X: When it is interrupted, the catch sets the interrupt flag again and leaves the loop. This is the proper way to let a thread be stopped.
+@17
+E: The two tasks use the same class with different settings. Here the frequencies are 4 and 10, not the 20 and 10 from the objective.
+!: "Application is closing..." is logged almost at once. `main` ends, but the program keeps running until both threads finish, and these never do.
+@18
+E: "closing..." comes before the first count, because `main` didn't wait. Task B counts about two and a half times as often as Task A.
+X: Run it again and the lines may be ordered differently. That is normal and not a bug.
+@19
+E: `Thread` itself implements `Runnable`. The underlined methods, `sleep` and `yield`, are **static**: they always act on the thread that is running now.
+X: `threadB.sleep(1000)` puts the *current* thread to sleep, not B. Write `Thread.sleep(1000)` so nobody is misled.
+@20
+E: `start()` returns immediately. From then on the old thread and the new one run side by side.
+!: You can start a thread only once. A second `start()` throws `IllegalThreadStateException`.
+Q: What happens when `start()` is called twice on the same thread object?
+= An exception is thrown | A thread that has been started can't be started again. Create a new Thread for a second run.
+- The task runs a second time
+- The second call is ignored
+- Two threads share the task
+@21
+E: "Alive" means started and not yet finished. A sleeping thread is still alive.
+X: Before `start()`: false. While running or blocked: true. After `run()` ends: false.
+Q: A thread is inside `Thread.sleep(5000)`. What does `isAlive()` return?
+= true, because it has not finished | Sleeping is the Blocked state, and a blocked thread is alive. Only New and Finished give false.
+- false, because it is not running
+- false, because it is now blocked
+- true, because it is in state New
+@22
+E: Follow the arrows. A blocked thread never jumps straight back to Running. It goes to Ready first and waits for its turn.
+X: `start()`: New → Ready. The scheduler picks it: Ready → Running. `sleep()`: Running → Blocked. Time's up: Blocked → Ready.
+Q: A thread's sleep time has ended. Which state does it enter?
+= Ready | It has to wait for the scheduler to choose it. Only then does it become Running.
+- Running
+- New
+- Finished
+@23
+E: Priority is a hint to the scheduler about who should get the CPU first. It isn't a promise about order.
+@24
+E: Priorities go from 1 to 10 with 5 as the default. `native` means that the work is done by the operating system, which may ignore the number.
+X: `backupThread.setPriority(Thread.MIN_PRIORITY)` politely asks for the backup to give way to other work.
+!: Never rely on priority for correctness. Your program must still be right if the system ignores it.
+@25
+E: A has priority 10 and B has 1, yet both spend almost all their time asleep, so priority hardly matters here.
+@26
+E: Both tasks still make progress. Priority 10 didn't let A finish before B started.
+Q: Thread A has priority 10 and B has priority 1. What is guaranteed?
+= Nothing about the exact order they run in | Priority is only a hint, and the operating system may treat it differently or ignore it.
+- Thread A will finish before B begins to run
+- Thread A gets ten times the CPU time of B
+- Thread B stays blocked until A has finished
+@27 Implement Runnable vs extend Thread (1)
+E: The class is only a task. The client creates the task and then hands it to a `Thread`.
+@28 Implement Runnable vs extend Thread (2)
+E: Now the class **is** a thread, so the client can call `opA.start()` directly.
+X: `extends Thread` takes the single superclass that Java allows. If the class already extends something else, this option is gone.
+@29 Implement Runnable vs extend Thread (3)
+E: Extending saves one line in the client but mixes the job with thread management. Prefer `Runnable`: a task written that way can also be given to a thread pool.
+@30
+E: `join()` means "wait here until that thread is done". The thread that calls it is the one that waits.
+X: Thread A prints up to 50, waits for threadC to finish, and then continues from 51.
+*: Read `threadC.join()` as "**I** join the end of threadC". The object before the dot isn't the one that waits.
+@31
+E: Sleep pauses the current thread for at least the given time. The CPU is free for others meanwhile.
+X: `Thread.sleep(1000 / 20)` pauses 50 ms, which gives about 20 counts a second.
+!: `InterruptedException` is checked, so `sleep` always needs a try-catch or `throws`.
+@32
+E: Yield says "I can pause, go ahead". The thread returns to Ready and may be picked again at once.
+!: `sleep` guarantees a pause. `yield` guarantees nothing.
+@33
+E: The task now ends at 200 counts. At count 50 it offers its turn to others, once.
+X: The loop has an end condition, so this program finishes on its own, unlike the `while (true)` version.
+@34 interrupt() and isInterrupted()
+E: Interrupting is a polite request, not a forced stop. A running thread only gets a flag, which it must check. A sleeping thread is woken with an exception.
+X: `worker.interrupt()` on a loop that never checks `isInterrupted()` changes nothing: the loop goes on.
+!: The slide writes `java.io.InterruptedException`. The class is really `java.lang.InterruptedException`.
+@35 Example: stopping a thread with interrupt
+E: The worker checks its flag on every turn. After 100 ms `main` calls `t.interrupt()`, the check becomes true, and the loop breaks.
+X: The output is many lines of "Working..." and then "Thread was interrupted!".
+Q: Why does the worker in this example stop?
+= It checks the flag and breaks out of the loop | interrupt() only sets the flag here. The thread ends because its own code reacts to it.
+- The interrupt call ends the thread by force
+- The main thread finishes and closes the worker
+- The sleep time of the worker thread has run out
+@36
+E: Creating a thread costs time and memory. A pool keeps a few threads ready and gives each new task to a free one.
+X: A restaurant with three waiters serves twenty tables. It doesn't hire a new waiter for each table.
+@37
+E: `Executor` only runs tasks. `ExecutorService` adds control, such as `shutdown()` and `isTerminated()`.
+X: `executor.execute(task)` replaces `new Thread(task).start()`.
+@38
+E: **Fixed** pool: a set number of threads, and extra tasks wait in a queue. **Cached** pool: creates threads as needed and reuses idle ones.
+X: Heavy calculations on 8 cores: fixed pool of 8. Many short, small tasks: cached pool.
+!: A cached pool has no real limit. Ten thousand slow tasks could mean ten thousand threads.
+@39
+E: Twenty **tasks** share three **threads**. When a task ends, its thread takes the next one from the queue.
+!: The note says "20 threads will be executed". Read that as 20 tasks; the pool never has more than 3 threads.
+Q: What does `executor.shutdown()` do?
+= Refuses new tasks and finishes the old ones | Submitted tasks still run to the end. `shutdownNow()` is the one that tries to interrupt them.
+- Stops all of the running tasks immediately
+- Deletes the tasks that are still in the queue
+- Closes the program after the main method ends
+@40
+E: Shared memory makes it easy for threads to cooperate, and just as easy for them to get in each other's way.
+@41
+E: "Add 1" looks like one action but has steps: read the balance, add, write it back. Another thread can slip in between.
+X: Both threads read 0, both compute 1, both write 1. Two deposits were made and one was lost.
+@42
+E: Threads that only *read* shared data are safe. The trouble needs sharing **and** at least one thread that writes.
+X: Two people editing the same shared document offline: the second save wipes out the first person's work.
+Q: In which case can two threads cause a resource conflict?
+= Both update the same counter variable | Shared data plus writing is the dangerous mix. Reading only, or separate data, causes no conflict.
+- Both read the same constant variable
+- Each updates its own local variable
+- Each works with its own list object
+@43
+E: The correct answer is known in advance: 100 deposits of 1 should give 100. Any other result proves that deposits were lost.
+@44
+E: `main` has to wait before it prints, otherwise it would read the balance too early. The loop on `isTerminated()` does that waiting.
+!: An empty `while` loop burns CPU time. `executor.awaitTermination(1, TimeUnit.MINUTES)` is the better tool.
+@45
+E: The gap between *reading* `balance` and *writing* `newBalance` is the danger zone. The sleep only makes the gap wider, so you can see the problem every time.
+X: With the 1 ms sleep, the result is often a single-digit number instead of 100.
+!: Removing the sleep doesn't fix the bug. It only makes it rarer, and harder to find.
+@46
+E: The result depends on who gets there first, which is why it is called a **race**. The same program can be right today and wrong tomorrow.
+X: Task 1 writes 1, then Task 2 writes 1 over it. Task 1's deposit is gone, although no error appeared.
+Q: Why is a race condition hard to find by testing?
+= It appears only with certain thread timing | A test may pass a thousand times because the unlucky order never came up.
+- It is reported by the compiler as a warning
+- It happens only when there is a single thread
+- It always stops the program with an exception
+@47 The synchronized keyword
+E: `synchronized` lets one thread at a time into the method. The others wait at the door, so read and write happen as one unit.
+X: With it, the bank program prints 100 every time.
+!: The slide's snippet uses `double amount` while the example used `int`. The keyword is what matters.
+@48 Synchronizing Instance and Static Methods
+E: The lock belongs to an **object**, not to the method. Two threads using two different accounts don't block each other.
+X: Two synchronized methods in one object share its lock: while one thread is in `deposit()`, another can't enter `withdraw()` on the same account.
+*: Instance method → lock on `this`. Static method → lock on the class.
+Q: T1 runs synchronized `a.deposit()`. T2 calls synchronized `b.deposit()` on another account. What happens?
+= Both run at the same time | The locks are on two different objects, a and b, so neither thread blocks the other.
+- T2 waits until T1 finishes
+- T1 is stopped to let T2 run
+- A deadlock occurs at once
+@49 Synchronizing Instance and Static Methods (2)
+E: The four steps can no longer be mixed. Task 2 can't read the balance until Task 1 has written it.
+@50 deposit() without and with synchronization
+E: Top table: both read 0 and the result is 1. Bottom table: Task 2 is blocked in step 1, reads 1 in step 3, and the result is 2.
+X: Practise drawing this table yourself. Step, balance, Task 1 and Task 2 are the columns to use when you explain a race.
+@51
+E: The order for each task is: acquire the lock, do the work, release the lock. Task 2's column starts lower because it had to wait.
+@52 A lock as a door
+E: The room is the critical resource and the door has one lock. Whoever is inside keeps the others out until they leave.
+@53
+E: A synchronized block locks only the lines that need it, and you choose which object to lock on. The rest of the method stays open to everyone.
+X: Read a file first (slow, no lock), then `synchronized (list) { list.add(line); }` (quick, locked).
+!: All threads must lock the **same** object. `synchronized (new Object())` protects nothing.
+@54
+E: The two forms are equal: a synchronized instance method locks `this` for its whole body.
+Q: What is the advantage of a synchronized block over a synchronized method?
+= It can lock a smaller part of the code | Threads then wait for less time. You can also choose an object other than this.
+- It does not need any object to lock on
+- It lets two threads run the locked code
+- It releases the lock before it finishes
+@55
+E: `synchronized` takes and releases the lock for you. An explicit lock makes you do both, and gives you more options in return.
+X: `lock.tryLock()` lets a thread give up and do something else when the lock is taken. `synchronized` can't do that.
+@56
+E: `Lock` is the interface and `ReentrantLock` the class you create. `newCondition()` is used for waiting, on slide 62.
+@57
+E: **Reentrant** means that a thread holding the lock may take it again without blocking itself. The lock counts, so you need one `unlock()` per `lock()`.
+X: `transfer()` locks and then calls `deposit()`, which locks the same lock. Without reentrancy the thread would wait for itself forever.
+Q: A thread calls `lock()` twice on the same `ReentrantLock`. How many `unlock()` calls free it for others?
+= Two | The lock counts how many times it was taken. It is free only when the count is back at zero.
+- One
+- None
+- Three
+@58
+E: `lock()` goes before the `try`, and `unlock()` goes in `finally`. The lock is then released even if the work throws an exception.
+X: Without `finally`, one exception leaves the lock taken and every other thread waits forever.
+!: `new ReentrantLock()` inside the method would give each thread its own lock. It has to be a shared field.
+@59
+E: Fair means first come, first served. It prevents **starvation**, but keeping the queue costs speed.
+X: `new ReentrantLock(true)` is fair. `new ReentrantLock()` is not.
+@60 Example: using locks (1)
+E: `main` is the same as before. The protection lives inside `Account`, so the callers don't need to know about it.
+@61
+E: Compare it with slide 45: only `lock()` and `unlock()` were added, and the result is always 100, even with a longer sleep.
+!: The empty `catch (InterruptedException ex) { }` is an anti-pattern from Chapter 3. Fine on a slide, not in your project.
+@62
+E: A **condition** lets a thread wait for a situation, not just for a lock. `put` waits while the buffer is full and `take` waits while it is empty.
+X: `await()` releases the lock while waiting. If it didn't, the other thread could never get in to change the situation.
+!: The check is `while`, not `if`. After waking up, the thread must look again, because another thread may have got there first.
+Q: Why does `put` call `notEmpty.signal()` after adding an item?
+= To wake a thread waiting to take an item | The buffer now has something in it, so a waiting take() can continue.
+- To wake a thread waiting to put in an item
+- To release the lock that it has been holding
+- To tell the buffer to remove the oldest item
+@63
+E: Deadlock is a circle of waiting. Each thread keeps what the other one needs, and nobody lets go.
+X: Two people want to write. One holds the only pen, the other the only paper, and each waits for the other.
+@64
+E: The danger is taking two locks in **opposite orders**. Thread 1 goes object1 → object2, and Thread 2 goes object2 → object1.
+X: A transfer from W1 to W2 at the same time as one from W2 to W1 does exactly this if each locks its source first.
+!: No exception is thrown. The program just hangs, which makes deadlock easy to mistake for slowness.
+@65
+E: If everyone takes the locks in the same order, the second thread stops at the **first** lock, while it holds nothing the other needs.
+X: For accounts, order by id: lock the smaller id first, whatever the direction of the transfer.
+Q: How would you apply resource ordering to transfers between two accounts?
+= Always lock the account with the lower id first | Both directions then take the locks in the same order, so no circle can form.
+- Always lock the account that sends the money first
+- Lock both of the accounts in a random order each time
+- Lock only the account that will receive the money
+@66
+E: A circle needs someone to wait "backwards". With A < B < C nobody holding C ever waits for A, so the circle can't close.
+!: The slide names **circular wait**. The other three conditions are mutual exclusion, hold and wait, and no preemption.
+@67
+E: `ArrayList`, `HashSet` and `HashMap` aren't protected. A **wrapper** puts a synchronized layer around an existing collection.
+X: `List<String> safe = Collections.synchronizedList(new ArrayList<>());`
+@68
+E: Each `add` is safe by itself. The loop has many steps, so it needs its own `synchronized (synchronizedList)` block.
+!: After wrapping, use only the wrapper. Changing the original `list` directly goes round the lock.
+Q: Why does the for loop need a synchronized block when the list is already a wrapper?
+= A loop makes many calls and only each call is safe | Another thread could change the list between two steps of the loop.
+- The wrapper protects only lists that hold numbers
+- A for-each loop cannot be used without a lock object
+- The wrapper stops working after the third element
+@69
+E: The wrapper locks, then passes the call to the original collection. `Vector` and `Hashtable` have that locking built in, which you pay for even when you have a single thread.
+X: `Map` is an interface, so in practice you replace `Hashtable` with `HashMap`.
+@70
+E: **Fail-fast** means that the iterator stops with an exception as soon as it notices a change, rather than giving wrong results.
+X: One thread prints the guest list while another adds a guest: `ConcurrentModificationException`.
+@71
+E: Fork/Join is for one big job that can be cut into independent parts. The parts run on several cores and the results are combined.
+X: Counting words in 1,000 files: split into two halves, split again, count in parallel, add up.
+@72
+E: **Fork** means split off a subtask, and **join** means wait for it and use its result.
+@73
+E: `ForkJoinPool` is a special kind of thread pool. The number you give it is how many threads can run in parallel.
+X: `new ForkJoinPool()` without a number uses one thread per available processor.
+@74
+E: You normally extend one of two subclasses: `RecursiveAction` when the task returns nothing, `RecursiveTask<V>` when it returns a result.
+X: Sorting an array in place is an action. Adding up an array is a task that returns a `Long`.
+Q: You want a Fork/Join job that returns the largest number in an array. What do you extend?
+= `RecursiveTask<Integer>` | It returns a value from compute(). RecursiveAction returns nothing.
+- `RecursiveAction<Integer>`
+- `ExecutorService`
+- `ForkJoinPool`
+@75 Example: parallel merge sort (1)
+E: The program sorts two identical arrays, one in parallel and one normally, and times both, so the comparison is fair.
+!: Parallel isn't always faster. With a tiny array, splitting costs more than it saves.
+@76 Example: parallel merge sort (2)
+E: Every Fork/Join task has the same shape: if the job is small, do it; otherwise split it, run both halves and combine.
+X: `invokeAll(left, right)` forks both halves and waits for them, and then `merge` puts them together.
+Q: What is the THRESHOLD of 500 for?
+= To stop splitting when a part is small | Below that size it is quicker to sort directly than to create more tasks.
+- To limit the pool to 500 threads
+- To stop sorting after 500 numbers
+- To pause each task for 500 ms
+@77 Example: parallel merge sort (3)
+E: This is the ordinary merge sort for comparison. The structure is the same, but one thread does both halves in turn.
+@78 Example: parallel merge sort (4)
+E: Merging takes the smaller front number of two sorted lists each time. The last two loops copy whatever is left over.
+X: [2, 7] and [3, 5]: take 2, 3, 5, then copy 7.
+@79
+E: Test yourself: draw the race-condition table, write a class protected by a `ReentrantLock`, and explain how lock ordering prevents deadlock.

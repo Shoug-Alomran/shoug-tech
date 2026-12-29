@@ -1,0 +1,714 @@
+@1 Advanced OO Concepts
+@2
+@3
+@4
+E: **Abstraction**: you use a class knowing only what it offers. **Encapsulation**: the class keeps its data and inner workings private, so nobody can damage them.
+X: You press a lift button without knowing how the motor works (abstraction), and the motor room is locked (encapsulation).
+@5
+E: The four relationships go from loose to tight: association (they know each other), aggregation (one has the other), composition (one owns the other), inheritance (one *is* the other).
+X: Doctor–Patient, Team–Player, House–Room, Car–Vehicle.
+@6
+E: Learn the arrows: plain line = association, **empty** diamond = aggregation, **filled** diamond = composition, empty triangle = inheritance.
+*: A filled diamond is "full" ownership. The diamond always sits at the whole, never at the part.
+Q: In UML, what does a filled diamond at class House connected to Room mean?
+= A room can't exist without its house | The filled diamond is composition: the part's life depends on the whole.
+- A room is a special kind of house
+- A room can belong to many houses
+- A room and a house just know each other
+@7
+E: An association only says that two classes have something to do with each other. Neither owns the other, and either can exist alone.
+X: A student *takes* a course and an instructor *teaches* it: many-to-many and one-to-many.
+@8
+E: The test is a question: if the whole disappears, does the part disappear too? No means aggregation, yes means composition.
+X: Close the library and the books still exist. Demolish the house and its rooms are gone.
+@9
+E: Composition is a stricter aggregation: the part belongs to **one** owner. The numbers in the diagram say how many of each there can be.
+X: `1..6` next to Course means between one and six courses.
+Q: Which pair is composition rather than aggregation?
+= An order and its order lines | Delete the order and its lines have no meaning. Players, teachers and songs live on without the group.
+- A team and its players
+- A department and its teachers
+- A playlist and its songs
+@10
+E: In code, "has a" becomes a field. One object is a single field, and many objects are an array or a list.
+X: `private Course course;` for one, `private List<Student> students;` for many.
+Q: "A Course has many Topics." How does this look in the class `Course`?
+= `private List<Topic> topics;` | The whole keeps a collection of its parts. Extending would mean that a Course is a Topic.
+- `class Course extends Topic`
+- `class Topic extends Course`
+- `private Course topics;`
+@11
+E: A class can have fields of its own type. That is how trees are built: each layout knows its parent and its children.
+X: A folder contains folders, and a comment has replies that are comments.
+@12
+E: If a layout can sit in many parents, one `parentLayout` field isn't enough, so it becomes an array and the star appears at both ends.
+!: The array name on the slide, `reusable Layouts`, would need to be one word in Java: `reusableLayouts`.
+@13
+E: "Is-a" is the test for inheritance. If the sentence sounds wrong, don't use `extends`.
+X: "A Circle is a GeometricObject" works. "A Car is an Engine" doesn't, because a car *has* an engine.
+@14 Example: GeometricObject, Circle and Rectangle
+E: What the shapes share (colour, filled, date) is written once at the top. Each subclass adds only what is special about it.
+X: `new Circle(5).getColor()` works, although Circle never mentions colour.
+Q: The field `color` is private in GeometricObject. How does Circle read it?
+= Through the inherited `getColor()` method | Private fields can't be reached directly from the subclass, but public methods are inherited.
+- Directly, as `color`, since it extends the class
+- Directly, by writing `super.color` instead
+- It can't, because private data is not kept
+@15 Are superclass constructors inherited?
+E: A constructor belongs to its own class, so a subclass must write its own. But the superclass part still has to be built, so one of its constructors is always called.
+X: `Circle(double r)` without a `super(...)` line silently starts with `super();`.
+@16
+E: Every constructor starts with `this(...)` or `super(...)`. If you write neither, the compiler adds `super()` for you.
+!: A constructor can't contain both `this(...)` and `super(...)`, because each has to be the first statement.
+Q: A constructor begins with `this("x");`. Does the compiler still add `super()` to it?
+= No, the other constructor calls it | Only one of the two can come first. The constructor reached through this(...) makes the super call.
+- Yes, right before the `this` call
+- Yes, right after the `this` call
+- No, the superclass part is skipped
+@17 Using the Keyword super
+E: `super(...)` calls a constructor. `super.name(...)` calls the parent's version of a method you have overridden.
+X: `return super.toString() + " radius " + radius;` reuses the parent's text and adds to it.
+@18 Caution: calling the superclass constructor
+E: Two rules: use the word `super` and not the parent's name, and put it on the first line.
+X: Wrong: `GeometricObject();` inside Circle. Right: `super();`.
+Q: Which constructor of `class B extends A` compiles, if A has only `A(int n)`?
+= `B() { super(5); }` | It passes an int to A's only constructor. An empty body adds super(), and A has no such constructor.
+- `B() { }`
+- `B() { A(5); }`
+- `B() { print(); super(5); }`
+@19
+E: Objects are built from the top down. `new Faculty()` runs Person's constructor first, then Employee's, then its own.
+X: A house: foundation (Person), walls (Employee), roof (Faculty). You can't start with the roof.
+@20 Trace 1: start from main
+E: Only one object is created in this whole program. The four lines come from the constructors of its superclasses.
+@21 Trace 2: Faculty's constructor is called
+E: Before printing (4), the hidden `super()` runs, so this message has to wait.
+@22 Trace 3: up to Employee
+E: The hidden `super()` leads to Employee's no-argument constructor.
+@23 Trace 4: across to Employee(String)
+E: The first line is `this("(2) ...")`, so control moves sideways to the other constructor of the same class.
+@24 Trace 5: up to Person
+E: `Employee(String)` has neither `this` nor `super`, so it too starts with a hidden `super()`. Now Person runs.
+@25 Trace 6: Person prints (1)
+E: Person is at the top, apart from `Object`, so its message is the first one printed.
+@26 Trace 7: Employee(String) prints (2)
+E: Control returns to `Employee(String)`, which prints its parameter. The marker on the slide still points at Person.
+@27 Trace 8: Employee() prints (3)
+E: Back in the no-argument constructor, the line after `this(...)` runs.
+@28 Trace 9: Faculty prints (4)
+E: Last of all, Faculty's own body runs.
+*: To trace quickly: go up through first lines only, without printing. Then print on the way back down.
+@29 Constructor chaining: the output
+E: The order (1), (2), (3), (4) is the order in which the constructors *finish*, not the order in which they are called.
+Q: You add `class Dean extends Faculty` with a constructor printing "(5)". What does `new Dean()` print first?
+= (1) Person's no-arg constructor | Construction still starts at the top of the chain. Dean's own message comes last.
+- (5) Dean's constructor
+- (4) Faculty's no-arg constructor
+- (2) Employee's overloaded constructor
+@30 A superclass without a no-arg constructor
+E: `Apple` has an invisible default constructor that calls `super()`. `Fruit` has no such constructor, because writing `Fruit(String)` removed the automatic one.
+X: Two repairs: give Fruit a no-argument constructor, or give Apple one that calls `super("Apple")`.
+!: The error shows up in `Apple`, although nothing is written there. That is why it confuses people.
+@31 Exercise: Car and Vehicle
+E: Look for what the compiler adds to `Car()` before its first line, and then check whether Vehicle has a constructor that fits.
+@32 Exercise: the questions
+E: Answer in order. The first answer decides the "what is printed" question about the original program.
+@33 Solution: Car and Vehicle
+E: Both repairs print the Vehicle line first, because the parent is always built first.
+!: "What does the original print?" is a trick question: a program that doesn't compile prints nothing.
+Q: What happens to the compiler's free no-argument constructor once you write any constructor yourself?
+= It is no longer provided | You get the default constructor only if the class has none of its own.
+- It stays next to yours
+- It becomes a private one
+- It is moved to the subclass
+@34
+E: A coherent (cohesive) class is about **one thing**. If you need "and" to describe it, split it.
+X: `StudentAndStaff` has a GPA and a salary, and half of the fields are always empty.
+@35
+E: Even one entity can carry too many jobs. **Single responsibility** means that a class should have one reason to change.
+X: String can't change, StringBuilder can, StringBuffer can and is safe for several threads. Three jobs, three classes.
+!: The slide calls it a "pattern" with the letters SOP. The usual name is the Single Responsibility **Principle**, SRP.
+Q: You build a long text in a loop, using one thread. Which class fits best?
+= StringBuilder | It can be changed without creating new objects, and it avoids the locking cost of StringBuffer.
+- String
+- StringBuffer
+- Object
+@36
+E: Don't force the user of your class into one order of calls. Any setter should work at any time.
+X: `equals` lets you compare two students by id, and `toString` prints "Sara (441)" instead of `Student@1b6d3586`.
+!: If you override `equals`, override `hashCode` too. Otherwise a HashSet may keep two "equal" students.
+@37
+E: A fixed layout saves readers time: data first, then constructors, then methods.
+@38
+E: Two audiences: people who *use* your class see what is public, and people who *extend* it also see what is protected.
+X: `private double balance;`, `public double getBalance()`, `protected void applyFee()`.
+Q: Subclasses in any package should call a method, but ordinary users should not. Which modifier fits?
+= `protected` | It opens the method to subclasses (and to the same package) while hiding it from other code.
+- `private`
+- `public`
+- No modifier
+@39
+E: A subclass can only add or change. It can't remove something the superclass has.
+X: `Circle` adds `radius`, adds `getArea()` and overrides `toString()`.
+@40
+E: `super.getDateCreated()` calls the parent's method. Because Circle doesn't override it, plain `getDateCreated()` would do the same.
+X: `super.` becomes necessary when both classes have a method with the same name.
+@41
+E: Overriding gives an inherited method a new body. The name and the parameters stay exactly the same.
+X: Put `@Override` above it. If you misspell it as `tostring`, the compiler tells you.
+!: Without `super.`, `toString()` would call itself forever and end in a StackOverflowError.
+Q: Why should you write `@Override` above an overriding method?
+= The compiler checks that it really overrides | A wrong name or parameter list then becomes an error, not a silent new method.
+- The method would not be called without it
+- It makes the method public in the subclass
+- It lets the method return another data type
+@42
+E: The subclass can't see a private method, so it can't replace it. A method with the same name is simply a new one.
+X: With `@Override` on it, the compiler complains, which is the error shown on the slide.
+@43
+E: Static methods belong to the class, not to an object, so there is no object to decide which version runs. The variable's type decides at compile time.
+!: Hiding looks like overriding, but `@Override` on a static method doesn't compile.
+@44
+E: `p` is declared as `Person`, so `p.display()` prints Person, even though the object is a Student. `s.display()` prints Student.
+X: Remove `static` from both and `p.display()` prints Student, because then the object decides.
+@45
+E: Left: the same parameter type, so A **overrides** p. Right: a different type, so A has **two** methods, one of them inherited.
+X: Left prints 10.0 and 10.0. Right prints 10 (the int version) and 20.0 (the inherited double version).
+*: Overri**d**e = same signature, **d**ifferent class. Overl**o**ad = same name, **o**ther parameters.
+@46
+E: The parameter's type is `Object`, but the method that runs belongs to the real object. That choice is made while the program runs.
+X: Output: Student (GraduateStudent inherits it), Student, Person, and then something like `java.lang.Object@15db9742`.
+Q: `m(new GraduateStudent())` prints "Student". Why?
+= The method is inherited from Student | GraduateStudent doesn't override toString, so the nearest version above it is used.
+- The variable x has the type Student
+- The object is converted to a Student
+- The compiler picks the first subclass
+@47
+E: Java starts at the object's own class and climbs until it finds the method. The variable's type doesn't matter for this search.
+X: A `C1` object without its own `p()` uses C2's version, even if C3 has one too.
+@48
+E: `x` is declared as C3, but the object is a C1, and C1 has a `p()`. The search ends at the first step and prints C1.
+X: Delete `p()` from C1 and it prints C2.
+Q: You delete `p()` from both C1 and C2. What does `C3 x = new C1(); x.p();` print?
+= C3 | The search goes from C1 to C2 to C3 and finds the method there.
+- C1
+- C2
+- Nothing, it fails
+@49
+E: One name, many behaviours. The caller writes a single line, and each object answers in its own way.
+X: `shape.getArea()` works for a circle and for a rectangle, with different formulas behind it.
+@50
+E: **Compile time**: overloading, chosen from the arguments. **Run time**: overriding, chosen from the object.
+X: `print(5)` and `print("hi")` are settled by the compiler. `animal.speak()` is settled when it runs.
+Q: `Animal a = new Cat(); a.speak();` Both classes have `speak()`. When is the version chosen?
+= At run time, from the object's type | Overridden instance methods use dynamic binding, so Cat's version runs.
+- At compile time, from the variable's type
+- At compile time, from the argument list
+- At run time, from the variable's type
+@51 Polymorphism example: the screen manager
+E: The key phrase is "with minimal modifications". Adding a new kind of object shouldn't mean editing the manager.
+@52
+E: The manager knows only `IScreenObject`. It says "draw yourself" to each object and never asks what it is.
+X: Add a `Dragon` class with its own `draw()`, and the loop `for (IScreenObject o : objects) o.draw();` stays as it is.
+Q: How would the manager look **without** polymorphism?
+= A long if-else that checks each object's type | Every new class would then need another branch, which is the change the design avoids.
+- A loop that calls draw on each of the objects
+- An interface with one method for each class
+- A list that can hold only one kind of object
+@53
+E: The interface is at the top, an abstract class below it holds the shared `id`, and the two concrete classes write their own `draw()`.
+X: `SceneManager` is marked as a singleton: the game has only one.
+@54 Polymorphism: generalities and specifics
+E: "Deal in generalities" means writing code for the parent type, and "the specifics" are handled by each object.
+@55 What "sending a message to an object" means
+E: In OO language, calling a method is "sending a message". Object A sends "someMethod" to another object, which decides how to respond.
+@56
+E: Read the four pay rules slowly, because each becomes one subclass with its own calculation.
+X: Hourly: 50 hours at 20 → 40 × 20 + 10 × 30 = 1,100.
+Q: An hourly employee earns 10 per hour and works 44 hours. What is the weekly pay?
+= 460 | 40 × 10 = 400, plus 4 overtime hours × 15 = 60.
+- 440
+- 660
+- 400
+@57
+E: "Polymorphically" means that the program asks every employee for `earnings()` in the same way, whatever the type.
+@58
+E: `Employee` is abstract because "an employee in general" has no way to be paid. Only the specific kinds do.
+X: `new Employee(...)` doesn't compile. `Employee e = new HourlyEmployee(...)` does.
+@59 Payroll System: the class diagram
+E: `BasePlusCommissionEmployee` sits under `CommissionEmployee`, because it is a commission employee with something extra. That makes it an *indirect* subclass of Employee.
+@60
+E: The superclass sets out what can be asked of **any** employee. Here "interface" means that list of methods, not the Java keyword.
+@61
+E: Making `earnings` abstract is a promise the compiler enforces: every concrete subclass has to provide it.
+Q: A concrete class extends `Employee` but forgets `earnings()`. What happens?
+= The class does not compile | It must implement the method or be declared abstract itself.
+- It uses an earnings of zero
+- It fails when earnings is called
+- It becomes abstract by itself
+@62 Payroll System: the methods of each class
+E: A table worth copying: one row for each class, one column for each method. The `earnings` column holds the four formulas.
+X: Note how the last row reuses the row above it: commission + base salary.
+@63
+E: `earnings` has no body in Employee because no single formula is right for everyone. `toString` has one, because everybody has a name.
+@64 Class Employee (1)
+E: The fields are `private final`: set once in the constructor and never changed. An abstract class can have a constructor, used by its subclasses.
+Q: An abstract class can't be instantiated. Why does `Employee` have a constructor?
+= Subclasses call it through `super(...)` | It initializes the shared fields as part of building each subclass object.
+- It is needed so that the class can compile
+- It runs once when the program is started
+- It is used when `new Employee()` is called
+@65 Class Employee (2)
+E: Look at line 34: `public abstract double earnings();` ends in a semicolon and has no braces.
+@66 Class SalariedEmployee (1)
+E: `super(...)` passes the name and number up to Employee. Then the class checks and stores its own salary.
+@67 Class SalariedEmployee (2)
+E: The setter repeats the check, so a negative salary can't get in later either.
+@68 Class SalariedEmployee (3)
+E: `toString` calls `super.toString()` for the common part and adds the salary. That avoids writing the name twice.
+@69 Concrete Subclass HourlyEmployee
+E: Two fields are enough: the wage per hour and the hours worked that week.
+@70 Class HourlyEmployee (2)
+E: Hours must be between 0 and 168, because a week has 7 × 24 = 168 hours.
+@71 Class HourlyEmployee (3)
+E: `setWage` checks before it changes anything, just like the constructor.
+@72 Class HourlyEmployee (4)
+E: The same range check for the hours. Repeating it is a small duplication; the constructor could call the setter instead.
+@73 Class HourlyEmployee (5)
+E: Up to 40 hours it is a simple product. Above that, the first 40 are paid normally and only the **extra** hours at 1.5.
+!: A frequent mistake is to pay *all* hours at 1.5 once the total passes 40.
+@74
+E: Commission needs the gross sales and the rate.
+@75 Class CommissionEmployee (2)
+E: The rate has to be above 0 and below 1, so 6% is written as 0.06.
+@76 Class CommissionEmployee (3)
+E: Sales may be zero, but not negative.
+@77 Class CommissionEmployee (4)
+E: The setter uses the same limits as the constructor. A rate of exactly 1.0 is refused.
+@78 Class CommissionEmployee (5)
+E: Pay is rate × sales. Using the getters rather than the fields keeps the class working if a subclass changes how they are calculated.
+X: 10,000 × 0.06 = 600.
+@79
+E: It extends `CommissionEmployee`, so name, sales and rate are already there. Only the base salary is new.
+@80 Class BasePlusCommissionEmployee (2)
+E: A setter and a getter for the one new field.
+@81 Class BasePlusCommissionEmployee (3)
+E: `getBaseSalary() + super.earnings()` reuses the parent's formula instead of copying it.
+!: This is also tight coupling: change the parent's formula and this class changes with it. Slide 153 comes back to that.
+Q: Bob has a base of 300, sales of 5,000 and a rate of 0.04. What does `earnings()` return?
+= 500 | The parent computes 5,000 × 0.04 = 200, and 300 is added.
+- 200
+- 212
+- 300
+@82 Polymorphic Processing, instanceof and Downcasting
+E: Mostly the program treats everyone alike. The 10% raise is for one type only, so there the program has to ask which type it has.
+@83 Payroll test (1): creating the objects
+E: Each variable has its object's own type here, so there is no polymorphism yet.
+@84 Payroll test (2): one at a time
+E: Four nearly identical calls. Imagine writing this for 400 employees.
+@85 Payroll test (3): one array for all
+E: An `Employee[]` can hold every subclass, because each one *is an* Employee. This is **upcasting**, and it is automatic.
+X: `Employee e = new HourlyEmployee(...)` needs no cast.
+@86 Payroll test (4): the polymorphic loop
+E: `earnings()` works for all of them. For the raise, the code checks with `instanceof` and then **downcasts** to reach `setBaseSalary`.
+X: Newer Java does both at once: `if (e instanceof BasePlusCommissionEmployee b) b.setBaseSalary(...)`.
+!: A downcast without the check can throw `ClassCastException`.
+Q: `Employee e = new SalariedEmployee(...);` What happens with `(HourlyEmployee) e`?
+= It compiles but fails at run time | The compiler allows a cast down the hierarchy, but the object isn't an HourlyEmployee.
+- It does not compile
+- It changes the object's type
+- It gives null instead
+@87 Why do we need downcasting?
+E: Because the variable's type limits which methods you may call. `Employee` has no `setBaseSalary`, so you must first tell Java that this one is a `BasePlusCommissionEmployee`.
+X: Needing many downcasts is a sign that the method belongs in the superclass or in an interface.
+@88 Payroll test (5): the type names
+E: `getClass().getName()` asks the object for its real class, no matter what the variable's type is.
+@89 Payroll test (6): output, one at a time
+E: Check one by hand: 40 hours × 16.75 = 670, which matches Karen's line.
+@90 Payroll test (7): output, polymorphic
+E: The same results, except for Bob: his base goes from 300 to 330, so he earns 200 + 330 = 530.
+@91 Payroll System: the output
+E: The real types appear, although the array was declared as `Employee[]`.
+@92
+E: `getClass()` comes from `Object`, so every object has it. It gives the exact class, not a parent.
+X: `instanceof Employee` is true for all four. `getClass() == Employee.class` is true for none.
+Q: Which check is true for a `BasePlusCommissionEmployee` object `e`?
+= `e instanceof CommissionEmployee` | instanceof accepts subclasses too. getClass() returns only the exact class.
+- `e.getClass() == Employee.class`
+- `e.getClass() == CommissionEmployee.class`
+- `e instanceof HourlyEmployee`
+@93
+E: `final` on a method means "this is the last version". Since no subclass can change it, the compiler already knows what will run (static binding).
+X: A `checkPassword()` method is a good candidate, so no subclass can weaken it.
+@94 Example: a final method
+E: `Manager` still **inherits** `display()` and can use it. It just can't write its own version.
+Q: `Employee.display()` is final. What does `new Manager().display()` do?
+= Prints "Employee" | Final prevents overriding, not inheriting, so the parent's method runs.
+- Prints "Manager"
+- Fails to compile
+- Prints nothing
+@95 Example: private and static methods
+E: Two ways to look like overriding without being it. A private method is invisible to the subclass, and a static one is hidden.
+@96
+E: `final` on a class stops inheritance completely. String is final so that every String in every program behaves in the same way.
+X: If you could extend String, a "fake" string might pass a file-name check and then change its value.
+@97 Example: a final class
+E: The three uses of the word: a final **variable** can't be reassigned, a final **method** can't be overridden, a final **class** can't be extended.
+Q: Which declaration is a contradiction and does not compile?
+= `abstract final class Shape { }` | Abstract needs subclasses and final forbids them.
+- `final class Circle extends Shape { }`
+- `abstract class Shape { final int x = 1; }`
+- `final class Shape { static int count; }`
+@98 When to declare a class final
+E: Most library classes are open for extension. The advice is: either design a class for inheritance or close it with `final`.
+@99
+E: Employees and invoices have nothing in common except that both have to be **paid**. That shared ability is what the next slides model.
+@100 Exercise: Employee and Invoice
+E: Inheritance needs "is a", and an invoice isn't an employee. An ability shared by unrelated classes calls for an **interface**.
+@101
+E: The program asks only "how much do I pay for you?" (`getPaymentAmount`) and doesn't care whether a person or a bill answers.
+X: `Payable[] items = { invoice, employee };` and one loop pays them all.
+@102
+E: *Extends* is a solid line with an empty triangle. *Implements* (realization) is the same arrow with a **dashed** line.
+!: Don't mix up the words: a class **extends** a class and **implements** an interface.
+@103 Payable Hierarchy: the class diagram
+E: `SalariedEmployee` gets `Payable` through `Employee`, so it doesn't have to say `implements Payable` itself.
+@104 Payable Hierarchy: notes on interfaces
+E: The interface has one line that matters: `double getPaymentAmount();`. The words `public abstract` are added for you.
+X: `int MAX = 10;` in an interface is really `public static final int MAX = 10;`.
+Q: An interface contains `int LIMIT = 5;`. What happens with `LIMIT = 6;` in an implementing class?
+= It does not compile | Interface fields are implicitly final, so they are constants.
+- It changes LIMIT for all classes
+- It changes LIMIT in this class only
+- It creates a new variable
+@105
+E: An interface can now hold more than abstract methods: static and default methods since Java 8, private ones since Java 9.
+!: The slide says "public and private since Java 8". Private interface methods came with **Java 9**, as slide 130 says.
+@106
+E: One superclass, any number of interfaces. `extends` comes first, then `implements` with commas.
+X: `public class Manager extends Employee implements Payable, Comparable<Manager>`.
+Q: Which class header is legal in Java?
+= `class A extends B implements C, D` | One superclass, several interfaces, and extends before implements.
+- `class A extends B, C implements D`
+- `class A implements C, D extends B`
+- `class A implements B extends C, D`
+@107 Class Invoice (1)
+E: `implements Payable` signs the contract. The four fields are final, so an invoice can't be changed after it is created.
+@108 Class Invoice (2)
+E: The constructor checks the quantity and the price before storing anything.
+@109 Class Invoice (3)
+E: Getters only and no setters, which fits the final fields.
+@110 Class Invoice (4)
+E: Here the contract is kept: the amount to pay is quantity × price per item.
+X: 2 seats at 375.00 → 750.00.
+@111 Modifying Employee to Implement Payable
+E: Two small changes connect the whole employee hierarchy to `Payable`. No subclass needs any editing.
+Q: `getPaymentAmount()` in Employee only calls `earnings()`. Why is that enough for every subclass?
+= The object's own `earnings()` runs | Dynamic binding picks the subclass version, even when the call comes from the superclass.
+- Each subclass overrides getPaymentAmount
+- The method earnings is a static method
+- The array stores the type of the employee
+@112 Employee with Payable (1)
+E: Line 4 is the first change: `public abstract class Employee implements Payable`.
+@113 Employee with Payable (2)
+E: Nothing changed on this part. Getters and `toString` are as before.
+@114 Employee with Payable (3)
+E: Line 38 is the second change: `getPaymentAmount() { return earnings(); }`. A concrete method calling an abstract one is legal, because the object always has a real version.
+X: Being abstract, Employee could even leave `getPaymentAmount` out. Then each subclass would have to write it.
+@115 What you can call through a reference
+E: The **variable's** type decides what you may call, and the **object's** type decides which version runs.
+@116
+E: `Payable p = new Invoice(...)` lets you call `getPaymentAmount()` but not `getQuantity()`, although the object has it.
+!: Methods from `Object`, such as `toString()`, also work through an interface reference, as the next slide explains.
+Q: `Payable p = new Invoice(...);` Which call does **not** compile?
+= `p.getQuantity()` | It belongs to Invoice, not to Payable. The other three come from the interface or from Object.
+- `p.getPaymentAmount()`
+- `p.toString()`
+- `p.hashCode()`
+@117 Using Payable to Process Invoices and Employees
+E: Every object is an `Object`, whatever type the variable has. So `toString()` is always safe to call.
+@118 Using Payable to Process Invoices and Employees (2)
+E: The loop has no `if` and no type check. Each object already knows which method is its own.
+@119 Payable test (1)
+E: A single `Payable[]` array holds two invoices and two employees.
+@120 Payable test (2)
+E: `currentPayable.toString()` could be written as just `currentPayable`, because `%s` calls it for you.
+@121 Payable test (3): the output
+E: Check two: 4 tires × 79.95 = 319.80, and John's salary of 800.00.
+@122
+E: The library is built in the same way. Many methods accept an interface, so your own classes can work with them.
+@123 Common Interfaces: what each one is for
+E: Three interfaces to know by ability: can be **compared**, can be **saved or sent**, can be **run** by a thread.
+X: `Runnable` returns in Chapter 5, and `Comparable` on slide 177.
+Q: Which interface must a class implement so that `Arrays.sort` can order its objects?
+= Comparable | Its compareTo method tells sort which object comes first. The others are about storage, threads and copying.
+- Serializable
+- Runnable
+- Cloneable
+@124
+E: A default method has a body inside the interface. Classes that implement the interface get it for free and may override it.
+X: `default void printReceipt() { System.out.println("Paid: " + getPaymentAmount()); }`
+@125
+E: Before Java 8, a new method in an interface broke every class that implemented it. A default method lets an interface grow without breaking anyone.
+X: Java added `forEach` to all existing collections in this way.
+Q: You add a normal abstract method to an interface that 20 classes implement. What happens?
+= All 20 classes stop compiling | Each one has to implement the new method. A default method would have avoided it.
+- The method does nothing in them
+- Only new classes must implement it
+- The interface becomes abstract
+@126
+E: The gap between the two has narrowed, but one difference stays: an interface has **no instance fields**, so it can't keep state for each object.
+X: `Employee` needs a name for each object, so it is an abstract class. `Payable` needs none, so it is an interface.
+@127
+E: A static method in an interface is called with the interface's name. It isn't inherited by the implementing classes.
+X: `MathUtil.square(5)` gives 25.
+@128 Example: a static method in an interface
+E: `Shape.printArea(c)` prints 78.5. It accepts any Shape, so it is a helper that lives next to the interface.
+!: `c.printArea(c)` or `Circle.printArea(c)` doesn't compile. Use `Shape.`.
+@129
+E: Exactly one **abstract** method makes an interface functional, and then a lambda can stand in for it. Default and static methods don't count.
+X: `Runnable r = () -> System.out.println("Hi");`
+@130
+E: Private interface methods let two default methods share code without showing the helper to anyone.
+@131
+E: A static method has no object, so it can call only the **static** helper. A default method can call both kinds.
+Q: Why can't the static `method2` call the instance `helper()`?
+= There is no object to call it on | A static method runs without an instance, so instance methods are out of reach.
+- The helper method is private
+- The helper method has no body
+- Static methods can't call others
+@132
+E: If a class is only a box of static helpers, an object of it makes no sense. A private constructor makes `new` impossible from outside.
+@133
+E: `Calculator.add(5, 3)` needs no object, so the constructor is closed.
+X: The commented line `new Calculator()` gives the error "Calculator() has private access".
+@134
+E: Three things are needed: a private constructor, and two methods that are both `public` and `static`.
+@135 Solution: UtilityLogger
+E: The `new UtilityLogger()` line fails at compile time, while the two static calls work.
+Q: What happens if you delete the private constructor from `UtilityLogger`?
+= Others can create objects of it | The compiler adds a public-style default constructor, so `new UtilityLogger()` compiles.
+- The static methods stop working
+- The class no longer compiles
+- Nobody can call logInfo
+@136
+E: When several constructors do the same work, put it in one private constructor and let the others call it with `this(...)`.
+@137
+E: `new Student("Sara")` passes on to `this(name, 18)`. The assignments are written only once.
+@138
+E: The requirement hides a problem: two constructors can't have the same parameter types. Think about how the private one can differ.
+@139 Solution: UserProfile
+E: The private constructor has an extra `boolean init` only to make its signature different. The value itself is never used.
+X: The second constructor passes `username` twice, which makes it the default name.
+!: A dummy parameter is a bit of a trick. Letting constructor 2 call `this(username, username, email)` on constructor 1 is simpler and also meets the requirement.
+@140
+E: A factory method creates the object for you and returns it as a general type. The client never writes `new Invoice()`, so it doesn't depend on that class.
+X: `IPayable p = PayableFactory.create("invoice");`
+@141
+E: `main` knows `Shape` and `ShapeFactory`, but not `Circle` or `Rectangle`. New shapes change only the factory.
+!: Returning `null` for an unknown type is risky, because the crash comes later at `s1.draw()`. Throwing an exception, as the next solution does, is better.
+Q: What does the client gain by using `ShapeFactory`?
+= It depends only on the Shape interface | The concrete classes can change or grow without touching the client's code.
+- It creates the objects faster than new
+- It can call methods not listed in Shape
+- It no longer needs any objects at all
+@142
+E: The factory method goes inside the abstract class `Logger` and is static, so you can call it without an object.
+@143 Solution: the Logger factory
+E: The method handles three cases: null, a known type, and an unknown type. Both bad cases throw a clear exception.
+X: `Logger.getLogger("Console").log("Hi")` works, because `toLowerCase()` ignores capitals.
+@144 Solution: the two loggers
+E: `try (FileWriter fw = ...)` is try-with-resources: the file is closed automatically, even after an error.
+X: The `true` in `new FileWriter(filename, true)` means append, so earlier lines are kept.
+Q: What would happen without the `true` in `new FileWriter(filename, true)`?
+= Each message would overwrite the file | Without append mode the file starts empty every time it is opened.
+- Each message would go to the console
+- The file would never be closed
+- The program would not compile
+@145 Program to an Interface, Not an Implementation
+E: Declare variables, parameters and return types with the interface. Only the line with `new` should name a concrete class.
+X: `List<String> names = new ArrayList<>();` rather than `ArrayList<String> names = ...`.
+@146 Interface or Implementation Inheritance?
+E: Inheriting *code* ties classes together closely. That works for a few similar classes that change together.
+X: The four employee types share fields and methods and are maintained by one team.
+@147
+E: Tight coupling means that a change at the top reaches everyone below, wanted or not.
+Q: When is implementation inheritance (`extends`) a good choice?
+= For a few closely related classes | They share fields and code and are controlled by one team. Otherwise interfaces couple less.
+- For many classes by different teams
+- For unrelated classes with one ability
+- For classes that change their type often
+@148 Interfaces instead of abstract classes
+E: With default, static and private methods, interfaces can do nearly everything an abstract class can, except keep fields for each object.
+@149 Interfaces change less often
+E: An interface is a promise to others. Changing a method's signature breaks every class that implements it, so think it through first.
+@150
+E: The insight is that the *person* stays the same and only the *way they are paid* differs. So the pay rule becomes a separate object that the employee **has**.
+X: This is the Strategy pattern: behaviour that you can swap.
+@151
+E: The same four formulas as before, each moved from an employee subclass into its own small class.
+@152
+E: `Employee.earnings()` just asks its model: `return compensationModel.earnings();`. This is delegation.
+X: `new Employee("Sue", "Jones", "333", new CommissionCompensationModel(10000, .06))`.
+@153
+E: With inheritance, changing commission pay also changed base-plus-commission pay by accident. As separate models, each changes alone.
+@154
+E: Each new ability is one more interface and one more field.
+X: Four pay types × three retirement plans would need 12 subclasses. With composition it is 4 + 3 = 7 small classes.
+Q: There are 5 pay types and 4 retirement plans. How many small classes cover every combination with composition?
+= 9 | You add them, 5 + 4, and combine objects freely. Subclasses would need 5 × 4 = 20.
+- 20
+- 5
+- 4
+@155
+E: An object can never change its class, but it can change a field. So a promotion is a single call.
+X: `sara.setCompensationModel(new SalariedCompensationModel(2500));`
+Q: Why is a promotion hard in the original inheritance design?
+= An object can't change its class | You would have to create a new object of another class and copy all the data into it.
+- An employee can't have a salary
+- The superclass has no constructor
+- The array can't hold both types
+@156 From inheritance to composition
+E: Left: four subclasses. Right: one `Employee` connected to a `CompensationModel`. The hierarchy moved from the person to the pay rule.
+@157 The redesigned diagram
+E: The diamond between Employee and CompensationModel means "has a", and the dashed arrows mean "implements".
+@158 Solution: compensation models
+E: Try it yourself first: one interface, four small classes, one `Employee` class with a field and a setter.
+@159
+E: Read the diagram upwards from Class2: it is everything it extends, directly or not, and everything those types implement.
+X: Upcasting (Class2 → Interface1) is automatic. Downcasting needs a cast and may fail.
+@160
+E: If two interfaces contradict each other, no class can satisfy both, and the compiler says so.
+@161
+E: Same constant name: allowed, but you must say which one you mean, `A.VALUE` or `B.VALUE`. Same method with different return types: impossible to implement.
+Q: Interfaces A and B both declare `int getValue();`. Can one class implement both?
+= Yes, one method satisfies both of them | The signatures and return types agree. Only different return types would be a conflict.
+- No, the method name is ambiguous
+- No, a class may implement one interface
+- Yes, but it has to write the method twice
+@162
+E: Strong "is-a" (a staff member **is** a person) → class. Weak "is-a", an ability (strings **can be** compared) → interface.
+*: Try the word "can". If "it can be paid" sounds more natural than "it is a payment", choose an interface.
+@163
+E: Look at the endings: Compar**able**, Pay**able**, Runn**able**. Interfaces often name an ability.
+!: "A String is not a Comparable" is about the *meaning*. For Java, `"a" instanceof Comparable` is true, as slide 180 shows.
+@164 A class that does too much
+E: About 45 fields in one class: personal data, login, terms, shop design and publishing. It has at least five reasons to change.
+X: A designer who renames the banner has to edit the same class that holds the password.
+@165 Review: separating responsibilities
+E: Group the fields by the question "who would ask for this to change?". Each group becomes a class.
+@166 Solution: the StoreOwner split
+E: Five classes, each with one responsibility you can say in a single sentence. `StoreOwner` can then hold the others as fields.
+!: On the slide `password` appears in both `StoreOwner` and `Authentication`. It belongs only in Authentication.
+Q: Which field belongs in the class `StorePublication`?
+= `lastPublishedAt` | It concerns when the store went live. The others are about design, terms and login.
+- `bannerTitle`
+- `termsVersion`
+- `googleId`
+@167 Review: design for reuse
+E: This repeats slide 36: no hidden order of calls, a no-argument constructor, and useful `equals` and `toString`.
+@168 Review: style and conventions
+E: The code shows the conventions: package in lower case, class in UpperCamelCase, constant in UPPER_CASE, method in lowerCamelCase.
+!: `private static final Double SOME_CONST;` without a value doesn't compile, because a constant has to be initialized.
+@169 Review: visibility modifiers
+E: Show as little as possible. It is easy to open something later, and hard to close it once others use it.
+@170
+E: Immutable means that nothing about the object can change after it is built. Private fields and no setters help, but they aren't enough.
+X: `String` is the example you use every day: `s.toUpperCase()` gives a new string and leaves `s` alone.
+@171 Example: an immutable Circle
+E: One private primitive, set in the constructor, with only a getter. Nothing outside can reach it, so it is immutable.
+X: A `double` is returned as a copy, so the caller can't change the original.
+@172
+E: `getGrades()` hands out the **real** array. Whoever receives it can change the student's grades from outside.
+X: `student.getGrades()[0] = 100;` changes the grade without any setter.
+@173
+E: Returning `grades.clone()` gives the caller a copy. They can write all over it, and the student is unaffected.
+!: Only half of the job is done. The constructor still stores the caller's own array (`this.grades = grades`), so whoever created the student can change it. Copy there as well: `this.grades = grades.clone();`.
+Q: With the code on this slide, how could the grades still be changed from outside?
+= By editing the array given to the constructor | The object keeps a reference to that same array. It needs a copy on the way in too.
+- By editing the array returned by getGrades
+- By calling a setter on the student object
+- By creating a second student object
+@174
+E: The same leak through an object: `getBirthDate()` returns a `BirthDate`, which has a setter. The student changes without anyone touching the class Student.
+X: Repairs: return a copy, or make `BirthDate` itself immutable.
+@175
+E: The three conditions: private fields, no mutators, no way to get hold of a changeable inner object.
+X: Two threads can share an immutable object without locks, because neither can change it.
+Q: Why are immutable objects automatically thread-safe?
+= No thread can change their state | Race conditions need a write. With none possible, sharing is harmless.
+- Each thread gets its own copy
+- Their methods are synchronized
+- Only one thread may use them
+@176
+E: `x = "Ali"` points the variable `x` at another string. The student's name isn't affected.
+!: Reassigning a variable isn't the same as changing an object. `x = ...` never changes the object that x pointed to before.
+@177
+E: `a.compareTo(b)` answers with a number: negative if a comes first, zero if they are equal, positive if a comes after.
+X: `"apple".compareTo("banana")` is negative.
+*: Think of it as `a - b`: negative means that a is smaller.
+@178
+E: Each class compares with its **own** type, which is what the `<Integer>` or `<String>` after Comparable says.
+X: `new Integer(3).compareTo("3")` doesn't compile.
+@179 Example: compareTo results
+E: 3 is less than 5, so the result is -1. "ABC" against "ABE" differs at the third letter: C − E = -2. 2013 is later than 2012, so the result is 1.
+!: Test only the **sign**. Strings may return any number, not just -1, 0 and 1.
+Q: What is the sign of `"cat".compareTo("car")`?
+= Positive | The third letters decide: t comes after r, so "cat" is the larger one.
+- Negative
+- Zero
+- It does not compile
+@180
+E: `instanceof` is true for the class itself, for its superclasses and for its interfaces. That is why `sort` accepts all three types.
+@181
+E: The output is: Atlanta Boston Savannah Tampa. `sort` calls the strings' own `compareTo`.
+@182
+E: `sort` can order rectangles only if the class tells it how. Without `Comparable` you get a ClassCastException at run time.
+@183 Making the rectangle comparable
+E: `compareTo` decides what "bigger" means. Here it is the area, but it could just as well be the width.
+X: Shorter: `return Double.compare(getArea(), o.getArea());`
+!: `return (int)(getArea() - o.getArea());` is wrong, because a difference of 0.4 becomes 0 and the two count as equal.
+Q: A 2 × 6 rectangle is compared with a 3 × 4 one. What does this `compareTo` return?
+= 0 | Both areas are 12, so neither condition is true. Equal here means equal area, not equal shape.
+- 1
+- -1
+- 12
+@184
+E: `Cloneable` is an empty label. It has no `clone()` method; it only tells `Object.clone()` that copying this class is allowed.
+X: `Serializable` is another marker interface.
+Q: You call `super.clone()` in a class that does **not** implement `Cloneable`. What happens?
+= CloneNotSupportedException is thrown | Object.clone() checks for the marker when it runs. The code itself compiles.
+- The class does not compile
+- It returns null instead of a copy of the object
+- It returns the same object, not a copy
+@185
+E: `==` asks whether it is the same object: false, because the clone is new. `equals` asks whether the content is the same: true.
+!: Months in `GregorianCalendar` start at 0, so `2003, 2, 1` is 1 **March** 2003.
+@186
+E: Three steps: implement `Cloneable`, override `clone()` as public, and call `super.clone()` with a cast.
+X: `(House) super.clone()` needs the cast because `Object.clone()` returns an `Object`.
+@187
+E: A shallow copy copies the values of the fields. For an object field that value is a **reference**, so both houses share the same `Date`.
+X: `house2.getWhenBuilt().setTime(0)` changes the date of house1 as well.
+@188
+E: A deep copy also copies the inner objects. After `super.clone()`, the `Date` is cloned too, so the houses share nothing.
+X: The one line that makes the difference: `cloned.whenBuilt = (Date) whenBuilt.clone();`.
+@189
+E: Case 1: String and Integer are immutable, so shallow is fine. Case 2: an ArrayList can change, so it needs a deep copy. Case 3: a final field can't be reassigned after cloning.
+X: `s2.courses = new ArrayList<>(s1.courses);` gives the clone its own list.
+Q: Which field forces you to write a deep copy in `clone()`?
+= `private Address home;` | An Address is our own class with setters, so it can change and a shallow copy would share it. Primitives and Strings are safe.
+- `private String name;`
+- `private int age;`
+- `private Integer rank;`
+@190
+E: Two levels of comparison: first the rank, and only if the ranks are equal, the salary.
+X: Rank 3 with 5,000 beats rank 2 with 9,000, because rank comes first.
+@191 Solution: ComparableEmployee
+E: The salary part is reached only when the ranks are equal, because both earlier branches return.
+X: Shorter: `int r = Integer.compare(getRank(), other.getRank()); return r != 0 ? r : Double.compare(getSalary(), other.getSalary());`
+Q: Sara: rank 2, salary 9,000. Omar: rank 2, salary 7,500. What does `sara.compareTo(omar)` return?
+= 1 | The ranks are equal, so salary decides, and Sara's is higher.
+- -1
+- 0
+- 1500
