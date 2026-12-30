@@ -246,6 +246,44 @@ test("linking changes nothing the student wrote", () => {
   assert.deepEqual(counts(run([e], [item])), { conflict: 1 });
 });
 
+test("a Moodle submission marks the right assignment, or none", () => {
+  const sub = {
+    id: "55",
+    at: "2026-12-30T08:27:00.000Z",
+    due: "2026-12-30T20:59:00.000Z",
+    user: "1",
+    names: ["CYS402: Activity 3 | PSU", "CYS402 - Section 1", "Activity 3"],
+  };
+  const e = ev("9", "Activity 3", "2026-12-30T23:59", "CYS 402");
+  const it = m.newItem(e);
+  const others = [
+    m.newItem(ev("8", "Activity 1", "2026-12-30T23:59", "CYS 402")),
+    m.newItem(ev("7", "Activity 3", "2026-12-30T23:59", "SE 401")),
+    m.newItem(ev("6", "Activity 30", "2026-12-30T23:59", "CYS 402")),
+  ];
+  const find = (s, items, events = [e]) =>
+    m.submittedItem(s, events, items, opts);
+  assert.equal(find(sub, [...others, it]), it);
+  assert.equal(find(sub, others), null, "never a similar one");
+  const own = {
+    ...mine("x", "My activity", "2026-12-30", "CYS 402"),
+    moodleUid: "9",
+  };
+  assert.equal(find(sub, [own]), own, "linked item with the student's title");
+  assert.equal(
+    find({ ...sub, due: "" }, [it, { ...it, id: "twin" }]),
+    null,
+    "two equal matches: none",
+  );
+
+  assert.ok(m.markSubmitted(it, sub.at));
+  assert.deepEqual([it.submitted, it.submittedAt], [true, sub.at]);
+  assert.ok(!m.markSubmitted(it, sub.at));
+  assert.ok(m.markSubmitted(it, "2026-12-30T09:00:00.000Z"), "resubmitted");
+  it.submittedAt = "2026-12-30T07:00:00.000Z";
+  assert.ok(!m.markSubmitted(it, sub.at), "a time the student typed stays");
+});
+
 test("only PSU export links are accepted, on the page and the server", async () => {
   const { exportUrl } = await fn;
   for (const check of [m.parseLink, exportUrl]) {

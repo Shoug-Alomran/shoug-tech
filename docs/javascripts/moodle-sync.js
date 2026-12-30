@@ -10,6 +10,7 @@
  *                moodleDue   the due time last taken from Moodle
  *                moodleKept  a Moodle due time the student chose not to use
  *                moodleStart the start day taken from Moodle, set only once
+ *                moodleSubmitted  the submission time taken from Moodle
  * On the record: moodleSync  { url, lastSync, seen: { uid: 1 } }
  * An event that was seen but has no item was deleted or skipped by the
  * student, so it is never added again by itself.
@@ -320,6 +321,87 @@
     if (itemDue(it) === ev.due) it.moodleDue = ev.due;
   }
 
+  // ── Submissions, from the Chrome extension (extensions/moodle-submissions) ──
+  // Moodle's feed doesn't say what was submitted. The extension reads it from
+  // the assignment page: { id, at, due, user, names }.
+  function plain(s) {
+    return (
+      " " +
+      String(s || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ")
+        .trim() +
+      " "
+    );
+  }
+  // The one item this submission belongs to, or null if that isn't clear.
+  function submittedItem(sub, events, items, opts) {
+    var names = sub.names.map(plain),
+      codes = names.join("").match(/ [a-z]{2,6} ?\d{3}[a-z]?(?= )/g) || [],
+      // Same rule as dueOf: midnight is the night before.
+      dueMs = Date.parse(sub.due) + 3 * 3600000,
+      due = dueMs
+        ? new Date(dueMs - (dueMs % 86400000 ? 0 : 60000))
+            .toISOString()
+            .slice(0, 16)
+        : "",
+      best = null,
+      top = 0,
+      tie = false;
+    codes = codes.map(function (c) {
+      return c.replace(/ /g, "");
+    });
+    items.forEach(function (it) {
+      if (!opts.isWork(it)) return;
+      var ev = events.find(function (e) {
+          return e.uid === it.moodleUid;
+        }),
+        course = plain((ev && ev.course) || opts.itemCourse(it)).replace(
+          / /g,
+          "",
+        ),
+        sameCourse = Boolean(course) && codes.indexOf(course) > -1,
+        sameDue =
+          Boolean(due) &&
+          (due === itemDue(it) ||
+            due === it.moodleDue ||
+            (ev && due === ev.due)),
+        title = 0;
+      [it.title, ev && ev.title].forEach(function (t) {
+        t = plain(t);
+        if (!t.trim()) return;
+        names.forEach(function (n) {
+          if (n === t) title = Math.max(title, 1000);
+          else if (n.indexOf(t) > -1) title = Math.max(title, t.length);
+        });
+      });
+      if (!title || !(sameCourse || sameDue)) return;
+      if (course && codes.length && !sameCourse) return;
+      var score = title + (sameDue ? 5000 : 0) + (sameCourse ? 2000 : 0);
+      tie = score === top;
+      if (score > top) {
+        top = score;
+        best = it;
+      }
+    });
+    return tie ? null : best;
+  }
+  // True if something changed. A time the student entered is never replaced.
+  function markSubmitted(it, at) {
+    if (it.partOnly) {
+      if (it.groupSubmittedAt && it.groupSubmittedAt !== it.moodleSubmitted)
+        return false;
+      it.groupSubmittedAt = it.moodleSubmitted = at;
+      return true;
+    }
+    if (it.submitted && it.submittedAt && it.submittedAt !== it.moodleSubmitted)
+      return false;
+    if (it.submitted && it.submittedAt === at) return false;
+    it.submitted = true;
+    it.submittedAt = it.moodleSubmitted = at;
+    return true;
+  }
+
   var api = {
     parseLink: parseLink,
     parseFeed: parseFeed,
@@ -329,6 +411,8 @@
     useMoodleDate: useMoodleDate,
     fillStart: fillStart,
     link: link,
+    submittedItem: submittedItem,
+    markSubmitted: markSubmitted,
     itemDue: itemDue,
   };
   if (typeof module === "object" && module.exports) {
@@ -354,7 +438,8 @@
     autoFor = "",
     lastEvents = null,
     lastError = "",
-    returnTo = null;
+    returnTo = null,
+    inbox = [];
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -483,8 +568,58 @@
       .then(function () {
         busy = false;
         renderBar();
+        handleInbox();
         if (manual && win) showManage();
       });
+  }
+
+  // Submissions wait here until the calendar and the Moodle list are loaded.
+  function receive(list) {
+    if (!Array.isArray(list)) return;
+    inbox = list.slice(0, 200).filter(function (s) {
+      return (
+        s &&
+        /^\d{1,12}$/.test(s.id) &&
+        Date.parse(s.at) <= Date.now() + 60000 &&
+        Array.isArray(s.names)
+      );
+    });
+    handleInbox();
+  }
+  function handleInbox() {
+    if (!inbox.length || !host || !host.user || busy) return;
+    if (host.state.url && !lastEvents && !lastError) {
+      sync(false);
+      return;
+    }
+    var mine = (/[?&]userid=(\d+)/.exec(host.state.url || "") || [])[1],
+      changed = [],
+      done = [];
+    inbox.forEach(function (s) {
+      // Someone else's Moodle on a shared computer.
+      if (mine && s.user && s.user !== mine) return;
+      var it = submittedItem(s, lastEvents || [], host.items, host);
+      if (!it) return;
+      if (markSubmitted(it, new Date(s.at).toISOString())) changed.push(it);
+      done.push({ id: s.id, at: s.at });
+    });
+    inbox = [];
+    if (!done.length) return;
+    (changed.length ? host.save(host.state) : Promise.resolve()).then(
+      function () {
+        window.postMessage(
+          { type: "shoug-moodle-done", list: done },
+          location.origin,
+        );
+        if (changed.length)
+          host.toast(
+            changed.length === 1
+              ? "Marked as submitted from Moodle"
+              : changed.length + " assignments marked as submitted from Moodle",
+          );
+      },
+      function () {},
+    );
   }
 
   // ── Window ──
@@ -868,6 +1003,8 @@
         lastError = "";
         close();
         if (Date.now() - (host.state.lastSync || 0) > EVERY) sync(false);
+        // The extension answers with anything waiting.
+        window.postMessage({ type: "shoug-moodle-ready" }, location.origin);
       }
       renderBar();
     },
@@ -877,6 +1014,10 @@
     if (!b || !host || !host.user) return;
     if (host.state.url) showManage();
     else showConnect();
+  });
+  window.addEventListener("message", function (e) {
+    if (e.source !== window || !e.data) return;
+    if (e.data.type === "shoug-moodle-submissions") receive(e.data.list);
   });
   document.dispatchEvent(new CustomEvent("shoug:moodle-ready"));
 })();

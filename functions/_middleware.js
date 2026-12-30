@@ -87,6 +87,14 @@ const CLARITY_TAG = `<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a
 const NO_CLARITY =
   /^\/(?:admin|account|checkout|course-access|course-media|instructor|learn)(?:\/|$)|^\/academics\/humanities\/ethcs303(?:\/|$)/;
 
+// The picture shown when a link is shared (WhatsApp, iMessage, X...). Every page
+// gets the wide banner: pages naming the square logo are corrected, pages naming
+// nothing get it, and pages with their own picture (video thumbnails) keep it.
+// Pages served by the course-access Worker don't pass through here.
+const BANNER = "https://shoug-tech.com/assets/og-banner.png";
+const SHARE_IMAGE =
+  'meta[property="og:image"], meta[name="og:image"], meta[name="twitter:image"]';
+
 function withSiteScripts(response, path) {
   const type = response.headers.get("content-type") || "";
   if (!response.ok || !type.includes("text/html")) return response;
@@ -105,21 +113,49 @@ function withSiteScripts(response, path) {
       : ANALYTICS_TAG + ADMIN_NAV_TAG + TIPS_TAG);
   const wantClarity = !NO_CLARITY.test(path);
   let hasClarity = false;
+  let shareImage = "";
+  let hasCard = false;
   return new HTMLRewriter()
     .on("head script", {
       text(chunk) {
         if (chunk.text.includes("clarity.ms/tag")) hasClarity = true;
       },
     })
+    .on(SHARE_IMAGE, {
+      element(meta) {
+        let image = meta.getAttribute("content") || "";
+        if (!image || /\/logo\.png$/.test(image)) {
+          image = BANNER;
+          meta.setAttribute("content", image);
+        }
+        if (meta.getAttribute("name") !== "twitter:image") shareImage = image;
+      },
+    })
+    .on('meta[name="twitter:card"]', {
+      element(meta) {
+        hasCard = true;
+        meta.setAttribute("content", "summary_large_image");
+      },
+    })
     .on("head", {
       element(head) {
         head.prepend(THEME_BOOT, { html: true });
         head.append(tags, { html: true });
-        // Decided at </head>, once every script in the head has been seen.
-        if (wantClarity)
-          head.onEndTag((end) => {
-            if (!hasClarity) end.before(CLARITY_TAG, { html: true });
-          });
+        // Decided at </head>, once everything in the head has been seen.
+        head.onEndTag((end) => {
+          let missing = "";
+          if (!shareImage)
+            missing += `<meta property="og:image" content="${BANNER}">`;
+          // With its size given, the first share shows the picture at once.
+          if (!shareImage || shareImage === BANNER)
+            missing +=
+              '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">';
+          if (!hasCard)
+            missing +=
+              '<meta name="twitter:card" content="summary_large_image">';
+          if (wantClarity && !hasClarity) missing += CLARITY_TAG;
+          if (missing) end.before(missing, { html: true });
+        });
       },
     })
     .transform(response);

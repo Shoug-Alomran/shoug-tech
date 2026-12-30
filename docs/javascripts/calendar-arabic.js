@@ -70,6 +70,7 @@
     "Syncing with Moodle...": "جارٍ المزامنة مع مودل...",
     "Moodle is up to date": "مودل محدث",
     "1 new assignment from Moodle": "واجب جديد واحد من مودل",
+    "Marked as submitted from Moodle": "تم تحديده كمُسلَّم من مودل",
     "1 Moodle item needs checking": "عنصر واحد من مودل يحتاج مراجعة",
     Saved: "تم الحفظ",
     "Click an exam to choose its chapters": "اضغطي على اختبار لاختيار فصوله",
