@@ -16,6 +16,14 @@
   var path = location.pathname;
   var uid = null;
 
+  // Reads "Claude connected" once it is (see "Claude" below).
+  var CLAUDE = [
+    "Connect Claude",
+    "ربط Claude",
+    "/account/claude/",
+    /^\/account\/claude/,
+  ];
+
   // Each entry: [English, Arabic, href, does this page belong to it?]
   var GROUPS = [
     { link: ["Home", "الرئيسية", "/", /^$/] },
@@ -53,12 +61,7 @@
           "/account/analytics/",
           /^\/account\/analytics/,
         ],
-        [
-          "Connect Claude",
-          "ربط Claude",
-          "/account/claude/",
-          /^\/account\/claude/,
-        ],
+        CLAUDE,
       ],
     },
     {
@@ -237,7 +240,73 @@
       el.style.display = href ? "" : "none";
       if (href) el.setAttribute("href", href);
     });
+    // The buttons on the Calendar and My Progress pages.
+    document.querySelectorAll("[data-claude-link]").forEach(function (el) {
+      el.textContent = text(CLAUDE);
+      // arabic-localization.js swaps between these two.
+      el.setAttribute("data-ar-text", CLAUDE[1]);
+      el.dataset.arOriginalHtml = CLAUDE[0];
+    });
   }
+
+  // ── Claude ────────────────────────────────────────────────────────────────
+
+  // The answer is kept in this browser for an hour, and only pages with a
+  // Connect Claude button ask for a new one: each check costs the connector a
+  // KV list, which Cloudflare limits per day. connect-claude.js writes the same
+  // key when the student connects or disconnects.
+  var CLAUDE_KEY = "shoug-claude";
+
+  function savedClaude() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(CLAUDE_KEY) || "null");
+      return saved && uid && saved.uid === uid ? saved : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function showClaude() {
+    var saved = savedClaude(),
+      on = Boolean(saved && saved.on);
+    CLAUDE[0] = on ? "Claude connected" : "Connect Claude";
+    CLAUDE[1] = on ? "Claude مرتبط" : "ربط Claude";
+    refresh();
+  }
+  function checkClaude(user) {
+    var saved = savedClaude();
+    if (!user || !document.querySelector("[data-claude-link]")) return;
+    if (saved && Date.now() - saved.at < 3600000) return;
+    user
+      .getIdToken()
+      .then(function (token) {
+        return fetch("https://mcp.shoug-tech.com/connect/list", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken: token }),
+        });
+      })
+      .then(function (res) {
+        if (!res.ok) throw 0;
+        return res.json();
+      })
+      .then(function (b) {
+        localStorage.setItem(
+          CLAUDE_KEY,
+          JSON.stringify({
+            uid: user.uid,
+            on: b.connections.length > 0,
+            at: Date.now(),
+          }),
+        );
+        showClaude();
+      })
+      .catch(function () {});
+  }
+  // Connected or disconnected on this page, or in another tab.
+  document.addEventListener("shoug:claude", showClaude);
+  window.addEventListener("storage", function (e) {
+    if (e.key === CLAUDE_KEY) showClaude();
+  });
 
   // ── Menus ─────────────────────────────────────────────────────────────────
 
@@ -351,7 +420,8 @@
   function watchAccount() {
     window.__shoug_fb.auth().onAuthStateChanged(function (user) {
       uid = user ? user.uid : null;
-      refresh();
+      showClaude();
+      checkClaude(user);
     });
   }
   if (window.__shoug_fb) watchAccount();

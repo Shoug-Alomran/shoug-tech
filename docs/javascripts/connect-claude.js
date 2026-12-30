@@ -75,8 +75,8 @@
     copied: ["Copied", "تم النسخ"],
     connected: ["Claude is connected", "Claude مرتبط بحسابك"],
     disconnectText: [
-      "Disconnecting stops Claude from using your account right away.",
-      "إلغاء الربط يمنع Claude من استخدام حسابك فورًا.",
+      "Disconnecting stops Claude from using your account right away. If you removed SHOUG.TECH inside Claude, disconnect here too, then connect again.",
+      "إلغاء الربط يمنع Claude من استخدام حسابك فورًا. إذا حذفتِ SHOUG.TECH من داخل Claude، فألغي الربط هنا أيضًا ثم اربطيه من جديد.",
     ],
     disconnect: ["Disconnect", "إلغاء الربط"],
     disconnected: ["Disconnected.", "تم إلغاء الربط."],
@@ -147,9 +147,36 @@
       });
     });
   }
+  // The tabs and buttons on other pages read this (account-nav.js).
+  var KEY = "shoug-claude";
+  function remember(on) {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ uid: user.uid, on: on, at: Date.now() }),
+      );
+    } catch (e) {}
+    document.dispatchEvent(new CustomEvent("shoug:claude"));
+  }
+  function remembered() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      return Boolean(saved && saved.uid === user.uid && saved.on);
+    } catch (e) {
+      return false;
+    }
+  }
+  // Connected: that card replaces the steps.
+  function showConnected(on) {
+    $("title").dataset.t = on ? "connected" : "title";
+    paint();
+    $("connected").hidden = !on;
+    $("setup").hidden = on;
+  }
   function show(u) {
     user = u;
     $("signin").hidden = Boolean(u);
+    $("title").dataset.t = "title";
     $("approve").hidden = $("connected").hidden = true;
     $("setup").hidden = Boolean(request);
     say("");
@@ -166,12 +193,16 @@
         .catch(problem);
       return;
     }
+    showConnected(remembered());
     u.getIdToken()
       .then(function (token) {
         return call("list", { idToken: token });
       })
       .then(function (b) {
-        if (user === u) $("connected").hidden = !b.connections.length;
+        // Signed out or switched accounts while waiting.
+        if (user !== u) return;
+        remember(b.connections.length > 0);
+        showConnected(b.connections.length > 0);
       })
       .catch(function () {});
   }
@@ -184,6 +215,7 @@
     say("working");
     call("approve", { request: request, refreshToken: user.refreshToken })
       .then(function (b) {
+        remember(true);
         location.replace(b.redirectTo);
       })
       .catch(function (e) {
@@ -210,7 +242,8 @@
         return call("revoke", { idToken: token });
       })
       .then(function () {
-        $("connected").hidden = true;
+        remember(false);
+        showConnected(false);
         say("disconnected");
       })
       .catch(problem)
