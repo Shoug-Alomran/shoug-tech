@@ -83,6 +83,7 @@ test("reads PSU's feed: titles, courses, Riyadh time, forms", () => {
     work: true,
     course: "CYS 405",
     due: "2026-12-28T23:59",
+    posted: "",
     notes: "Go the\n(x) in the file",
   });
   assert.equal(b.due, "2026-12-22T23:59", "midnight is the night before");
@@ -181,6 +182,55 @@ test("deadline changes: automatic if untouched, asked if the student edited", ()
   assert.deepEqual(counts(run([ev("9", "HW 2", "2027-01-02T23:59")], [item])), {
     conflict: 1,
   });
+});
+
+test("work starts the day it was posted, not the day it is due", () => {
+  const read = (posted, due) =>
+    m.parseFeed(
+      feed(
+        vevent(9, "HW 2 is due", due, "CYS405 - Section 1").replace(
+          "DTSTART",
+          "LAST-MODIFIED:" + posted + "\r\nDTSTART",
+        ),
+      ),
+    )[0];
+  const e = read("20261215T213000Z", "20261228T205900Z"),
+    item = m.newItem(e),
+    dates = (i) => [i.date, i.endDate, i.end];
+  assert.deepEqual(dates(item), ["2026-12-16", "2026-12-28", "23:59"]);
+  assert.equal(
+    read("20261230T080000Z", "20261228T205900Z").posted,
+    "2026-12-28",
+    "edited after the deadline: never starts after it is due",
+  );
+
+  // A later edit in Moodle moves the deadline, not the start.
+  const later = read("20261227T080000Z", "20261231T205900Z");
+  m.useMoodleDate(item, later);
+  m.fillStart(item, later);
+  assert.deepEqual(dates(item), ["2026-12-16", "2026-12-31", "23:59"]);
+
+  // Posted and due the same day, then extended.
+  const same = m.newItem(read("20261228T080000Z", "20261228T205900Z"));
+  m.useMoodleDate(same, later);
+  assert.deepEqual(dates(same), ["2026-12-28", "2026-12-31", "23:59"]);
+
+  // Added by the first version: corrected once.
+  const old = m.newItem({ ...e, posted: "" });
+  assert.equal(old.date, "2026-12-28");
+  m.fillStart(old, e);
+  assert.deepEqual(dates(old), ["2026-12-16", "2026-12-28", "23:59"]);
+  old.date = "2026-12-28";
+  m.fillStart(old, e);
+  assert.equal(old.date, "2026-12-28", "a student's later change stays");
+
+  // The student's own linked item, or a start they set, is left alone.
+  const own = { ...mine("x", "HW 2", "2026-12-28"), moodleUid: "9" };
+  const edited = { ...m.newItem({ ...e, posted: "" }), date: "2026-12-20" };
+  m.fillStart(own, e);
+  m.fillStart(edited, e);
+  assert.equal(own.date, "2026-12-28");
+  assert.equal(edited.date, "2026-12-20");
 });
 
 test("linking changes nothing the student wrote", () => {

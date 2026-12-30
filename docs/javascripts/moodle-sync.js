@@ -9,6 +9,7 @@
  * On an item:    moodleUid   the Moodle event it belongs to
  *                moodleDue   the due time last taken from Moodle
  *                moodleKept  a Moodle due time the student chose not to use
+ *                moodleStart the start day taken from Moodle, set only once
  * On the record: moodleSync  { url, lastSync, seen: { uid: 1 } }
  * An event that was seen but has no item was deleted or skipped by the
  * student, so it is never added again by itself.
@@ -66,6 +67,19 @@
     if (ms % 86400000 === 0) ms -= 60000;
     return new Date(ms).toISOString().slice(0, 16);
   }
+  // The feed never includes "Allow submissions from". The closest it has is when
+  // the instructor posted (or last edited) the assignment.
+  function postedOn(value, due) {
+    var m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)\d\dZ$/.exec(value || "");
+    if (!m || !due) return "";
+    var day = new Date(
+        Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) + 3 * 3600000,
+      )
+        .toISOString()
+        .slice(0, 10),
+      dueDay = due.slice(0, 10);
+    return day < dueDay ? day : dueDay;
+  }
   function parseFeed(ics) {
     var events = [],
       cur = null;
@@ -99,6 +113,7 @@
             ? course[1].toUpperCase() + " " + course[2].toUpperCase()
             : "",
           due: dueOf(e.DTSTART),
+          posted: postedOn(e["LAST-MODIFIED"], dueOf(e.DTSTART)),
           notes: unescapeText(e.DESCRIPTION)
             .replace(/[ \t]+/g, " ")
             .replace(/\s*\n\s*/g, "\n")
@@ -241,14 +256,15 @@
 
   // ── Changing the calendar ──
   function newItem(ev) {
-    var day = ev.due.slice(0, 10);
-    return {
+    var day = ev.due.slice(0, 10),
+      it;
+    it = {
       // The same on every device, so two syncs at once can't add it twice.
       id: "moodle-" + ev.uid,
       moodleUid: ev.uid,
       moodleDue: ev.due,
       title: ev.title,
-      date: day,
+      date: ev.posted || day,
       endDate: day,
       kind: "assignment",
       start: "",
@@ -270,10 +286,28 @@
       reminderDays: [7, 3, 1, 0],
       subtasks: [],
     };
+    if (ev.posted) it.moodleStart = ev.posted;
+    return it;
+  }
+  // Assignments added before start days were read began on their due day. Only
+  // those are corrected: never a student's own item, or one they gave a start.
+  // Set once, so a later edit in Moodle doesn't move the start.
+  function fillStart(it, ev) {
+    if (
+      !ev.posted ||
+      it.moodleStart ||
+      it.id !== "moodle-" + ev.uid ||
+      it.date !== (it.endDate || it.date) ||
+      ev.posted > it.date
+    )
+      return;
+    it.endDate = it.date;
+    it.date = it.moodleStart = ev.posted;
   }
   function useMoodleDate(it, ev) {
     var day = ev.due.slice(0, 10),
-      oneDay = !it.endDate || it.date === it.endDate;
+      oneDay =
+        (!it.endDate || it.date === it.endDate) && it.date !== it.moodleStart;
     it.endDate = day;
     if (oneDay || it.date > day) it.date = day;
     it.end = ev.due.slice(11);
@@ -293,6 +327,7 @@
     plan: plan,
     newItem: newItem,
     useMoodleDate: useMoodleDate,
+    fillStart: fillStart,
     link: link,
     itemDue: itemDue,
   };
@@ -401,6 +436,11 @@
       uids = [];
     p.update.forEach(function (x) {
       useMoodleDate(x.item, x.ev);
+    });
+    lastEvents.forEach(function (ev) {
+      host.items.forEach(function (it) {
+        if (it.moodleUid === ev.uid) fillStart(it, ev);
+      });
     });
     p.link.forEach(function (x) {
       link(x.item, x.ev);
