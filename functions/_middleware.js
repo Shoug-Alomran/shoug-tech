@@ -53,6 +53,12 @@ const STUDY_BAR_TAG =
 // an old copy served by the course-access Worker. iPads call themselves Macs, but
 // no Mac has a touchscreen; a CSS test would also match touchscreen laptops.
 const IPAD_HOME = `<script>if(/iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute("data-ipad","")</script><style>[data-ipad] .shoug-header-nav a[href="/"],[data-ipad] .topbar .apptabs a[href="/"]{display:none!important}</style>`;
+// Header room on landscape iPads and small laptops. Signing in adds the avatar
+// (and "Admin" for the administrator); site-shell.css lets the logo shrink, so
+// its text slid under "Academics". The logo now keeps its width, and GitHub and
+// LinkedIn (also in the footer) leave the header below 1280px, as they already
+// do below 1100px. Here for the same reason as IPAD_HOME.
+const HEADER_FIT = `<style>@media(min-width:1101px){header.shoug-site-header .shoug-header-logo{flex-shrink:0}}@media(min-width:1101px) and (max-width:1279px){header.shoug-site-header .shoug-header-actions :is(a[href*="github.com"],a[href*="linkedin.com"]){display:none!important}}</style>`;
 // Arabic for the notes in Annotated Slides (docs/javascripts/annotated-arabic.js).
 // It exits at once on the pages around the decks.
 const NOTES_ARABIC_TAG =
@@ -87,6 +93,7 @@ function withSiteScripts(response, path) {
   const tags =
     THEME_TAG +
     IPAD_HOME +
+    HEADER_FIT +
     NOTIFICATIONS_TAG +
     AVATAR_PHOTOS_TAG +
     (path.startsWith("/academics/")
