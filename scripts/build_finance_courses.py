@@ -182,7 +182,7 @@ class FinanceCourse(bcs.Course):
         for n in used:
             source = os.path.join(figures, "slide-%02d.jpg" % n)
             if not os.path.isfile(source):
-                pdf = os.path.join(self.out, "slides", deck["slug"], deck["slug"] + ".pdf")
+                pdf = os.path.join(self.out, "slides", deck["sources"], deck["sources"] + ".pdf")
                 source = io.BytesIO(subprocess.run(["pdftoppm", "-f", str(n), "-l", str(n), "-scale-to-x", "1440", "-scale-to-y", "-1",
                                                     "-png", pdf], capture_output=True, check=True).stdout)
             img = Image.open(source).convert("RGB")

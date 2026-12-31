@@ -22,6 +22,7 @@ window.SHOUG_COURSE_ROUTES = {
   fin420: "/academics/business/fin420/",
   fin432: "/academics/business/fin432/",
   fin472: "/academics/business/fin472/",
+  elan235: "/academics/humanities/elan235/",
   ethcs303: "/academics/humanities/ethcs303/",
   is321: "/academics/information-system/is321/",
   isc113: "/academics/humanities/isc113/",
