@@ -1521,6 +1521,11 @@
         border: 1px dashed var(--muted);
       }
 
+      .term-offcycle {
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+      }
       .term-cost {
         font-size: 11px;
         font-weight: 600;
@@ -2050,6 +2055,11 @@
       <div class="sub" id="summerSub"></div>
       <div class="summer-options" id="summerOptions"></div>
       <div class="summer-actions">
+        <button
+          id="summerYearBtn"
+          type="button"
+          style="margin-inline-end: 8px"
+        ></button>
         <button id="summerCancelBtn" type="button"></button>
       </div>
     </div>
@@ -2559,9 +2569,18 @@
           syllabusOldCode: (c) => `الخطة بالرمز القديم ${c}`,
           removeSummerBlocked: "انقل المقررات خارج هذا الفصل قبل حذفه.",
           addSummerTitle: "إضافة فصل صيفي",
-          addSummerSub: "اختر الفصل الذي يأتي الصيفي بعده.",
+          addSummerSub:
+            "في الجامعة فصل صيفي بعد كل فصلين. هذه الفصول الصيفية المتاحة في خطتك.",
           addSummerAfter: (term) => `بعد ${term}`,
-          addSummerMeta: (term) => `سيظهر الصيفي بعد ${term}.`,
+          addSummerBefore: (term) => `قبل ${term}`,
+          addSummerLast: "بعد آخر فصل في خطتك",
+          addSummerYear: "أدخل سنة البداية لعرض أرقام الفصول (233، 243...)",
+          addSummerNone: "أضفت كل الفصول الصيفية في خطتك.",
+          summersMoved: (n) =>
+            n === 1
+              ? "نُقل الصيفي ليبقى بعد الفصل الثاني."
+              : "نُقلت الفصول الصيفية لتبقى بعد الفصل الثاني.",
+          summerOffCycle: "لا يوجد صيفي هنا في تقويم الجامعة",
           addSummerCancel: "إلغاء",
           addSummerAdded: (label) => `تمت إضافة ${label}.`,
           summerLabel: (n) => `صيفي ${n}`,
@@ -3009,9 +3028,18 @@
           removeSummerBlocked:
             "Move the courses out of this semester before deleting it.",
           addSummerTitle: "Add Summer Semester",
-          addSummerSub: "Choose where the summer should go.",
+          addSummerSub:
+            "PSU runs a summer after every two semesters. These are the ones in your plan.",
           addSummerAfter: (term) => `After ${term}`,
-          addSummerMeta: (term) => `The summer will appear after ${term}.`,
+          addSummerBefore: (term) => `before ${term}`,
+          addSummerLast: "after your last semester",
+          addSummerYear: "Enter your start year to see the codes (233, 243...)",
+          addSummerNone: "You've added every summer in your plan.",
+          summersMoved: (n) =>
+            n === 1
+              ? "Your summer moved to stay after the second semester."
+              : "Your summers moved to stay after the second semester.",
+          summerOffCycle: "PSU has no summer here",
           addSummerCancel: "Cancel",
           addSummerAdded: (label) => `${label} added.`,
           summerLabel: (n) => `Summer ${n}`,
@@ -3504,6 +3532,8 @@
         return ELECTIVE_GROUPS.some((g) => g.id === id);
       }
       function termLabel(term) {
+        const code = summerCode(term);
+        if (code) return `${lang === "ar" ? "صيفي" : "Summer"} ${code}`;
         return lang === "ar" ? term.labelAr : term.labelEn;
       }
 
@@ -5459,6 +5489,133 @@
         toast(s.addDone(cleanCode, addTargetName()));
       }
 
+      /* ---------- Summer placement ---------- */
+      // PSU's calendar repeats First, Second, Summer every academic year (231, 232, 233, 241, ...), so a
+      // summer only ever follows a second semester. Gap and extra semesters take a place in that order too.
+      // Each non-summer row with its season, plus the PSU summer that follows it when it is a second semester.
+      function regularTermSeasons() {
+        const regular = allTerms().filter((term) => !term.isSummer);
+        const startId = gradState.startTerm || "prep1";
+        const startAt = regular.findIndex((term) => term.id === startId);
+        const first = startSeason(startId);
+        const other = first === "fall" ? "spring" : "fall";
+        const startYear = Number(gradState.startYear) || null;
+        return regular.map((term, i) => {
+          const steps = i - startAt;
+          const season = steps % 2 === 0 ? first : other;
+          return {
+            term,
+            next: regular[i + 1] || null,
+            season,
+            summer:
+              season === "spring" && startYear
+                ? { year: startYear + Math.ceil(steps / 2), semester: "summer" }
+                : null,
+          };
+        });
+      }
+
+      // The summers a student can still add: one after each second semester on screen that has none yet.
+      function summerSlots() {
+        const terms = allTerms();
+        const firstOrder = gradState.dropPYP ? termById("t1").order : -Infinity;
+        return regularTermSeasons().filter(({ term, season }) => {
+          const following = terms[terms.indexOf(term) + 1];
+          return (
+            season === "spring" &&
+            term.order >= firstOrder &&
+            !(following && following.isSummer)
+          );
+        });
+      }
+
+      // PSU's code for a summer row, always ending in 3 (233, 243, ...), counted from when the student
+      // started. Transcript summers carry their own year. Empty until the start year is known.
+      function summerCode(term) {
+        if (!term.isSummer) return "";
+        if (String(term.id).startsWith("transcript-")) {
+          const year = /\b20\d\d\b/.exec(term.labelEn);
+          return year
+            ? psuTermCode({ year: Number(year[0]), semester: "summer" })
+            : "";
+        }
+        const terms = allTerms();
+        const before = terms[terms.indexOf(term) - 1];
+        const row = regularTermSeasons().find((x) => x.term === before);
+        return row && row.summer ? psuTermCode(row.summer) : "";
+      }
+
+      // A planned summer PSU doesn't run. Transcript summers really happened, so they never count.
+      function isOffCycleSummer(term) {
+        if (!term.isSummer || String(term.id).startsWith("transcript-"))
+          return false;
+        const terms = allTerms();
+        const before = terms[terms.indexOf(term) - 1];
+        const row = regularTermSeasons().find((x) => x.term === before);
+        return !row || row.season !== "spring";
+      }
+
+      // Order value that puts a new row right after `term`; a gap or extra semester also goes after its summer.
+      function orderAfter(term, pastSummers) {
+        const terms = allTerms();
+        let i = terms.indexOf(term);
+        while (pastSummers && terms[i + 1] && terms[i + 1].isSummer) i++;
+        return terms[i + 1]
+          ? (terms[i].order + terms[i + 1].order) / 2
+          : terms[i].order + 0.5;
+      }
+
+      // Adding or removing a gap or extra semester shifts every later second semester, so planned summers
+      // follow. One that is under way, or whose move would break a prerequisite, stays and is flagged.
+      function realignSummers(direction) {
+        const map = courseIndex();
+        const brokenCount = () =>
+          Object.values(map).filter((c) =>
+            placementBroken(c, map, allTerms()),
+          ).length;
+        const misplaced = allTerms().filter(isOffCycleSummer);
+        if (direction > 0) misplaced.reverse();
+        let moved = 0;
+        misplaced.forEach((summer) => {
+          const started =
+            withdrawals.some((w) => w.termId === summer.id) ||
+            Object.values(map).some(
+              (c) =>
+                assignments[c.code] === summer.id &&
+                (isCourseDone(c) || statusMap[c.code] === "current"),
+            );
+          if (started) return;
+          const from = summer.order;
+          const slots = summerSlots();
+          const later = slots.find(({ term }) => term.order > from);
+          const earlier = slots
+            .filter(({ term }) => term.order < from)
+            .pop();
+          const before = brokenCount();
+          const choices = direction > 0 ? [later, earlier] : [earlier, later];
+          const fits = choices.filter(Boolean).some(({ term }) => {
+            summer.order = orderAfter(term);
+            return brokenCount() <= before;
+          });
+          if (fits) moved++;
+          else summer.order = from;
+        });
+        numberSummers();
+        return moved;
+      }
+
+      // Keeps Summer 1, Summer 2, ... in the order they appear. Transcript summers keep their year.
+      function numberSummers() {
+        allTerms()
+          .filter(
+            (term) => term.isSummer && String(term.id).startsWith("summer-"),
+          )
+          .forEach((term, i) => {
+            term.labelAr = "صيفي " + (i + 1);
+            term.labelEn = "Summer " + (i + 1);
+          });
+      }
+
       function addSummerTerm() {
         toggleSummerPicker(true);
       }
@@ -5478,19 +5635,27 @@
       function renderSummerOptions() {
         const s = t();
         const options = document.getElementById("summerOptions");
-        const baseSorted = BASE_TERMS.slice().sort((a, b) => a.order - b.order);
         options.innerHTML = "";
-        baseSorted.forEach((term) => {
-          const label = termLabel(term);
+        const slots = summerSlots();
+        if (!slots.length) options.textContent = s.addSummerNone;
+        const yearBtn = document.getElementById("summerYearBtn");
+        yearBtn.textContent = s.addSummerYear;
+        yearBtn.style.display = gradState.startYear ? "none" : "";
+        slots.forEach(({ term, next, summer }) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "summer-option";
           const title = document.createElement("span");
           title.className = "summer-option-title";
-          title.textContent = s.addSummerAfter(label);
+          title.textContent = s.addSummerAfter(termLabel(term));
           const meta = document.createElement("span");
           meta.className = "summer-option-meta";
-          meta.textContent = s.addSummerMeta(label);
+          meta.textContent = [
+            summer && psuTermLabel(summer),
+            next ? s.addSummerBefore(termLabel(next)) : s.addSummerLast,
+          ]
+            .filter(Boolean)
+            .join(" · ");
           btn.append(title, meta);
           btn.addEventListener("click", () => confirmAddSummerTerm(term));
           options.appendChild(btn);
@@ -5498,22 +5663,19 @@
       }
 
       function confirmAddSummerTerm(afterTerm) {
-        const countSoFar =
-          extraTerms.filter((term) => term.isSummer).length + 1;
-        const id = "summer-" + Date.now();
-        const labelAr = "صيفي " + countSoFar;
-        const labelEn = "Summer " + countSoFar;
-        extraTerms.push({
-          id,
-          labelAr,
-          labelEn,
-          order: afterTerm.order + 0.5,
+        const created = {
+          id: "summer-" + Date.now(),
+          labelAr: "",
+          labelEn: "",
+          order: orderAfter(afterTerm),
           isSummer: true,
-        });
+        };
+        extraTerms.push(created);
+        numberSummers();
         toggleSummerPicker(false);
         saveState();
         render();
-        toast(t().addSummerAdded(lang === "ar" ? labelAr : labelEn));
+        toast(t().addSummerAdded(termLabel(created)));
       }
 
       function removeExtraTerm(termId) {
@@ -5521,9 +5683,13 @@
           toast(t().removeSummerBlocked);
           return;
         }
+        const removed = termById(termId);
         extraTerms = extraTerms.filter((term) => term.id !== termId);
+        const moved = removed && removed.isSummer ? 0 : realignSummers(-1);
+        numberSummers();
         saveState();
         render();
+        if (moved) toast(t().summersMoved(moved));
       }
 
       function addExtraTerm() {
@@ -5573,13 +5739,17 @@
           id,
           labelAr,
           labelEn,
-          order: afterTerm.order + 0.5,
+          order: orderAfter(afterTerm, true),
           isExtra: true,
         });
+        const moved = realignSummers(1);
         toggleExtraPicker(false);
         saveState();
         render();
-        toast(t().addExtraAdded(lang === "ar" ? labelAr : labelEn));
+        toast(
+          t().addExtraAdded(lang === "ar" ? labelAr : labelEn) +
+            (moved ? " " + t().summersMoved(moved) : ""),
+        );
       }
 
       function addGapTerm() {
@@ -5629,13 +5799,17 @@
           id,
           labelAr,
           labelEn,
-          order: afterTerm.order + 0.5,
+          order: orderAfter(afterTerm, true),
           isGap: true,
         });
+        const moved = realignSummers(1);
         toggleGapPicker(false);
         saveState();
         render();
-        toast(t().addGapAdded(lang === "ar" ? labelAr : labelEn));
+        toast(
+          t().addGapAdded(lang === "ar" ? labelAr : labelEn) +
+            (moved ? " " + t().summersMoved(moved) : ""),
+        );
       }
 
       /* ---------- Render ---------- */
@@ -6024,6 +6198,12 @@
             ? t().termHours(termHours)
             : t().nonCredit;
           label.appendChild(hoursTag);
+        }
+        if (!viewMode && isOffCycleSummer(term)) {
+          const flag = document.createElement("small");
+          flag.className = "term-offcycle";
+          flag.textContent = t().summerOffCycle;
+          label.appendChild(flag);
         }
         if (hourRate(term) !== null && !term.isGap) {
           const cost = termTuition(term, map).total;
@@ -6732,8 +6912,11 @@
           return;
         }
 
-        const yearChanged = Number(gradState.startYear) !== year;
         const season = document.getElementById("gradStartSemester").value;
+        const startChanged =
+          Number(gradState.startYear) !== year ||
+          startSeason() !== season ||
+          gradState.startTerm !== termId;
         gradState = {
           ...gradState,
           startTerm: termId,
@@ -6741,8 +6924,8 @@
           startSemester: season === "spring" ? "spring" : "fall",
         };
         saveState();
-        // The start year decides whether coop is charged, and term costs show on the grid.
-        if (yearChanged) render();
+        // The start decides whether coop is charged and where summers fall, and both show on the grid.
+        if (startChanged) render();
 
         renderStartHint(termId, year);
 
@@ -7635,7 +7818,7 @@
         if (legend) wrap.appendChild(legend.cloneNode(true));
         wrap
           .querySelectorAll(
-            "button, .term-remove, .term-cost, .add-course-tile, .syllabus-panel",
+            "button, .term-remove, .term-cost, .term-offcycle, .add-course-tile, .syllabus-panel",
           )
           .forEach((n) => n.remove());
         wrap.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
@@ -7784,6 +7967,11 @@ ${fonts}
       document
         .getElementById("addSummerBtn")
         .addEventListener("click", addSummerTerm);
+      document.getElementById("summerYearBtn").addEventListener("click", () => {
+        toggleSummerPicker(false);
+        toggleGrad(true);
+        document.getElementById("gradStartYear").focus();
+      });
       document
         .getElementById("addExtraBtn")
         .addEventListener("click", addExtraTerm);
